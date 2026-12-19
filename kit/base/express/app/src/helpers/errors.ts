@@ -40,6 +40,14 @@ export class AppError extends Error {
 }
 
 /**
+ * The server can't start until somebody changes something, such as a setting. The message says what.
+ * @words start, setting, port
+ */
+export class StartError extends Error {
+  override readonly name = 'StartError';
+}
+
+/**
  * Gives the record back, or answers "not found" when there is none.
  * @words exists, missing, null, 404
  */

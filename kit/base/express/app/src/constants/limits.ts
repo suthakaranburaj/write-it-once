@@ -10,3 +10,9 @@ export const MAX_SEARCH_LENGTH = 100;
 export const RANDOM_TOKEN_BYTES = 32;
 /** How deep a log line shows an object inside another one. */
 export const LOG_DEPTH = 6;
+
+/** How long open requests and work in the background may go on after the server is told to stop. */
+export const STOP_WAIT_MS = 10_000;
+/** How often a server that stops closes the connections that nobody uses any more. */
+export const IDLE_CHECK_MS = 100;
+export const CLOSE_DATABASE_WAIT_MS = 2000;

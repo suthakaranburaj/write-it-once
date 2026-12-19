@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import { StartError } from '@/helpers/errors';
 import { messages } from '@/messages';
 
 export type Settings = Readonly<{
@@ -35,7 +36,7 @@ export function readSettings(source: Record<string, string | undefined>): Settin
   if (!result.success) {
     const names = new Set(result.error.issues.map((issue) => issue.path[0] as keyof typeof settingsSchema.shape));
     const problems = [...names].map((name) => `${name} (${messages.server.settings[name]})`);
-    throw new Error(messages.server.wrongSettings(problems.join(', ')));
+    throw new StartError(messages.server.wrongSettings(problems.join(', ')));
   }
   const settings = result.data;
   return {
