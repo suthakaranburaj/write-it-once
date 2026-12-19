@@ -1,6 +1,16 @@
+import type { Filters } from '@/helpers/input';
 import { addDuration, toIsoDate } from '@/helpers/time';
 
 export type DayTotal = { day: string; total: number };
+export type DayOptions<TModel> = {
+  model: TModel;
+  dateField: string;
+  from: Date;
+  to: Date;
+  valueField?: string;
+  timeZone?: string;
+  filters?: Filters;
+};
 
 /**
  * Gives one entry for each day of a range, with 0 for a day that has nothing. `to` is not part of the range.

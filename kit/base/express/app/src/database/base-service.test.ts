@@ -1,3 +1,4 @@
+import { delay } from 'es-toolkit';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createBaseService } from '@/database/base-service';
 import { getCountsBy } from '@/database/counts';
@@ -174,6 +175,23 @@ describe('several changes that belong together', () => {
     });
     await expect(work).rejects.toThrow('third step');
     expect(await notesService.count()).toBe(0);
+  });
+
+  it('a failed transaction does not undo what somebody else saved in the meantime', async () => {
+    let showStarted = () => {};
+    const started = new Promise<void>((resolve) => (showStarted = resolve));
+    const failing = withTransaction(async () => {
+      await createTestNote({ title: 'undone' });
+      showStarted();
+      await delay(100);
+      throw new Error('stop');
+    });
+    failing.catch(() => {});
+    await started;
+    const saving = createTestNote({ title: 'kept' });
+    await expect(failing).rejects.toThrow('stop');
+    await saving;
+    expect(await listTitles({})).toEqual(['kept']);
   });
 
   it('a transaction inside another one belongs to the outer one', async () => {

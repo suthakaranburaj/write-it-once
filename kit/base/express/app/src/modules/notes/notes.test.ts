@@ -110,5 +110,5 @@ it('gives 500 without details when the database fails', async () => {
   const { id } = await createTestNote();
   const answer = await app.get(`/notes/${id}`);
   expectError(answer, { statusCode: 500, message: messages.common.unexpected });
-  expect(answer.text).not.toContain('abc');
+  expect(answer.text).not.toContain('password');
 });

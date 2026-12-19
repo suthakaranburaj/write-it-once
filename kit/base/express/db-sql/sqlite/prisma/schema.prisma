@@ -1,0 +1,33 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/database/generated"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Note {
+  id        String   @id
+  title     String   @unique
+  body      String?
+  isPinned  Boolean  @default(false) @map("is_pinned")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([createdAt, id])
+  @@map("notes")
+}
+
+// The answers of requests with the header Idempotency-Key. Rows older than a day are deleted when the server starts.
+model RequestKey {
+  key         String   @id
+  requestHash String   @map("request_hash")
+  statusCode  Int?     @map("status_code")
+  answerJson  String?  @map("answer_json")
+  createdAt   DateTime @default(now()) @map("created_at")
+  expiresAt   DateTime @map("expires_at")
+
+  @@index([expiresAt])
+  @@map("request_keys")
+}

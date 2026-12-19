@@ -8,11 +8,11 @@ import { fileURLToPath } from 'node:url';
 import { getDatabaseUrl, stopPostgres, useDatabase } from '../local-postgres.mjs';
 
 const REPOSITORY = fileURLToPath(new URL('../..', import.meta.url));
-const SERVER = path.join(REPOSITORY, '.try/postgresql/server');
-const ENV_FILE = path.join(SERVER, '../.env');
+const ENV_FILE = path.join(REPOSITORY, '.try/postgresql/.env');
 
 const run = (cwd, ...options) => spawnSync(process.execPath, options, { cwd, encoding: 'utf8' });
-const runScript = () => run(SERVER, '--import', 'tsx', 'scripts/create-test-database.ts');
+const runScript = (database = 'postgresql') =>
+  run(path.join(REPOSITORY, '.try', database, 'server'), '--import', 'tsx', 'scripts/create-test-database.ts');
 
 async function reset({ databaseUrl }) {
   await useDatabase(async (client) => {
@@ -59,4 +59,16 @@ test('shows no password when the address is broken', async () => {
   assert.equal(status, 1);
   assert.match(stderr, /DATABASE_URL/);
   assert.doesNotMatch(stdout + stderr, /local-only|\n\s+at /);
+});
+
+test('with SQLite the tests get a file beside the real one', async () => {
+  const { status, stderr } = run(REPOSITORY, 'kit/try.mjs', 'sqlite');
+  assert.equal(status, 0, stderr);
+  const file = path.join(REPOSITORY, '.try/sqlite/.env');
+  await writeFile(file, 'DATABASE_URL="file:./data/shop.db"\nTEST_DATABASE_URL=\n');
+  assert.equal(runScript('sqlite').status, 0);
+  assert.equal(
+    await readFile(file, 'utf8'),
+    'DATABASE_URL="file:./data/shop.db"\nTEST_DATABASE_URL="file:./data/shop_test.db"\n',
+  );
 });
