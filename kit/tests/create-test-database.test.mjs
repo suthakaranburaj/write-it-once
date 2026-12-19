@@ -53,12 +53,22 @@ test('says what to do when the server does not allow a second database', async (
   assert.match(await readFile(ENV_FILE, 'utf8'), /^TEST_DATABASE_URL=\r$/m);
 });
 
-test('shows no password when the address is broken', async () => {
-  await reset({ databaseUrl: 'postgres:local-only@nowhere' });
-  const { status, stdout, stderr } = runScript();
-  assert.equal(status, 1);
-  assert.match(stderr, /DATABASE_URL/);
-  assert.doesNotMatch(stdout + stderr, /local-only|\n\s+at /);
+test('says it in one line and shows no password when the address is wrong', async () => {
+  const address = getDatabaseUrl('shop');
+  const wrongOnes = [
+    'postgres:local-only@nowhere',
+    'mysql://postgres:local-only@127.0.0.1/shop',
+    address.replace(':local-only@', ':local-only-wrong@'),
+    address.replace('55432', '1'),
+    address.replace('/shop', ''),
+  ];
+  for (const databaseUrl of wrongOnes) {
+    await reset({ databaseUrl });
+    const { status, stdout, stderr } = runScript();
+    assert.equal(status, 1, databaseUrl);
+    assert.match(stderr, /DATABASE_URL/);
+    assert.doesNotMatch(stdout + stderr, /local-only|\n\s+at /);
+  }
 });
 
 test('with SQLite the tests get a file beside the real one', async () => {

@@ -91,7 +91,7 @@ it('deletes old keys', async () => {
   expect(await requestKeys.reserve({ key: 'new', requestHash, expiresAt: now })).toEqual({ requestHash, answer: null });
 });
 
-it('gives 409 with stillSaving when the first request has no answer after 5 seconds', { timeout: 15_000 }, async () => {
+it('gives 409 with stillSaving when the first request has no answer after 5 seconds', async () => {
   const events = new EventTarget();
   const started = once(events, 'started');
   const router = Router().post('/', async (_request, response) => {
@@ -109,7 +109,7 @@ it('gives 409 with stillSaving when the first request has no answer after 5 seco
   expect((await sendSlow()).body).toMatchObject({ data: 'slow' });
 });
 
-it('still answers when the answer cannot be kept, and never runs the request again', { timeout: 15_000 }, async () => {
+it('still answers when the answer cannot be kept, and never runs the request again', async () => {
   vi.spyOn(requestKeys, 'saveAnswer').mockRejectedValue(new Error('no connection'));
   expect((await send('key-1', milk)).status).toBe(201);
   expectError(await send('key-1', milk), { statusCode: 409, message: messages.common.stillSaving });

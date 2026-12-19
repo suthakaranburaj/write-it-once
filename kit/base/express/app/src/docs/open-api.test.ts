@@ -73,12 +73,10 @@ describe('the script', () => {
 
   it('names a path without docs and ends with 1', async () => {
     expect(describeMissingDocs(features)).toBeNull();
-    vi.resetModules();
-    vi.doMock(import('@/routes'), async (load) => ({ features: [...(await load()).features, tags] }));
     const showError = vi.spyOn(console, 'error').mockReturnValue();
     const showText = vi.spyOn(console, 'log').mockReturnValue();
-    await import('../../scripts/write-open-api');
-    vi.doUnmock('@/routes');
+    features.push(tags);
+    await import('../../scripts/write-open-api').finally(() => features.pop());
     expect(showError).toHaveBeenCalledExactlyOnceWith(
       'These addresses are not in the API docs: GET /api/v1/tags. Add documentPath(...) beside the route.',
     );

@@ -9,7 +9,7 @@ import { createTestNote } from '@tests/support/create-test-note';
 
 const SERVER = process.cwd();
 
-it('uses the same file no matter from which folder it is started', { timeout: 60_000 }, () => {
+it('uses the same file no matter from which folder it is started', () => {
   const name = 'folder_check_test.db';
   const environment = { ...process.env, DATABASE_URL: `file:./data/${name}`, TSX_TSCONFIG_PATH: `${SERVER}/tsconfig.json` };
   const run = (cwd: string, ...options: string[]) =>
@@ -56,7 +56,7 @@ it('many writes at the same moment all succeed, also beside transactions', async
   expect(await notesService.count()).toBe(30);
 });
 
-it('a search with % gives the newest notes and no error when very many have it', { timeout: 30_000 }, async () => {
+it('a search with % gives the newest notes and no error when very many have it', async () => {
   const titles = Array.from({ length: 1500 }, (_, index) => `100% of ${index}`);
   await notesService.createMany(titles.map((title) => ({ title })));
   await createTestNote({ title: '100% newest', createdAt: new Date('2099-01-01') });

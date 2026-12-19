@@ -5,7 +5,7 @@ import { getModel, type ModelName, toWhere } from '@/database/models';
 import { buildSearch } from '@/database/search';
 import { withTransaction } from '@/database/transaction';
 import type { BaseService, ListOptions } from '@/database/types';
-import { HTTP_STATUS } from '@/constants/http-status';
+import { createUpsert } from '@/database/upsert';
 import { AppError } from '@/helpers/errors';
 import { newId } from '@/helpers/ids';
 import type { Filters, Sort } from '@/helpers/input';
@@ -33,23 +33,7 @@ export function createBaseService<TRecord extends { id: string }, TCreate extend
     ...reading,
     ...writing,
     ...createRestoring<TRecord>(options),
-    upsert: async ({ match, create, update }) => {
-      const change = async () => {
-        const existing = await findBy(match);
-        return existing && writing.update(existing.id, update);
-      };
-      const changed = await change();
-      if (changed) return changed;
-      try {
-        return await writing.create(create);
-      } catch (error) {
-        // Somebody else may have created it in the meantime.
-        const isTaken = error instanceof AppError && error.statusCode === HTTP_STATUS.conflict;
-        const changedNow = isTaken ? await change() : null;
-        if (!changedNow) throw error;
-        return changedNow;
-      }
-    },
+    upsert: createUpsert({ findBy, create: writing.create, update: writing.update }),
   };
 }
 

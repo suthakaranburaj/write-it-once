@@ -23,7 +23,8 @@ export function getDatabaseClient(): PrismaClient {
  * @words database, open, start
  */
 export async function connectDatabase(): Promise<void> {
-  await getDatabaseClient().$connect();
+  // A query, because Prisma's own $connect doesn't talk to the database yet.
+  await getDatabaseClient().$queryRaw`SELECT 1`;
 }
 
 /**
@@ -41,9 +42,7 @@ export async function closeDatabase(): Promise<void> {
  */
 export async function pingDatabase(): Promise<boolean> {
   try {
-    await withTimeout(async () => {
-      await getDatabaseClient().$queryRaw`SELECT 1`;
-    }, PING_WAIT_MS);
+    await withTimeout(connectDatabase, PING_WAIT_MS);
     return true;
   } catch (error) {
     logger.warn({ err: error }, messages.database.notReachable);

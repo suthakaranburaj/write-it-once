@@ -25,6 +25,8 @@ export const FETCH_WAIT_MS = 10_000;
 
 /** How long a request waits for a connection to the database, and how long one transaction may take. */
 export const DATABASE_WAIT_MS = 10_000;
+/** The pause before the next try when the first connection to MongoDB fails. */
+export const DATABASE_RETRY_MS = 1000;
 /** How long the health check waits for the database. */
 export const PING_WAIT_MS = 3000;
 

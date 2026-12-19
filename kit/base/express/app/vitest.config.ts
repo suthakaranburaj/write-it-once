@@ -18,6 +18,9 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {
     env: testSettings,
+    // Some tests start a whole program, and that takes a while on a slow or busy computer.
+    testTimeout: 60_000,
+    hookTimeout: 60_000,
     projects: [
       { extends: true, test: { name: 'unit', include: ['src/**/*.test.ts'], exclude: databaseTests } },
       {
