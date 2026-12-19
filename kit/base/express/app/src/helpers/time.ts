@@ -69,6 +69,9 @@ function readLocalTime(date: Date, timeZone: string): Date {
 /** Gives the moment at which a day starts in the time zone. `day` is midnight of that day in UTC. */
 function startOfDay(day: number, timeZone: string): Date {
   const getOffset = (time: number) => readLocalTime(new Date(time), timeZone).getTime() - time;
+  const guess = day - getOffset(day);
   // The second look is for days on which the clocks change.
-  return new Date(day - getOffset(day - getOffset(day)));
+  const start = day - getOffset(guess);
+  // When they change at midnight, 0 o'clock doesn't exist, and the second look can end up in the day before.
+  return new Date(start + getOffset(start) < day ? guess : start);
 }

@@ -22,8 +22,8 @@ it('fills in what is missing or empty', () => {
   });
 });
 
-it('splits the allowed origins', () => {
-  const settings = readSettings({ DATABASE_URL: 'x', ALLOWED_ORIGINS: 'http://a.in, http://b.in' });
+it('splits the allowed origins, and takes off what a browser never sends', () => {
+  const settings = readSettings({ DATABASE_URL: 'x', ALLOWED_ORIGINS: 'http://a.in/, http://b.in,' });
   expect(settings.allowedOrigins).toEqual(['http://a.in', 'http://b.in']);
 });
 

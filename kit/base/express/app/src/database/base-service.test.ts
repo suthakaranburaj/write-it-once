@@ -5,6 +5,7 @@ import { getCountsBy } from '@/database/counts';
 import { getTotalsByDay } from '@/database/day-totals';
 import { withTransaction } from '@/database/transaction';
 import type { ListOptions } from '@/database/types';
+import { runInBackground, waitForBackgroundWork } from '@/helpers/background';
 import { isValidId, newId } from '@/helpers/ids';
 import type { Filters } from '@/helpers/input';
 import { messages } from '@/messages';
@@ -225,6 +226,29 @@ describe('several changes that belong together', () => {
     const second = await save('two');
     expect(second).toMatchObject({ id: first.id, body: 'two' });
     expect(await notesService.count()).toBe(1);
+  });
+
+  it.each([
+    ['no field', {}],
+    ['a field without a value', { title: undefined }],
+    ['only one value for two fields', { title: 'a', body: undefined }],
+  ])('upsert refuses a match with %s, because it would fit other rows too', async (_, match) => {
+    const { id } = await createTestNote({ title: 'a', body: 'old' });
+    const work = notesService.upsert({ match, create: { title: 'b' }, update: { body: 'new' } });
+    await expect(work).rejects.toThrow(messages.database.emptyMatch);
+    await expectSaved(id, { body: 'old' });
+    expect(await notesService.count()).toBe(1);
+  });
+
+  it('work in the background is not part of the transaction that started it', async () => {
+    await withTransaction(async () => {
+      await createTestNote({ title: 'a' });
+      runInBackground('make b', async () => {
+        await createTestNote({ title: 'b' });
+      });
+    });
+    await waitForBackgroundWork(5000);
+    expect(await listTitles({})).toEqual(['a', 'b']);
   });
 
   it('upsert makes one row when many ask at the same moment', async () => {

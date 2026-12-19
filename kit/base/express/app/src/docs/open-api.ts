@@ -3,6 +3,7 @@ import { z, type ZodObject, type ZodType } from 'zod';
 import { API_PREFIX } from '@/constants/addresses';
 import { HTTP_STATUS } from '@/constants/http-status';
 import { toSnakeName } from '@/helpers/case-names';
+import { StartError } from '@/helpers/errors';
 import { messages } from '@/messages';
 import type { RequestSchemas } from '@/middleware/validate-request';
 import type { Feature } from '@/routes';
@@ -19,6 +20,8 @@ type PathDefinition = {
   statusCode?: number;
 };
 type OpenApiDocument = ReturnType<OpenApiGeneratorV31['generateDocument']>;
+
+type Definition = OpenAPIRegistry['definitions'][number];
 
 const registry = new OpenAPIRegistry();
 
@@ -57,11 +60,33 @@ export function documentPath(definition: PathDefinition): void {
 
 /** Writes the API docs of every address that documentPath named, in the OpenAPI format. */
 export function buildOpenApi(): OpenApiDocument {
-  const document = new OpenApiGeneratorV31(registry.definitions).generateDocument({
+  try {
+    return toSnakeDocument(generate(registry.definitions)) as OpenApiDocument;
+  } catch (error) {
+    const addresses = registry.definitions.filter((definition) => !canDescribe(definition)).flatMap(getAddress);
+    if (addresses.length === 0) throw error;
+    throw new StartError(messages.docs.cannotDescribe(addresses.join(', ')));
+  }
+}
+
+function generate(definitions: Definition[]): OpenApiDocument {
+  return new OpenApiGeneratorV31(definitions).generateDocument({
     openapi: '3.1.0',
     info: { title: messages.docs.title, version: '1' },
   });
-  return toSnakeDocument(document) as OpenApiDocument;
+}
+
+function canDescribe(definition: Definition): boolean {
+  try {
+    generate([definition]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function getAddress(definition: Definition): string[] {
+  return definition.type === 'route' ? [`${definition.route.method.toUpperCase()} ${definition.route.path}`] : [];
 }
 
 /** Lists the addresses of features, such as GET /api/v1/notes/{id}. */
@@ -79,9 +104,7 @@ export function listRoutes(features: Feature[]): string[] {
 
 /** Says which addresses have no docs, or gives null when none is missing. */
 export function describeMissingDocs(features: Feature[]): string | null {
-  const documented = registry.definitions.flatMap((definition) =>
-    definition.type === 'route' ? `${definition.route.method.toUpperCase()} ${definition.route.path}` : [],
-  );
+  const documented = registry.definitions.flatMap(getAddress);
   const missing = listRoutes(features).filter((address) => !documented.includes(address));
   return missing.length > 0 ? messages.docs.missing(missing.join(', ')) : null;
 }

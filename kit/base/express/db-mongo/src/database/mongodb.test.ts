@@ -3,9 +3,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { connectDatabase } from '@/database/connection';
 import { requestKeys } from '@/database/request-keys';
 import { withTransaction } from '@/database/transaction';
-import { runChanges } from '@/database/update-database';
+import { runChanges, updateDatabase } from '@/database/update-database';
+import { StartError } from '@/helpers/errors';
 import { newId } from '@/helpers/ids';
 import type { Filters } from '@/helpers/input';
+import { logger } from '@/helpers/logger';
 import { messages } from '@/messages';
 import { NoteModel } from '@/modules/notes/notes.model';
 import { notesService } from '@/modules/notes/notes.service';
@@ -95,6 +97,22 @@ it.each([
   await connectDatabase();
   vi.spyOn(mongoose.connection, 'transaction').mockRejectedValue(new mongo.MongoServerError({ message, code: 20 }));
   await expect(withTransaction(() => createTestNote())).rejects.toThrow(messages.database.needsReplicaSet);
+});
+
+describe('the update', () => {
+  it('names an index that it takes away, because no model has it', async () => {
+    const writeLine = vi.spyOn(logger, 'info').mockReturnValue();
+    await NoteModel.collection.createIndex({ body: 1 });
+    await updateDatabase();
+    expect(writeLine).toHaveBeenCalledExactlyOnceWith(messages.database.indexRemoved('notes', 'body_1'));
+  });
+
+  it('says which role is missing when the user of the database may not change the shape rules', async () => {
+    await connectDatabase();
+    const refused = new mongo.MongoServerError({ message: 'not authorized on notes', code: 13 });
+    vi.spyOn(mongoose.connection.db as mongo.Db, 'command').mockRejectedValue(refused);
+    await expect(updateDatabase()).rejects.toThrow(new StartError(messages.database.needsAdminRole));
+  });
 });
 
 it('the database deletes old request keys by itself', async () => {

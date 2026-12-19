@@ -1,7 +1,7 @@
 import { buildCursorPage, readCursor } from '@/database/cursor';
 import { isMissingRow, toAppError } from '@/database/errors';
 import { Prisma } from '@/database/generated/client';
-import { getModel, type ModelName, toWhere } from '@/database/models';
+import { getModel, isEnum, type ModelName, toWhere } from '@/database/models';
 import { buildSearch } from '@/database/search';
 import { withTransaction } from '@/database/transaction';
 import type { BaseService, ListOptions } from '@/database/types';
@@ -122,8 +122,9 @@ function startAfter(cursor: string, sort: Sort): object {
   return hasMore ? { OR: [{ [sort.field]: !value }, sameValue] } : sameValue;
 }
 
-/** An empty value has no place in a sort order, and rows would get lost between two pages. */
+/** An empty value has no place in a sort order, and rows would get lost between two pages. Prisma can't compare enums. */
 async function checkSortField(model: ModelName, field: string): Promise<void> {
+  if (isEnum(model, field)) throw new Error(messages.database.sortByEnum(field));
   try {
     await getModel(model).findFirst({ where: { [field]: null }, select: { id: true } });
   } catch (error) {

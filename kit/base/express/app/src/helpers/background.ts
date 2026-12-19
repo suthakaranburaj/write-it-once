@@ -1,17 +1,17 @@
 import { delay } from 'es-toolkit';
-import { logger } from '@/helpers/logger';
+import { logger, runDetached } from '@/helpers/logger';
 import { messages } from '@/messages';
 
 const running = new Set<Promise<void>>();
 
 /**
  * Starts work that the visitor doesn't have to wait for, such as a report. A failure is logged with the name.
- * When the server stops, it waits for this work.
+ * When the server stops, it waits for this work. Start it after a transaction and not inside: it only sees what is saved.
  * @words after, answer, async, job, later
  */
 export function runInBackground(name: string, work: () => Promise<void>): void {
   const job = Promise.resolve()
-    .then(work)
+    .then(() => runDetached(work))
     .catch((error: unknown) => {
       logger.error({ err: error, work: name }, messages.server.backgroundFailed);
     })

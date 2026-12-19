@@ -1,9 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import { Router } from 'express';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { z, type ZodType } from 'zod';
 import { API_PREFIX } from '@/constants/addresses';
 import { buildOpenApi, describeMissingDocs, listRoutes } from '@/docs/open-api';
 import { healthFeature } from '@/health.routes';
+import { messages } from '@/messages';
 import { features } from '@/routes';
 import { getSettings } from '@/settings';
 import { createTestApp } from '@tests/support/create-test-app';
@@ -100,4 +102,16 @@ describe('the page', () => {
     const app = createTestApp();
     for (const path of ['/docs', '/docs/', '/docs.json']) expectError(await app.get(path), { statusCode: 404 });
   });
+});
+
+it('names the address whose schema it cannot describe, and takes a type from meta', async () => {
+  vi.resetModules();
+  const docs = await import('@/docs/open-api');
+  const addPath = (path: string, extraJson: ZodType) => {
+    docs.documentPath({ method: 'post', path, summary: 'x', data: null, request: { body: z.object({ extraJson }) } });
+  };
+  addPath('/settings', z.json().meta({ type: 'object' }));
+  expect(JSON.stringify(docs.buildOpenApi())).toContain('"extra_json":{"type":"object"}');
+  addPath('/things', z.json());
+  expect(() => docs.buildOpenApi()).toThrow(messages.docs.cannotDescribe('POST /api/v1/things'));
 });

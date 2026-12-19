@@ -14,8 +14,9 @@ export async function getTotalsByDay(options: DayOptions<ModelName>): Promise<Da
   const date = getColumn(model, dateField);
   const total = valueField === undefined ? Prisma.sql`COUNT(*)` : Prisma.sql`SUM(${getColumn(model, valueField)})`;
   const conditions = [Prisma.sql`${date} >= ${from}`, Prisma.sql`${date} < ${to}`, ...toSqlConditions(model, filters)];
+  // Without the first zone, a column that was made without @db.Timestamptz would be moved in the wrong direction.
   const rows = await getDatabase().$queryRaw<{ day: string; total: unknown }[]>`
-    SELECT to_char(${date} AT TIME ZONE ${timeZone}, 'YYYY-MM-DD') AS day, ${total} AS total
+    SELECT to_char(${date}::timestamptz AT TIME ZONE ${timeZone}, 'YYYY-MM-DD') AS day, ${total} AS total
     FROM ${getTable(model)}
     WHERE ${Prisma.join(conditions, ' AND ')}
     GROUP BY 1`;

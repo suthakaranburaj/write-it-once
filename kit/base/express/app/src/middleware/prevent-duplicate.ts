@@ -58,15 +58,29 @@ async function reserveKey(key: string, requestHash: string): Promise<StoredAnswe
 /** Saves the answer before it is sent. After an error the key is free again, so that a corrected request can use it. */
 function keepAnswer(key: string, response: Response): void {
   const sendJson = response.json.bind(response);
-  response.json = (body: unknown) => {
-    const { statusCode } = response;
+  const keepAndSend = async (statusCode: number, body: unknown) => {
     const isDone = statusCode < HTTP_STATUS.badRequest;
     const kept = isDone ? requestKeys.saveAnswer(key, { statusCode, body }) : requestKeys.release(key);
-    void kept
-      .catch((error: unknown) => {
-        logger.error({ err: error }, messages.server.answerNotKept);
-      })
-      .then(() => sendJson(body));
+    await kept.catch((error: unknown) => {
+      logger.error({ err: error }, messages.server.answerNotKept);
+    });
+    // A bug after the answer may have changed the status in the meantime.
+    response.status(statusCode);
+    sendJson(body);
+  };
+
+  let isAnswered = false;
+  response.json = (body: unknown) => {
+    // What can't become JSON has to fail here, where the error handler still gets the error.
+    JSON.stringify(body);
+    if (isAnswered) logger.error(new Error(messages.server.answeredTwice));
+    else {
+      isAnswered = true;
+      keepAndSend(response.statusCode, body).catch((error: unknown) => {
+        logger.error({ err: error }, messages.server.unexpectedError);
+        if (!response.writableEnded) response.destroy();
+      });
+    }
     return response;
   };
 }

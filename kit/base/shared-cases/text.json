@@ -14,6 +14,7 @@
     "input": ["क्\u200dषमा करें"],
     "output": "क्षमा-करें"
   },
+  { "helper": "slugify", "name": "drops an emoji with its invisible part", "input": ["❤️ notes"], "output": "notes" },
   { "helper": "slugify", "name": "drops signs", "input": ["C++ Notes"], "output": "c-notes" },
   { "helper": "slugify", "name": "has an answer when no letter is left", "input": [" -- "], "output": "item" },
   { "helper": "slugify", "name": "has an answer for an empty text", "input": [""], "output": "item" },

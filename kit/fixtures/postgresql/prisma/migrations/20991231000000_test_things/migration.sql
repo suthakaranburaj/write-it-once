@@ -1,8 +1,12 @@
+CREATE TYPE "TestStatus" AS ENUM ('open', 'done');
+
 CREATE TABLE "test_things" (
     "id" UUID NOT NULL,
     "name" TEXT NOT NULL,
     "amount" INTEGER NOT NULL DEFAULT 0,
     "owner_id" UUID,
+    "status" "TestStatus" NOT NULL DEFAULT 'open',
+    "seen_at" TIMESTAMP(3),
     "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ(3) NOT NULL,
     "deleted_at" TIMESTAMPTZ(3),

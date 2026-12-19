@@ -88,5 +88,11 @@
     "name": "a day that starts at 1 o'clock because the clocks change",
     "input": ["today", { "timeZone": "Africa/Cairo", "now": "2025-04-25T12:00:00Z" }],
     "output": { "from": "2025-04-24T22:00:00Z", "to": "2025-04-25T21:00:00Z" }
+  },
+  {
+    "helper": "getDateRange",
+    "name": "such a day west of London",
+    "input": ["today", { "timeZone": "America/Santiago", "now": "2025-09-07T12:00:00Z" }],
+    "output": { "from": "2025-09-07T04:00:00Z", "to": "2025-09-08T03:00:00Z" }
   }
 ]

@@ -3,6 +3,8 @@ CREATE TABLE "test_things" (
     "name" TEXT NOT NULL,
     "amount" INTEGER NOT NULL DEFAULT 0,
     "owner_id" TEXT,
+    "status" TEXT NOT NULL DEFAULT 'open',
+    "seen_at" DATETIME,
     "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" DATETIME NOT NULL,
     "deleted_at" DATETIME,

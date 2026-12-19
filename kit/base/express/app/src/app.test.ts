@@ -18,6 +18,9 @@ const router = Router();
 router.get('/crash', () => {
   throw new Error('password=abc at C:\\secret');
 });
+router.get('/other-service', () => {
+  throw Object.assign(new Error('wrong key'), { status: 401, type: 'invalid_request_error' });
+});
 router.get('/late-crash', async (_request, response) => {
   response.write('first half');
   await Promise.reject(new Error('too late'));
@@ -69,6 +72,11 @@ describe('a bug in a request', () => {
     await app.get('/test/crash');
     expect(lines.some((line) => line.includes('password=abc') && line.includes('"level":"error"'))).toBe(true);
     expect(requestId).not.toBe('');
+  });
+
+  it('gives 500 for the error of another service too, although it has a status', async () => {
+    expectError(await app.get('/test/other-service'), { statusCode: 500, message: messages.common.unexpected });
+    expect(lines.join('')).toContain('wrong key');
   });
 
   it('ends an answer that was already half sent', async () => {

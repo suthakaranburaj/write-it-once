@@ -44,7 +44,10 @@ export function readSettings(source: Record<string, string | undefined>): Settin
     serverHost: settings.SERVER_HOST,
     serverPort: settings.SERVER_PORT,
     databaseUrl: settings.DATABASE_URL,
-    allowedOrigins: settings.ALLOWED_ORIGINS.split(',').map((origin) => origin.trim()),
+    // A browser never sends a slash at the end.
+    allowedOrigins: settings.ALLOWED_ORIGINS.split(',')
+      .map((origin) => origin.trim().replace(/\/$/, ''))
+      .filter((origin) => origin !== ''),
     trustedProxies: settings.TRUSTED_PROXIES,
     logLevel: settings.LOG_LEVEL,
   };

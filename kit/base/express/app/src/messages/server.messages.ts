@@ -15,6 +15,7 @@ export const serverMessages = {
   databaseNotClosed: 'The database connection could not be closed.',
   backgroundFailed: 'Work in the background failed.',
   answerNotKept: 'An answer could not be kept for a repeated request.',
+  answeredTwice: 'A request was answered twice. Only the first answer is sent. Look for a missing return.',
   portUsed: (port: number) => `Port ${port} is already used. Stop the other program or change SERVER_PORT in .env.`,
   portRefused: (port: number) =>
     `This computer does not allow port ${port}. Change SERVER_PORT in .env to another number, for example ${port + 10}.`,

@@ -3,6 +3,7 @@ import { type DestinationStream, type Logger, pino } from 'pino';
 import { maskSensitive } from '@/helpers/safety';
 
 const runningRequest = new AsyncLocalStorage<string>();
+const runOutside = AsyncLocalStorage.snapshot();
 
 /**
  * Makes a logger that hides secrets and adds the request id. Tests use it to read the lines.
@@ -22,8 +23,9 @@ export function createLogger(destination?: DestinationStream): Logger {
       hooks: {
         logMethod([first, ...others], method) {
           const error: unknown = first;
-          const start = error instanceof Error ? [{ err: error }, error.message] : [first];
-          method.apply(this, [...start, ...others].map(maskSensitive) as Parameters<typeof method>);
+          const words = error instanceof Error && others.length === 0 ? [error.message] : others;
+          const start = error instanceof Error ? { err: error } : first;
+          method.apply(this, [start, ...words].map(maskSensitive) as Parameters<typeof method>);
         },
       },
     },
@@ -43,4 +45,14 @@ export const logger = createLogger();
  */
 export function runWithRequestId<T>(requestId: string, work: () => T): T {
   return runningRequest.run(requestId, work);
+}
+
+/**
+ * Runs work that lives longer than its request. It keeps the id of the request, but it is not part of a transaction that
+ * is running, because that one may be over before the work is done.
+ * @words background, context, transaction
+ */
+export function runDetached<T>(work: () => T): T {
+  const requestId = runningRequest.getStore();
+  return runOutside(() => (requestId === undefined ? work() : runWithRequestId(requestId, work)));
 }

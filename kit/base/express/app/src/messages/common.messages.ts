@@ -9,4 +9,5 @@ export const commonMessages = {
   stillSaving: 'This is still being saved. Please wait a moment and check the list.',
   wrongRequestKey: 'The header Idempotency-Key can have at most 100 characters.',
   otherData: 'This request was already sent with other data.',
+  linkedRecord: 'This belongs to something that does not exist, or something else still needs it.',
 } as const;

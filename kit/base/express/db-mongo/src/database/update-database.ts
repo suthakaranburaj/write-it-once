@@ -1,11 +1,13 @@
 import { readdir } from 'node:fs/promises';
-import mongoose from 'mongoose';
+import mongoose, { mongo } from 'mongoose';
 import { connectDatabase } from '@/database/connection';
+import { StartError } from '@/helpers/errors';
 import { logger } from '@/helpers/logger';
 import { messages } from '@/messages';
 
 type Change = { name: string; run: () => Promise<void> };
 
+const NOT_ALLOWED = 13;
 const CHANGES_FOLDER = new URL('./changes/', import.meta.url);
 
 /**
@@ -20,10 +22,18 @@ export async function updateDatabase(): Promise<string[]> {
     await model.createCollection();
     const shape = model.schema.toJSONSchema({ useBsonType: true }) as { required: string[] };
     const validator = { $jsonSchema: { ...shape, required: [...shape.required, 'createdAt', 'updatedAt'] } };
-    await mongoose.connection.db?.command({ collMod: model.collection.collectionName, validator });
+    await mongoose.connection.db
+      ?.command({ collMod: model.collection.collectionName, validator })
+      .catch((error: unknown) => {
+        const isRefused = error instanceof mongo.MongoServerError && error.code === NOT_ALLOWED;
+        throw isRefused ? new StartError(messages.database.needsAdminRole) : error;
+      });
   }
   const names = await runChanges(await findChanges());
-  for (const model of models) await model.syncIndexes();
+  for (const model of models) {
+    const removed = await model.syncIndexes();
+    for (const name of removed) logger.info(messages.database.indexRemoved(model.collection.collectionName, name));
+  }
   return names;
 }
 

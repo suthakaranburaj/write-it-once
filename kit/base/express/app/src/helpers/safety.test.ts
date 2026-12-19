@@ -82,3 +82,13 @@ it('every line gets the id of the running request', async () => {
   expect(JSON.parse(lines[0] ?? '')).toMatchObject({ request_id: 'request-1', msg: 'inside' });
   expect(JSON.parse(lines[1] ?? '')).not.toHaveProperty('request_id');
 });
+
+it('logs an error with the given text, or with its own', () => {
+  const lines = readLines((logger) => {
+    logger.error(new Error('boom'), 'could not send the report');
+    logger.error(new Error('boom'));
+  });
+  const [given, own] = lines.map((line) => JSON.parse(line) as { msg: string; err: { message: string } });
+  expect(given).toMatchObject({ msg: 'could not send the report', err: { message: 'boom' } });
+  expect(own).toMatchObject({ msg: 'boom', err: { message: 'boom' } });
+});

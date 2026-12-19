@@ -75,7 +75,8 @@ export function sendAgain(response: Response, { statusCode, body }: StoredAnswer
 }
 
 /**
- * Sends a file that the browser saves under the given name.
+ * Sends a file that the browser saves under the given name. Use it in GET routes: preventDuplicate keeps only JSON
+ * answers, so a repeated request with the same key would get a 409.
  * @words download, attachment, csv, export
  */
 export function sendFile(

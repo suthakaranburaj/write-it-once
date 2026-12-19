@@ -62,6 +62,14 @@ export function getColumn(model: ModelName, field: string): Prisma.Sql {
 }
 
 /**
+ * Says whether a field has a fixed list of values.
+ * @words enum, status, field
+ */
+export function isEnum(model: ModelName, field: string): boolean {
+  return describeModel(model).fields.some(({ name, kind }) => name === field && kind === 'enum');
+}
+
+/**
  * Turns filters into conditions for a raw query.
  * @words sql, raw, filter, where
  */

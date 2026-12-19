@@ -40,7 +40,7 @@ function toCell(value: unknown): string {
 function toText(value: unknown): string {
   if (value === null || value === undefined) return '';
   if (value instanceof Date) return value.toISOString();
-  return typeof value === 'object' ? JSON.stringify(value) : String(value);
+  return typeof value === 'object' ? JSON.stringify(value) : (value as string | number | boolean).toString();
 }
 
 type Row = { line: number; cells: string[] };

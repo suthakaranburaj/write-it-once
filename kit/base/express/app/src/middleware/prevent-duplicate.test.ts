@@ -1,8 +1,8 @@
 import { once } from 'node:events';
 import { Router } from 'express';
 import type { Response } from 'supertest';
-import { afterEach, expect, it, vi } from 'vitest';
-import { sendSuccess } from '@/helpers/answers';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { sendCreated, sendSuccess } from '@/helpers/answers';
 import { requestKeys } from '@/database/request-keys';
 import { messages } from '@/messages';
 import { notesService } from '@/modules/notes/notes.service';
@@ -118,4 +118,36 @@ it('still answers when the answer cannot be kept, and never runs the request aga
 it('refuses a key over 100 characters with 400', async () => {
   expect((await send('k'.repeat(100), milk)).status).toBe(201);
   expectError(await send('k'.repeat(101), milk), { statusCode: 400, message: messages.common.wrongRequestKey });
+});
+
+describe('a bug in a request with a key does not stop the server', () => {
+  const router = Router()
+    .post('/twice', (_request, response) => {
+      sendCreated(response, { data: 'first', message: 'ok' });
+      sendSuccess(response, { data: 'second', message: 'ok' });
+    })
+    .post('/throws', async (_request, response) => {
+      sendCreated(response, { data: 'first', message: 'ok' });
+      await Promise.reject(new Error('after the answer'));
+    })
+    .post('/no-json', (_request, response) => {
+      sendCreated(response, { data: 1n, message: 'ok' });
+    });
+  const buggyApp = createTestApp({ features: [{ path: '/bugs', router }] });
+  const sendBug = (path: string) => buggyApp.post(`/bugs${path}`).set('idempotency-key', 'key-1');
+
+  it.each(['/twice', '/throws'])('%s: the first answer counts, and a repeated request gets it again', async (path) => {
+    for (const isRepeated of [false, true]) {
+      const answer = await sendBug(path);
+      expect(answer.status).toBe(201);
+      expect(answer.body).toMatchObject({ data: 'first', status_code: 201 });
+      expect('idempotent-replayed' in answer.headers).toBe(isRepeated);
+    }
+  });
+
+  it('data that JSON does not know gives 500, like without a key', async () => {
+    for (let count = 0; count < 2; count += 1) {
+      expectError(await sendBug('/no-json'), { statusCode: 500, message: messages.common.unexpected });
+    }
+  });
 });

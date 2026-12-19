@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { rmSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from 'vitest';
+import { prepareDatabaseFile } from '@/database/database-file';
 import { getDatabase, withTransaction } from '@/database/transaction';
 import { messages } from '@/messages';
 import { notesService } from '@/modules/notes/notes.service';
@@ -27,12 +28,20 @@ it('uses the same file no matter from which folder it is started', () => {
 
   remove();
   try {
+    expect(() => run(root, '--import', 'tsx', seed)).toThrow(
+      expect.objectContaining({ stderr: `${messages.database.notUpdated}\n` }) as Error,
+    );
     run(root, prisma, 'migrate', 'deploy', '--config', 'server/prisma.config.ts');
     expect(run(root, '--import', 'tsx', seed)).toContain(messages.notes.seeded(6));
     expect(run(SERVER, '--import', 'tsx', seed)).toContain(messages.notes.alreadySeeded);
   } finally {
     remove();
   }
+});
+
+it('refuses the address of another database, without showing its password', () => {
+  const url = 'postgresql://user:secret@example.com/notes';
+  expect(() => prepareDatabaseFile(url)).toThrow(/^DATABASE_URL has to start with file: in a project with SQLite\.$/);
 });
 
 it('stores times as one fixed text form that sorts correctly', async () => {

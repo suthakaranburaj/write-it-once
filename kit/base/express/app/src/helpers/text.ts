@@ -13,7 +13,7 @@ export function slugify(text: string): string {
   const slug = deburr(text)
     .normalize('NFC')
     .toLowerCase()
-    .replace(/[\u200c\u200d]/g, '') // invisible joiners inside of words, for example in Hindi
+    .replace(/[\u200c\u200d\ufe0f]/g, '') // invisible joiners, for example inside of Hindi words and emoji
     .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
     .replace(/^-|-$/g, '');
   return slug || 'item';
