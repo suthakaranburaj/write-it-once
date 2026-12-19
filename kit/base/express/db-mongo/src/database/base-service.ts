@@ -49,7 +49,9 @@ export function createBaseService<TRecord extends { id: string }, TCreate extend
 function createReading<TRecord extends { id: string }>({ model, searchFields = [], canRestore }: ServiceOptions) {
   const visible = canRestore ? [{ deletedAt: null }] : [];
   const findFirst = async (conditions: Condition[]) => {
-    const found = await getModel(model).findOne(matchAll([...conditions, ...visible])).lean();
+    const found = await getModel(model)
+      .findOne(matchAll([...conditions, ...visible]))
+      .lean();
     return found && toRecord<TRecord>(found);
   };
 

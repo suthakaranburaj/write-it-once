@@ -18,7 +18,11 @@ after(async () => {
 });
 
 test('a script says it in one line and shows no password when the address is wrong', () => {
-  const wrongOnes = ['mongodb://me:my-password@127.0.0.1:1/notes', 'mongodb://me:my-password@@x', 'postgres://me:my-password@x/y'];
+  const wrongOnes = [
+    'mongodb://me:my-password@127.0.0.1:1/notes',
+    'mongodb://me:my-password@@x',
+    'postgres://me:my-password@x/y',
+  ];
   for (const wrongUrl of wrongOnes) {
     const { status, stdout, stderr } = server.runScript('update-database', { DATABASE_URL: wrongUrl });
     assert.equal(status, 1, stderr);

@@ -8,9 +8,10 @@ it('makes valid ids that sort in the order they were made', () => {
   expect([...ids].sort()).toEqual(ids);
 });
 
-it.each([['a v4 id', '9b2f1c1e-6f0a-4d2b-9a53-0c7c1f6b2e11'], ['an empty text', ''], ['another text', 'abc']])(
-  'refuses %s',
-  (_, text) => {
-    expect(isValidId(text)).toBe(false);
-  },
-);
+it.each([
+  ['a v4 id', '9b2f1c1e-6f0a-4d2b-9a53-0c7c1f6b2e11'],
+  ['an empty text', ''],
+  ['another text', 'abc'],
+])('refuses %s', (_, text) => {
+  expect(isValidId(text)).toBe(false);
+});

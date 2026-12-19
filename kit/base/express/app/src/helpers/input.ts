@@ -7,12 +7,7 @@ import { messages } from '@/messages';
 
 export type Sort = { field: string; direction: 'asc' | 'desc' };
 export type FilterValue =
-  | string
-  | number
-  | boolean
-  | null
-  | { in: (string | number)[] }
-  | { from?: Date | number; to?: Date | number };
+  string | number | boolean | null | { in: (string | number)[] } | { from?: Date | number; to?: Date | number };
 export type Filters = Record<string, FilterValue>;
 
 /**

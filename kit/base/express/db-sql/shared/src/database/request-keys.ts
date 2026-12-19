@@ -25,7 +25,10 @@ export const requestKeys: RequestKeyStore = {
     return { requestHash: taken.requestHash, answer };
   },
   saveAnswer: async (key, { statusCode, body }) => {
-    await getDatabaseClient().requestKey.update({ where: { key }, data: { statusCode, answerJson: JSON.stringify(body) } });
+    await getDatabaseClient().requestKey.update({
+      where: { key },
+      data: { statusCode, answerJson: JSON.stringify(body) },
+    });
   },
   release: async (key) => {
     await getDatabaseClient().requestKey.deleteMany({ where: { key } });

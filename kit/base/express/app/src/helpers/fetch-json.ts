@@ -25,7 +25,11 @@ export class OutsideServiceError extends Error {
   readonly reason: OutsideServiceReason;
 
   /** Only the start of the address is shown, because the part after ? often has a key in it. */
-  constructor(reason: OutsideServiceReason, address: URL, { detail = '', cause }: { detail?: string; cause?: unknown }) {
+  constructor(
+    reason: OutsideServiceReason,
+    address: URL,
+    { detail = '', cause }: { detail?: string; cause?: unknown },
+  ) {
     super(messages.helpers.outsideService[reason](address.origin + address.pathname, detail), { cause });
     this.reason = reason;
   }
@@ -57,7 +61,11 @@ async function send<T>(address: URL, options: FetchOptions<T>): Promise<Response
   try {
     return await fetch(address, {
       method,
-      headers: { accept: 'application/json', ...(body !== undefined && { 'content-type': 'application/json' }), ...headers },
+      headers: {
+        accept: 'application/json',
+        ...(body !== undefined && { 'content-type': 'application/json' }),
+        ...headers,
+      },
       body: body === undefined ? null : JSON.stringify(body),
       redirect: shouldFollowRedirects ? 'follow' : 'manual',
       signal: AbortSignal.timeout(timeoutMs),

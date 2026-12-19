@@ -11,12 +11,12 @@ const AMOUNT = /^(-?)(\d+)(?:\.(\d+))?$/;
  */
 export function toCents(amount: string | number, decimals = DECIMALS): number {
   // The text of the number is read, because 19.99 * 100 is 1998.9999999999998.
-  const [, sign = '', whole = '', fraction = ''] = AMOUNT.exec(String(amount)) ?? [];
+  const [, sign, whole = '', fraction = ''] = AMOUNT.exec(String(amount)) ?? [];
   const cents = Number(whole + fraction.padEnd(decimals, '0'));
   if (whole === '' || fraction.length > decimals || !Number.isSafeInteger(cents)) {
     throw new AppError(HTTP_STATUS.wrongInput, messages.helpers.wrongAmount(decimals));
   }
-  return sign && cents !== 0 ? -cents : cents;
+  return sign ? 0 - cents : cents; // -cents would turn 0 into -0
 }
 
 /**

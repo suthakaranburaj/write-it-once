@@ -15,8 +15,7 @@ export const serverMessages = {
   databaseNotClosed: 'The database connection could not be closed.',
   backgroundFailed: 'Work in the background failed.',
   answerNotKept: 'An answer could not be kept for a repeated request.',
-  portUsed: (port: number) =>
-    `Port ${port} is already used. Stop the other program or change SERVER_PORT in .env.`,
+  portUsed: (port: number) => `Port ${port} is already used. Stop the other program or change SERVER_PORT in .env.`,
   portRefused: (port: number) =>
     `This computer does not allow port ${port}. Change SERVER_PORT in .env to another number, for example ${port + 10}.`,
   wrongHost: (host: string) => `${host} is not an address of this computer. Change SERVER_HOST in .env to 127.0.0.1.`,

@@ -26,4 +26,9 @@ healthRouter.get('/', async (_request, response) => {
     statusCode: isHealthy ? HTTP_STATUS.ok : HTTP_STATUS.notReady,
   });
 });
-documentPath({ method: 'get', path: '/health', summary: 'Say whether the server and its database work', data: healthSchema });
+documentPath({
+  method: 'get',
+  path: '/health',
+  summary: 'Say whether the server and its database work',
+  data: healthSchema,
+});

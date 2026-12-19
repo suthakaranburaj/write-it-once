@@ -40,7 +40,7 @@ function toCell(value: unknown): string {
 function toText(value: unknown): string {
   if (value === null || value === undefined) return '';
   if (value instanceof Date) return value.toISOString();
-  return typeof value === 'object' ? JSON.stringify(value) : String(value as string | number | boolean);
+  return typeof value === 'object' ? JSON.stringify(value) : String(value);
 }
 
 type Row = { line: number; cells: string[] };
@@ -62,8 +62,8 @@ function readRows(text: string): Row[] {
     }
   }
   if (row.cells.length > 0) rows.push({ ...row, cells: [...row.cells, ''] }); // the text ended with a comma
-  while (rows.at(-1)?.cells.join('') === '' && rows.at(-1)?.cells.length === 1) rows.pop();
-  return rows;
+  const lastFull = rows.findLastIndex(({ cells }) => cells.join(',') !== '');
+  return rows.slice(0, lastFull + 1); // empty lines at the end are no rows
 }
 
 function refuse(message: string): AppError {

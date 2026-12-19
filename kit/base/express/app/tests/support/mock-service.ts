@@ -12,9 +12,7 @@ type Call = { method: string; path: string; body: unknown };
  * Starts a small real server on this computer that stands in for another service, and remembers every call.
  * @words fake, external, api, stub
  */
-export async function mockService(
-  answer: Answer,
-): Promise<{ url: string; calls: Call[]; stop(): Promise<void> }> {
+export async function mockService(answer: Answer): Promise<{ url: string; calls: Call[]; stop(): Promise<void> }> {
   const calls: Call[] = [];
   const answerCall = async (call: Call, sent: Promise<string>) => {
     call.body = JSON.parse((await sent) || 'null') as unknown;

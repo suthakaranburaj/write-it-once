@@ -24,6 +24,9 @@ export async function setup(project: TestProject): Promise<() => Promise<void>> 
  */
 export function checkTestDatabaseName(url: string): void {
   const [address = ''] = url.split(/[?#]/);
-  const name = address.split('/').at(-1)?.replace(/\.\w+$/, '');
+  const name = address
+    .split('/')
+    .at(-1)
+    ?.replace(/\.\w+$/, '');
   if (!name?.endsWith('_test')) throw new Error(messages.database.wrongTestDatabase);
 }

@@ -33,7 +33,12 @@ export async function startPostgres() {
     await mkdir(path.dirname(FOLDER), { recursive: true });
     await postgres.initialise();
     // The time zone of India on every PC, so that the tests notice a time that is saved without its zone.
-    const settings = { listen_addresses: HOST, port: LOGIN.port, unix_socket_directories: '', timezone: 'Asia/Kolkata' };
+    const settings = {
+      listen_addresses: HOST,
+      port: LOGIN.port,
+      unix_socket_directories: '',
+      timezone: 'Asia/Kolkata',
+    };
     const lines = Object.entries(settings).map(([name, value]) => `${name} = '${value}'\n`);
     await appendFile(path.join(FOLDER, 'postgresql.conf'), `\n${lines.join('')}`);
   }

@@ -11,7 +11,7 @@ export async function runScript(work: () => Promise<void>): Promise<void> {
     await connectDatabase().catch((error: unknown) => {
       if (error instanceof StartError) throw error;
       // Prisma writes the reason into the last line of its text.
-      const reason = String((error as Error).message).trim().split('\n').at(-1) ?? '';
+      const reason = (error as Error).message.trim().split('\n').at(-1) ?? '';
       throw new StartError(messages.database.cannotConnect(reason));
     });
     await work();

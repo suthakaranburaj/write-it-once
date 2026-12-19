@@ -17,9 +17,9 @@ const MOMENT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/;
  * @words json, table, each
  */
 export function runSharedCases(cases: SharedCase[], helpers: Record<string, (...input: never[]) => unknown>): void {
-  it.each(cases)('$helper: $name', ({ helper, input, output, error, message = '' }) => {
+  it.each(cases)('$helper: $name', ({ helper, input, output, error: shouldFail, message = '' }) => {
     const run = () => helpers[helper]?.(...(readDates(input) as never[]));
-    if (error) {
+    if (shouldFail) {
       const text = expect.stringContaining(message) as string;
       expect(run).toThrow(expect.objectContaining({ statusCode: HTTP_STATUS.wrongInput, message: text }));
     } else expect(run()).toEqual(readDates(output));

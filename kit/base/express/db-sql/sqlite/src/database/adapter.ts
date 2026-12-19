@@ -39,7 +39,10 @@ class OrderedSqlite extends PrismaBetterSqlite3 {
         const transaction = await startTransaction(isolationLevel);
         for (const end of ['commit', 'rollback'] as const) {
           const finish = transaction[end].bind(transaction);
-          transaction[end] = () => finish().finally(() => { turn.release(); });
+          transaction[end] = () =>
+            finish().finally(() => {
+              turn.release();
+            });
         }
         return transaction;
       } catch (error) {

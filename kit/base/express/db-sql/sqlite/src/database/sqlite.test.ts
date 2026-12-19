@@ -11,7 +11,11 @@ const SERVER = process.cwd();
 
 it('uses the same file no matter from which folder it is started', () => {
   const name = 'folder_check_test.db';
-  const environment = { ...process.env, DATABASE_URL: `file:./data/${name}`, TSX_TSCONFIG_PATH: `${SERVER}/tsconfig.json` };
+  const environment = {
+    ...process.env,
+    DATABASE_URL: `file:./data/${name}`,
+    TSX_TSCONFIG_PATH: `${SERVER}/tsconfig.json`,
+  };
   const run = (cwd: string, ...options: string[]) =>
     execFileSync(process.execPath, options, { cwd, env: environment, encoding: 'utf8' });
   const root = path.dirname(SERVER);

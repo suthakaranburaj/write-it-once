@@ -63,9 +63,7 @@ function readLocalTime(date: Date, timeZone: string): Date {
     second: 'numeric',
   }).formatToParts(date);
   const read = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((part) => part.type === type)?.value);
-  return new Date(
-    Date.UTC(read('year'), read('month') - 1, read('day'), read('hour'), read('minute'), read('second')),
-  );
+  return new Date(Date.UTC(read('year'), read('month') - 1, read('day'), read('hour'), read('minute'), read('second')));
 }
 
 /** Gives the moment at which a day starts in the time zone. `day` is midnight of that day in UTC. */

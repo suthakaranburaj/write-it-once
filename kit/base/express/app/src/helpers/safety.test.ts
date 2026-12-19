@@ -18,7 +18,13 @@ it('hides secrets and personal data', () => {
   const user = { email: 'asha@example.com', 'api-key': 'k', phone: '9876543210', accessToken: 't', name: 'Asha' };
   expect(maskSensitive({ password: 'x', user })).toEqual({
     password: '[hidden]',
-    user: { email: 'a***@example.com', 'api-key': '[hidden]', phone: '[hidden]', accessToken: '[hidden]', name: 'Asha' },
+    user: {
+      email: 'a***@example.com',
+      'api-key': '[hidden]',
+      phone: '[hidden]',
+      accessToken: '[hidden]',
+      name: 'Asha',
+    },
   });
 });
 
@@ -54,7 +60,11 @@ it('the logger hides the same names, also in an error and in the text', () => {
   });
   expect(lines).toHaveLength(3);
   expect(lines.join('')).not.toMatch(/secret-\d|asha@/);
-  expect(JSON.parse(lines[0] ?? '')).toMatchObject({ level: 'info', password: '[hidden]', msg: 'for a***@example.com' });
+  expect(JSON.parse(lines[0] ?? '')).toMatchObject({
+    level: 'info',
+    password: '[hidden]',
+    msg: 'for a***@example.com',
+  });
   expect(JSON.parse(lines[1] ?? '')).toMatchObject({
     level: 'error',
     err: { name: 'Error', message: 'no answer from postgresql://[hidden]@h/d', stack: expect.any(String) as string },

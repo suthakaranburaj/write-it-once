@@ -19,7 +19,8 @@ const notFound = expect.objectContaining({ statusCode: 404, message: messages.no
 const alreadyExists = expect.objectContaining({ statusCode: 409, message: messages.notes.alreadyExists }) as Error;
 const list = (options: Partial<ListOptions> = {}) =>
   notesService.list({ limit: 20, sort: { field: 'createdAt', direction: 'desc' }, ...options });
-const listTitles = async (options: Partial<ListOptions>) => (await list(options)).items.map((note) => note.title).sort();
+const listTitles = async (options: Partial<ListOptions>) =>
+  (await list(options)).items.map((note) => note.title).sort();
 
 async function readAllPages(options: Omit<ListOptions, 'cursor'>) {
   const titles: string[] = [];
@@ -155,7 +156,9 @@ describe('lists', () => {
   it('refuses the cursor of another order', async () => {
     for (const title of ['a', 'b']) await createTestNote({ title });
     const { nextCursor } = await list({ limit: 1, sort: { field: 'title', direction: 'asc' } });
-    await expect(list({ cursor: nextCursor ?? '' })).rejects.toThrow(expect.objectContaining({ statusCode: 422 }) as Error);
+    await expect(list({ cursor: nextCursor ?? '' })).rejects.toThrow(
+      expect.objectContaining({ statusCode: 422 }) as Error,
+    );
   });
 });
 
@@ -266,12 +269,13 @@ describe('counts and totals', () => {
       ]);
     });
 
-    it.each<Filters>([{ isPinned: true }, { title: { in: ['pinned'] } }, { createdAt: { from: new Date('2026-01-31T18:30:00Z') } }])(
-      'takes the filter %j',
-      async (filters) => {
-        expect((await read(filters)).map(({ total }) => total)).toEqual([0, 1, 0]);
-      },
-    );
+    it.each<Filters>([
+      { isPinned: true },
+      { title: { in: ['pinned'] } },
+      { createdAt: { from: new Date('2026-01-31T18:30:00Z') } },
+    ])('takes the filter %j', async (filters) => {
+      expect((await read(filters)).map(({ total }) => total)).toEqual([0, 1, 0]);
+    });
 
     it('takes only fields that the model has', async () => {
       const wrong = getTotalsByDay({ model: noteModel, dateField: 'created_at; DROP TABLE notes', ...range });
@@ -287,7 +291,11 @@ it('refuses a test database whose name does not end in _test', () => {
       checkTestDatabaseName(url);
     }).toThrow(expect.objectContaining({ message: expect.not.stringContaining('secret') as string }));
   }
-  for (const url of ['postgresql://u:p@h/notes_test?sslmode=require', 'mongodb://h/notes_test', 'file:./data/app_test.db']) {
+  for (const url of [
+    'postgresql://u:p@h/notes_test?sslmode=require',
+    'mongodb://h/notes_test',
+    'file:./data/app_test.db',
+  ]) {
     expect(() => {
       checkTestDatabaseName(url);
     }).not.toThrow();

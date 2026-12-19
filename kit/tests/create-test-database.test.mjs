@@ -21,7 +21,10 @@ async function reset({ databaseUrl }) {
     await client.query('DROP ROLE IF EXISTS student');
     await client.query("CREATE ROLE student LOGIN PASSWORD 'local-only'");
   });
-  await writeFile(ENV_FILE, `SERVER_PORT=4000\r\nDATABASE_URL="${databaseUrl}"\r\nTEST_DATABASE_URL=\r\nLOG_LEVEL=info\r\n`);
+  await writeFile(
+    ENV_FILE,
+    `SERVER_PORT=4000\r\nDATABASE_URL="${databaseUrl}"\r\nTEST_DATABASE_URL=\r\nLOG_LEVEL=info\r\n`,
+  );
 }
 
 before(() => {

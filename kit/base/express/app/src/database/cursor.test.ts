@@ -25,7 +25,13 @@ it('keeps text in every language, and fits into an address', () => {
 it('refuses a cursor that is broken or belongs to another order', () => {
   const { nextCursor } = buildCursorPage(rows, { limit: 1, sort: newest });
   const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
-  const broken = ['', 'abc', encode({}), encode(['-created_at', { $ne: null }, newId()]), encode(['-created_at', 1, 'x'])];
+  const broken = [
+    '',
+    'abc',
+    encode({}),
+    encode(['-created_at', { $ne: null }, newId()]),
+    encode(['-created_at', 1, 'x']),
+  ];
   const refused = expect.objectContaining({
     statusCode: 422,
     errors: [{ field: 'cursor', message: messages.database.wrongCursor }],

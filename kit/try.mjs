@@ -30,7 +30,9 @@ function readArguments(all) {
   const [database, ...flags] = all.slice(0, end);
   const unknown = flags.filter((flag) => !FLAGS.includes(flag));
   if (!['postgresql', 'sqlite', 'mongodb'].includes(database) || unknown.length > 0) {
-    throw new Error('Use: node kit/try.mjs <postgresql|sqlite|mongodb> [--frontend] [--no-tests] [--fixtures] [-- <command>]');
+    throw new Error(
+      'Use: node kit/try.mjs <postgresql|sqlite|mongodb> [--frontend] [--no-tests] [--fixtures] [-- <command>]',
+    );
   }
   const [hasFrontend, hasNoTests, hasFixtures] = FLAGS.map((flag) => flags.includes(flag));
   return { database, hasFrontend, hasTests: !hasNoTests, hasFixtures, command: all.slice(end + 1) };
@@ -40,7 +42,10 @@ function listExtraParts({ database, hasFixtures }) {
   const own = OWN_FOLDERS.map((folder) => ({ from: path.join(REPOSITORY, folder), to: folder }));
   if (!hasFixtures) return own;
   const folders = [database === 'mongodb' ? 'mongodb' : 'sql', database];
-  return [...own, ...[...new Set(folders)].map((folder) => ({ from: path.join(KIT_FOLDER, 'fixtures', folder), to: 'server' }))];
+  return [
+    ...own,
+    ...[...new Set(folders)].map((folder) => ({ from: path.join(KIT_FOLDER, 'fixtures', folder), to: 'server' })),
+  ];
 }
 
 /** Gives the addresses of the real database and of the one for tests. */
@@ -58,7 +63,10 @@ async function writeSettings(targetFolder, database) {
   const addresses = await prepareDatabases(database);
   if (!addresses) return;
   const other = existsSync(file) ? (await readFile(file, 'utf8')).split('\n') : [];
-  const kept = other.filter((line) => !/^(TEST_)?DATABASE_URL=/.test(line)).join('\n').trimEnd();
+  const kept = other
+    .filter((line) => !/^(TEST_)?DATABASE_URL=/.test(line))
+    .join('\n')
+    .trimEnd();
   const [url, testUrl] = addresses;
   await writeFile(file, `${kept}\nDATABASE_URL="${url}"\nTEST_DATABASE_URL="${testUrl}"\n`.trimStart());
 }

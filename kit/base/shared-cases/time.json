@@ -1,12 +1,52 @@
 [
-  { "helper": "toIsoDate", "name": "gives the day in India", "input": ["2026-01-31T18:30:00Z", "Asia/Kolkata"], "output": "2026-02-01" },
-  { "helper": "toIsoDate", "name": "gives the day in UTC", "input": ["2026-01-31T18:30:00Z", "UTC"], "output": "2026-01-31" },
-  { "helper": "isExpired", "name": "has ended at the same moment", "input": ["2026-01-31T18:30:00Z", "2026-01-31T18:30:00Z"], "output": true },
-  { "helper": "isExpired", "name": "has not ended one millisecond before", "input": ["2026-01-31T18:30:00.001Z", "2026-01-31T18:30:00Z"], "output": false },
-  { "helper": "isExpired", "name": "never ends without a time", "input": [null, "2026-01-31T18:30:00Z"], "output": false },
-  { "helper": "addDuration", "name": "goes over the end of a year", "input": ["2026-12-31T23:00:00Z", { "days": 1, "hours": 2 }], "output": "2027-01-02T01:00:00Z" },
-  { "helper": "addDuration", "name": "adds minutes, also negative ones", "input": ["2026-01-01T00:00:00Z", { "minutes": -30 }], "output": "2025-12-31T23:30:00Z" },
-  { "helper": "addDuration", "name": "adds nothing", "input": ["2026-01-01T00:00:00Z", {}], "output": "2026-01-01T00:00:00Z" },
+  {
+    "helper": "toIsoDate",
+    "name": "gives the day in India",
+    "input": ["2026-01-31T18:30:00Z", "Asia/Kolkata"],
+    "output": "2026-02-01"
+  },
+  {
+    "helper": "toIsoDate",
+    "name": "gives the day in UTC",
+    "input": ["2026-01-31T18:30:00Z", "UTC"],
+    "output": "2026-01-31"
+  },
+  {
+    "helper": "isExpired",
+    "name": "has ended at the same moment",
+    "input": ["2026-01-31T18:30:00Z", "2026-01-31T18:30:00Z"],
+    "output": true
+  },
+  {
+    "helper": "isExpired",
+    "name": "has not ended one millisecond before",
+    "input": ["2026-01-31T18:30:00.001Z", "2026-01-31T18:30:00Z"],
+    "output": false
+  },
+  {
+    "helper": "isExpired",
+    "name": "never ends without a time",
+    "input": [null, "2026-01-31T18:30:00Z"],
+    "output": false
+  },
+  {
+    "helper": "addDuration",
+    "name": "goes over the end of a year",
+    "input": ["2026-12-31T23:00:00Z", { "days": 1, "hours": 2 }],
+    "output": "2027-01-02T01:00:00Z"
+  },
+  {
+    "helper": "addDuration",
+    "name": "adds minutes, also negative ones",
+    "input": ["2026-01-01T00:00:00Z", { "minutes": -30 }],
+    "output": "2025-12-31T23:30:00Z"
+  },
+  {
+    "helper": "addDuration",
+    "name": "adds nothing",
+    "input": ["2026-01-01T00:00:00Z", {}],
+    "output": "2026-01-01T00:00:00Z"
+  },
   {
     "helper": "getDateRange",
     "name": "today in India",

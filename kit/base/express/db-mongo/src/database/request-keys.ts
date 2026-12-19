@@ -36,7 +36,8 @@ export const requestKeys: RequestKeyStore = {
     // Given back in this very moment: the next try gets it.
     if (!taken) return { requestHash, answer: null };
     const { statusCode, answerJson } = taken;
-    if (typeof statusCode !== 'number' || typeof answerJson !== 'string') return { requestHash: taken.requestHash, answer: null };
+    if (typeof statusCode !== 'number' || typeof answerJson !== 'string')
+      return { requestHash: taken.requestHash, answer: null };
     return { requestHash: taken.requestHash, answer: { statusCode, body: JSON.parse(answerJson) as unknown } };
   },
   saveAnswer: async (key, { statusCode, body }) => {

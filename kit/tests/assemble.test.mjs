@@ -37,7 +37,11 @@ beforeEach(() => {
   root = path.join(mkdtempSync(path.join(tmpdir(), 'kit-')), 'Mess Menü app');
   kitFolder = path.join(root, 'kit');
   targetFolder = path.join(root, 'project');
-  writePart('express/app/package.part.json', { name: 'server', scripts: { start: 'a', types: 'a' }, dependencies: { zod: '1' } });
+  writePart('express/app/package.part.json', {
+    name: 'server',
+    scripts: { start: 'a', types: 'a' },
+    dependencies: { zod: '1' },
+  });
   writePart('express/app/env.part', '# The address\nSERVER_PORT=4000\n');
   writePart('express/app/src/a.ts', 'app');
   writePart('express/app/src/title.ts.template', "export const title = '{{name}}';\n");
@@ -45,7 +49,10 @@ beforeEach(() => {
   writePart('express/db-sql/shared/package.part.json', { scripts: { types: 'shared' }, dependencies: { prisma: '2' } });
   writePart('express/db-sql/shared/env.part', '# shared for {{name}}\n');
   writePart('express/db-sql/shared/src/a.ts', 'shared');
-  writePart('express/db-sql/sqlite/package.part.json', { dependencies: { driver: '3' }, devDependencies: { tool: '4' } });
+  writePart('express/db-sql/sqlite/package.part.json', {
+    dependencies: { driver: '3' },
+    devDependencies: { tool: '4' },
+  });
   writePart('express/db-sql/sqlite/env.part', '[sqlite] # only sqlite\n[mongodb] # only mongodb\nDATABASE_URL=x\n');
   writePart('express/db-sql/sqlite/src/a.ts', 'sqlite');
   writePart('express/db-sql/postgresql/src/b.ts', 'postgresql');
@@ -71,7 +78,13 @@ test('lays parts over each other: later parts win, packages are merged, env part
   assert.equal(read('server/src/a.ts'), 'sqlite');
   assert.equal(read('server/src/title.ts'), "export const title = 'Mess app';\n");
   assert.equal(read('server/tests/cases/text.json'), '[]');
-  for (const left of ['server/package.part.json', 'server/env.part', 'server/.gitkeep', 'server/src/title.ts.template', 'server/src/b.ts']) {
+  for (const left of [
+    'server/package.part.json',
+    'server/env.part',
+    'server/.gitkeep',
+    'server/src/title.ts.template',
+    'server/src/b.ts',
+  ]) {
     assert.equal(existsSync(inProject(left)), false, left);
   }
 });

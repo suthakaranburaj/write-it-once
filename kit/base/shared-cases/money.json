@@ -9,7 +9,12 @@
   { "helper": "toCents", "name": "refuses a comma", "input": ["1,299"], "error": true },
   { "helper": "toCents", "name": "refuses an empty text", "input": [""], "error": true },
   { "helper": "toCents", "name": "refuses another text", "input": ["12abc"], "error": true },
-  { "helper": "toCents", "name": "refuses an amount that is too large to be exact", "input": ["99999999999999999"], "error": true },
+  {
+    "helper": "toCents",
+    "name": "refuses an amount that is too large to be exact",
+    "input": ["99999999999999999"],
+    "error": true
+  },
   { "helper": "fromCents", "name": "writes two decimals", "input": [1999], "output": "19.99" },
   { "helper": "fromCents", "name": "writes a small negative amount", "input": [-5], "output": "-0.05" },
   { "helper": "fromCents", "name": "writes zero", "input": [0], "output": "0.00" },

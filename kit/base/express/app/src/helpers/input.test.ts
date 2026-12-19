@@ -25,9 +25,11 @@ it.each(['secret', '', '-', '--title'])('parseSort refuses "%s"', (text) => {
 });
 
 it('buildFilters takes only named columns that have a value', () => {
-  expect(buildFilters({ isPinned: true, other: 1, title: undefined, kind: '' }, ['isPinned', 'title', 'kind'])).toEqual({
-    isPinned: true,
-  });
+  expect(buildFilters({ isPinned: true, other: 1, title: undefined, kind: '' }, ['isPinned', 'title', 'kind'])).toEqual(
+    {
+      isPinned: true,
+    },
+  );
   expect(buildFilters({ isPinned: false, body: null }, ['isPinned', 'body'])).toEqual({ isPinned: false, body: null });
 });
 
