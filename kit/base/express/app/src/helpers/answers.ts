@@ -1,6 +1,7 @@
 import type { Response } from 'express';
 import { HTTP_STATUS } from '@/constants/http-status';
 import { toSnakeKeys, toSnakeName } from '@/helpers/case-names';
+import type { StoredAnswer } from '@/database/request-key-store';
 import type { AppError, FieldProblem } from '@/helpers/errors';
 
 type Answer = {
@@ -62,6 +63,15 @@ export function sendList(
 export function sendFailure(response: Response, error: AppError): void {
   const errors = error.errors.map(({ field, message }) => ({ field: toSnakeName(field), message }));
   send(response, { statusCode: error.statusCode, message: error.message, data: null, errors });
+}
+
+/**
+ * Sends an answer that was saved before. Only preventDuplicate uses it.
+ * @words reply, response, repeat, replay
+ */
+export function sendAgain(response: Response, { statusCode, body }: StoredAnswer): void {
+  response.set('idempotent-replayed', 'true');
+  response.status(statusCode).json({ ...(body as object), request_id: response.req.id });
 }
 
 /**

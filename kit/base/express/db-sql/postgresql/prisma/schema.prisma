@@ -18,3 +18,16 @@ model Note {
   @@index([createdAt, id])
   @@map("notes")
 }
+
+// The answers of requests with the header Idempotency-Key. Rows older than a day are deleted when the server starts.
+model RequestKey {
+  key         String   @id @db.VarChar(100)
+  requestHash String   @map("request_hash") @db.Char(64)
+  statusCode  Int?     @map("status_code")
+  answerJson  String?  @map("answer_json")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt   DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("request_keys")
+}

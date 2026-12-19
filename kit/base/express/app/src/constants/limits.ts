@@ -27,3 +27,9 @@ export const FETCH_WAIT_MS = 10_000;
 export const DATABASE_WAIT_MS = 10_000;
 /** How long the health check waits for the database. */
 export const PING_WAIT_MS = 3000;
+
+/** The header Idempotency-Key: its longest value, how long its answer is kept, and how long a repeated request waits. */
+export const MAX_REQUEST_KEY_LENGTH = 100;
+export const REQUEST_KEY_HOURS = 24;
+export const REQUEST_KEY_WAIT_MS = 5000;
+export const REQUEST_KEY_CHECK_MS = 100;

@@ -14,6 +14,7 @@ export const serverMessages = {
   crashed: 'An error outside of any request. The server stops, because nobody knows what state it is in.',
   databaseNotClosed: 'The database connection could not be closed.',
   backgroundFailed: 'Work in the background failed.',
+  answerNotKept: 'An answer could not be kept for a repeated request.',
   portUsed: (port: number) =>
     `Port ${port} is already used. Stop the other program or change SERVER_PORT in .env.`,
   portRefused: (port: number) =>

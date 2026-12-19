@@ -9,7 +9,15 @@ const NOT_FOUND = 'P2025';
  * @words unique, duplicate, conflict, 409
  */
 export function toAppError(error: unknown, messages: { alreadyExists: string }): unknown {
-  return hasCode(error, ALREADY_EXISTS) ? AppError.conflict(messages.alreadyExists) : error;
+  return isDuplicate(error) ? AppError.conflict(messages.alreadyExists) : error;
+}
+
+/**
+ * Says whether a value could not be saved because it exists already.
+ * @words unique, conflict, prisma
+ */
+export function isDuplicate(error: unknown): boolean {
+  return hasCode(error, ALREADY_EXISTS);
 }
 
 /**

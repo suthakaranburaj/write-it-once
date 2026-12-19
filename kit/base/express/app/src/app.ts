@@ -6,6 +6,7 @@ import { BODY_LIMIT_KB, REQUESTS_PER_MINUTE } from '@/constants/limits';
 import { healthRouter } from '@/health.routes';
 import { logger } from '@/helpers/logger';
 import { errorHandler } from '@/middleware/error-handler';
+import { preventDuplicate } from '@/middleware/prevent-duplicate';
 import { limitRequests } from '@/middleware/request-limit';
 import { requestLog } from '@/middleware/request-log';
 import { unknownPath } from '@/middleware/unknown-path';
@@ -29,6 +30,7 @@ export function createApp({
   app.use(cors({ origin: [...settings.allowedOrigins] }));
   app.use(limitRequests(requestsPerMinute));
   app.use(express.json({ limit: `${BODY_LIMIT_KB}kb` }));
+  app.use(preventDuplicate);
   app.use(`${API_PREFIX}/health`, healthRouter);
   for (const { path, router } of features) app.use(`${API_PREFIX}${path}`, router);
   app.use(unknownPath);

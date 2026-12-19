@@ -1,6 +1,10 @@
 import { defineConfig } from 'vitest/config';
 
-const databaseTests = ['src/database/**/*.test.ts', 'src/modules/**/*.test.ts'];
+const databaseTests = [
+  'src/database/**/*.test.ts',
+  'src/modules/**/*.test.ts',
+  'src/middleware/prevent-duplicate.test.ts',
+];
 
 // Tests don't depend on what a student writes into .env, and can't reach the real database by accident.
 const testSettings = {
