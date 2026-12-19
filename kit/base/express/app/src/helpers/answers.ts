@@ -1,5 +1,4 @@
 import type { Response } from 'express';
-import type {} from 'pino-http'; // brings the type of request.id
 import { HTTP_STATUS } from '@/constants/http-status';
 import { toSnakeKeys, toSnakeName } from '@/helpers/case-names';
 import type { AppError, FieldProblem } from '@/helpers/errors';

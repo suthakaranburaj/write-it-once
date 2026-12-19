@@ -9,5 +9,9 @@ export const serverMessages = {
     TRUSTED_PROXIES: 'a number from 0 to 5',
     LOG_LEVEL: 'fatal, error, warn, info or debug',
   },
+  healthy: 'The server is running.',
+  unexpectedError: 'unexpected error',
+  requestDone: 'request done',
+  requestCancelled: 'request cancelled by the visitor',
   forgottenCase: (value: string) => `The code has no case for ${value}.`,
 } as const;
