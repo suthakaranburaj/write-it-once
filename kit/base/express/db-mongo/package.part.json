@@ -1,0 +1,11 @@
+{
+  "scripts": {
+    "database:update": "tsx scripts/update-database.ts"
+  },
+  "dependencies": {
+    "mongoose": "9.13.6"
+  },
+  "devDependencies": {
+    "mongodb-memory-server-core": "12.1.0"
+  }
+}

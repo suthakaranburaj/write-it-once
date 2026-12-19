@@ -1,0 +1,84 @@
+[
+  {
+    "helper": "toCsv",
+    "name": "writes titles and rows",
+    "input": [
+      [
+        { "name": "Asha", "age": 21, "extra": 1 },
+        { "name": "Ravi", "age": null }
+      ],
+      [
+        { "key": "name", "title": "Name" },
+        { "key": "age", "title": "Age" }
+      ]
+    ],
+    "output": "\ufeffName,Age\r\nAsha,21\r\nRavi,\r\n"
+  },
+  {
+    "helper": "toCsv",
+    "name": "stops Excel from running a text as a formula",
+    "input": [
+      [{ "a": "=1+1" }, { "a": "+1" }, { "a": "-1" }, { "a": "@x" }, { "a": "\tx" }, { "a": -5 }],
+      [{ "key": "a", "title": "=A" }]
+    ],
+    "output": "\ufeff'=A\r\n'=1+1\r\n'+1\r\n'-1\r\n'@x\r\n'\tx\r\n-5\r\n"
+  },
+  {
+    "helper": "toCsv",
+    "name": "doubles quotes, and puts commas and line breaks in quotes",
+    "input": [
+      [
+        { "a": "say \"hi\"", "b": "x,y" },
+        { "a": "two\nlines", "b": true }
+      ],
+      [
+        { "key": "a", "title": "A" },
+        { "key": "b", "title": "B" }
+      ]
+    ],
+    "output": "\ufeffA,B\r\n\"say \"\"hi\"\"\",\"x,y\"\r\n\"two\nlines\",true\r\n"
+  },
+  {
+    "helper": "toCsv",
+    "name": "writes only the titles without rows",
+    "input": [[], [{ "key": "a", "title": "A" }]],
+    "output": "\ufeffA\r\n"
+  },
+  {
+    "helper": "parseCsv",
+    "name": "reads a BOM, quoted commas, line breaks and quotes, and an empty last line",
+    "input": ["\ufeffname,note\r\nAsha,\"a, b\"\r\nRavi,\"two\nlines \"\"x\"\"\"\r\n\r\n"],
+    "output": [
+      { "name": "Asha", "note": "a, b" },
+      { "name": "Ravi", "note": "two\nlines \"x\"" }
+    ]
+  },
+  {
+    "helper": "parseCsv",
+    "name": "reads a last line without a line break",
+    "input": ["a,b\n1,"],
+    "output": [{ "a": "1", "b": "" }]
+  },
+  { "helper": "parseCsv", "name": "gives an empty list for an empty text", "input": [""], "output": [] },
+  {
+    "helper": "parseCsv",
+    "name": "refuses a row with too few cells",
+    "input": ["a,b\n1,2\n3\n"],
+    "error": true,
+    "message": "Line 3"
+  },
+  {
+    "helper": "parseCsv",
+    "name": "counts the line breaks inside a cell",
+    "input": ["a,b\n\"1\n1\",2\n3\n"],
+    "error": true,
+    "message": "Line 4"
+  },
+  {
+    "helper": "parseCsv",
+    "name": "refuses a quote that never ends",
+    "input": ["a,b\n1,\"2\n"],
+    "error": true,
+    "message": "Line 2"
+  }
+]

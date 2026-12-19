@@ -1,0 +1,23 @@
+// Only for testing the kit: a table whose rows can come back, that has a number to add up, and whose rows can belong
+// to each other.
+model TestThing {
+  id        String      @id @db.Uuid
+  name      String
+  amount    Int         @default(0)
+  ownerId   String?     @map("owner_id") @db.Uuid
+  owner     TestThing?  @relation("owner", fields: [ownerId], references: [id], onDelete: Restrict)
+  things    TestThing[] @relation("owner")
+  status    TestStatus  @default(open)
+  /// Without @db.Timestamptz, as Prisma suggests it.
+  seenAt    DateTime?   @map("seen_at")
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime?   @map("deleted_at") @db.Timestamptz(3)
+
+  @@map("test_things")
+}
+
+enum TestStatus {
+  open
+  done
+}
