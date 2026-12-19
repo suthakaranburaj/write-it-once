@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { Router } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { pingDatabase } from '@/database/connection';
 import { logger } from '@/helpers/logger';
 import { messages } from '@/messages';
 import { createTestApp } from '@tests/support/create-test-app';
@@ -11,6 +12,7 @@ vi.mock(import('@/helpers/logger'), async (load) => {
   const original = await load();
   return { ...original, logger: original.createLogger({ write: (line) => lines.push(line) }) };
 });
+vi.mock(import('@/database/connection'), async (load) => ({ ...(await load()), pingDatabase: vi.fn() }));
 
 const router = Router();
 router.get('/crash', () => {
@@ -28,6 +30,7 @@ const app = createTestApp({ features });
 
 beforeEach(() => {
   lines.length = 0;
+  vi.mocked(pingDatabase).mockResolvedValue(true);
 });
 
 it('gives 404 in the one answer format for an unknown path', async () => {
@@ -112,7 +115,14 @@ it('uses the same request id in the answer and in the log, and writes no query t
   expect(lines.join('')).not.toContain('my-private-text');
 });
 
-it('the health check names the project', async () => {
+it('the health check names the project, and says when the database is down', async () => {
   const { name } = JSON.parse(readFileSync('../kit.config.json', 'utf8')) as { name: string };
-  expect((await app.get('/health')).body).toMatchObject({ data: { status: 'ok', project: name } });
+  const healthy = await app.get('/health');
+  expect(healthy.status).toBe(200);
+  expect(healthy.body).toMatchObject({ success: true, data: { status: 'ok', project: name, database: 'ok' } });
+
+  vi.mocked(pingDatabase).mockResolvedValue(false);
+  const down = await app.get('/health');
+  expect(down.status).toBe(503);
+  expect(down.body).toMatchObject({ success: false, data: { status: 'down', project: name, database: 'down' } });
 });

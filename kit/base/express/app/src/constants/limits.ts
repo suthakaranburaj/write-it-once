@@ -22,3 +22,8 @@ export const SLUG_TRIES = 20;
 export const CODE_LENGTH = 4;
 /** How long another service may take to answer. */
 export const FETCH_WAIT_MS = 10_000;
+
+/** How long a request waits for a connection to the database, and how long one transaction may take. */
+export const DATABASE_WAIT_MS = 10_000;
+/** How long the health check waits for the database. */
+export const PING_WAIT_MS = 3000;

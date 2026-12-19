@@ -81,8 +81,14 @@ async function tryProject({ command, hasFixtures, ...choices }) {
     extraParts: listExtraParts({ database: choices.database, hasFixtures }),
   });
   await writeSettings(targetFolder, choices.database);
-  const exitCode = await run(['npm', 'install', '--no-audit', '--no-fund', '--loglevel=error'], targetFolder);
-  return exitCode !== 0 || command.length === 0 ? exitCode : run(command, targetFolder);
+  const steps = [['npm', 'install', '--no-audit', '--no-fund', '--loglevel=error']];
+  if (choices.database !== 'mongodb') steps.push(['npm', 'exec', '-w', 'server', '--', 'prisma', 'generate']);
+  if (command.length > 0) steps.push(command);
+  for (const step of steps) {
+    const exitCode = await run(step, targetFolder);
+    if (exitCode !== 0) return exitCode;
+  }
+  return 0;
 }
 
 try {

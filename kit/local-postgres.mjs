@@ -11,6 +11,15 @@ const FOLDER = fileURLToPath(new URL('../.try/postgres', import.meta.url));
 const LOGIN = { user: 'postgres', password: 'local-only', port: 55432 };
 const HOST = '127.0.0.1';
 
+const postgres = new EmbeddedPostgres({
+  ...LOGIN,
+  databaseDir: FOLDER,
+  persistent: true,
+  onLog: () => {},
+  // "C.UTF-8" knows small and capital letters of every language. The plain "C" of Windows knows only English ones.
+  initdbFlags: ['--encoding=UTF8', '--locale=C', '--locale-provider=builtin', '--builtin-locale=C.UTF-8'],
+});
+
 export const DATABASE_NAMES = ['notes', 'notes_test'];
 
 /** Gives the address of one database on the local server. */
@@ -20,25 +29,19 @@ export function getDatabaseUrl(name) {
 
 /** Starts the local PostgreSQL in the background and creates its databases. Does nothing when it runs already. */
 export async function startPostgres() {
-  const postgres = new EmbeddedPostgres({
-    ...LOGIN,
-    databaseDir: FOLDER,
-    persistent: true,
-    onLog: () => {},
-    // "C.UTF-8" knows small and capital letters of every language. The plain "C" of Windows knows only English ones.
-    initdbFlags: ['--encoding=UTF8', '--locale=C', '--locale-provider=builtin', '--builtin-locale=C.UTF-8'],
-  });
   if (!existsSync(path.join(FOLDER, 'PG_VERSION'))) {
     await mkdir(path.dirname(FOLDER), { recursive: true });
     await postgres.initialise();
-    const settings = `\nlisten_addresses = '${HOST}'\nport = ${LOGIN.port}\nunix_socket_directories = ''\n`;
-    await appendFile(path.join(FOLDER, 'postgresql.conf'), settings);
+    // The time zone of India on every PC, so that the tests notice a time that is saved without its zone.
+    const settings = { listen_addresses: HOST, port: LOGIN.port, unix_socket_directories: '', timezone: 'Asia/Kolkata' };
+    const lines = Object.entries(settings).map(([name, value]) => `${name} = '${value}'\n`);
+    await appendFile(path.join(FOLDER, 'postgresql.conf'), `\n${lines.join('')}`);
   }
   if ((await runPgCtl('status')) !== 0) {
     const exitCode = await runPgCtl('start', '-w', '-l', path.join(FOLDER, 'server.log'));
     if (exitCode !== 0) throw new Error(`PostgreSQL did not start. See ${path.join(FOLDER, 'server.log')}`);
   }
-  await createDatabases(postgres.getPgClient('postgres', HOST));
+  await useDatabase(createDatabases);
 }
 
 /** Stops the local PostgreSQL. Open connections are ended. */
@@ -46,16 +49,22 @@ export async function stopPostgres() {
   if ((await runPgCtl('status')) === 0) await runPgCtl('stop', '-w', '-m', 'fast');
 }
 
-async function createDatabases(client) {
+/** Connects to the local server as its owner, gives the connection to the work and closes it again. */
+export async function useDatabase(work) {
+  const client = postgres.getPgClient('postgres', HOST);
   await client.connect();
   try {
-    const { rows } = await client.query('SELECT datname FROM pg_database');
-    const existing = rows.map((row) => row.datname);
-    for (const name of DATABASE_NAMES.filter((wanted) => !existing.includes(wanted))) {
-      await client.query(`CREATE DATABASE ${client.escapeIdentifier(name)}`);
-    }
+    return await work(client);
   } finally {
     await client.end();
+  }
+}
+
+async function createDatabases(client) {
+  const { rows } = await client.query('SELECT datname FROM pg_database');
+  const existing = rows.map((row) => row.datname);
+  for (const name of DATABASE_NAMES.filter((wanted) => !existing.includes(wanted))) {
+    await client.query(`CREATE DATABASE ${client.escapeIdentifier(name)}`);
   }
 }
 

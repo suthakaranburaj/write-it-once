@@ -1,0 +1,16 @@
+export const databaseMessages = {
+  wrongCursor: 'This cursor is not valid. Please start again at the first page.',
+  sortByEmptyField: (field: string) => `Sort by a field that is never empty: ${field}`,
+  unknownField: (model: string, field: string) => `The model ${model} has no field ${field}.`,
+  cannotRestore: (model: string) =>
+    `Rows of ${model} cannot come back. Give the table a deleted_at and set canRestore in its service.`,
+  connectionLost: 'A connection to the database was lost. The next request opens a new one.',
+  notReachable: 'The database does not answer.',
+  wrongTestDatabase:
+    'The name of the test database has to end in _test, because the tests empty it. Check TEST_DATABASE_URL in .env.',
+  noTestDatabase: 'TEST_DATABASE_URL in .env is empty. Run: npm run database:test -w server',
+  testDatabaseReady: (name: string) =>
+    `The test database ${name} is ready, and its address is in .env as TEST_DATABASE_URL.`,
+  testDatabaseRefused: (name: string) =>
+    `Your database server does not allow a second database here. Make one called ${name} on the website of your database, and put its address into TEST_DATABASE_URL in .env.`,
+} as const;

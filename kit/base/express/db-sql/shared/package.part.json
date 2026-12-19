@@ -1,0 +1,13 @@
+{
+  "scripts": {
+    "types": "prisma generate && tsc --noEmit",
+    "database:update": "prisma generate && prisma migrate deploy",
+    "database:change": "prisma generate && prisma migrate dev"
+  },
+  "dependencies": {
+    "@prisma/client": "7.10.1"
+  },
+  "devDependencies": {
+    "prisma": "7.10.1"
+  }
+}

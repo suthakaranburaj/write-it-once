@@ -5,7 +5,8 @@
   "scripts": {
     "start": "tsx src/main.ts",
     "test": "vitest run",
-    "types": "tsc --noEmit"
+    "types": "tsc --noEmit",
+    "database:test": "tsx scripts/create-test-database.ts"
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "9.3.0",
