@@ -6,6 +6,7 @@
     "start": "tsx src/main.ts",
     "test": "vitest run",
     "types": "tsc --noEmit",
+    "openapi": "tsx scripts/write-open-api.ts",
     "database:seed": "tsx scripts/seed.ts",
     "database:test": "tsx scripts/create-test-database.ts"
   },
