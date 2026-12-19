@@ -1,0 +1,17 @@
+[
+  { "helper": "toCents", "name": "reads a text", "input": ["199.99"], "output": 19999 },
+  { "helper": "toCents", "name": "reads a number without a rounding mistake", "input": [19.99], "output": 1999 },
+  { "helper": "toCents", "name": "fills up one decimal", "input": ["0.1"], "output": 10 },
+  { "helper": "toCents", "name": "reads a negative amount", "input": ["-5"], "output": -500 },
+  { "helper": "toCents", "name": "gives 0 and not -0", "input": ["-0.00"], "output": 0 },
+  { "helper": "toCents", "name": "knows money without decimals", "input": ["500", 0], "output": 500 },
+  { "helper": "toCents", "name": "refuses a third decimal", "input": ["1.005"], "error": true },
+  { "helper": "toCents", "name": "refuses a comma", "input": ["1,299"], "error": true },
+  { "helper": "toCents", "name": "refuses an empty text", "input": [""], "error": true },
+  { "helper": "toCents", "name": "refuses another text", "input": ["12abc"], "error": true },
+  { "helper": "toCents", "name": "refuses an amount that is too large to be exact", "input": ["99999999999999999"], "error": true },
+  { "helper": "fromCents", "name": "writes two decimals", "input": [1999], "output": "19.99" },
+  { "helper": "fromCents", "name": "writes a small negative amount", "input": [-5], "output": "-0.05" },
+  { "helper": "fromCents", "name": "writes zero", "input": [0], "output": "0.00" },
+  { "helper": "fromCents", "name": "knows money without decimals", "input": [500, 0], "output": "500" }
+]

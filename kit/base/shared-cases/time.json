@@ -1,0 +1,52 @@
+[
+  { "helper": "toIsoDate", "name": "gives the day in India", "input": ["2026-01-31T18:30:00Z", "Asia/Kolkata"], "output": "2026-02-01" },
+  { "helper": "toIsoDate", "name": "gives the day in UTC", "input": ["2026-01-31T18:30:00Z", "UTC"], "output": "2026-01-31" },
+  { "helper": "isExpired", "name": "has ended at the same moment", "input": ["2026-01-31T18:30:00Z", "2026-01-31T18:30:00Z"], "output": true },
+  { "helper": "isExpired", "name": "has not ended one millisecond before", "input": ["2026-01-31T18:30:00.001Z", "2026-01-31T18:30:00Z"], "output": false },
+  { "helper": "isExpired", "name": "never ends without a time", "input": [null, "2026-01-31T18:30:00Z"], "output": false },
+  { "helper": "addDuration", "name": "goes over the end of a year", "input": ["2026-12-31T23:00:00Z", { "days": 1, "hours": 2 }], "output": "2027-01-02T01:00:00Z" },
+  { "helper": "addDuration", "name": "adds minutes, also negative ones", "input": ["2026-01-01T00:00:00Z", { "minutes": -30 }], "output": "2025-12-31T23:30:00Z" },
+  { "helper": "addDuration", "name": "adds nothing", "input": ["2026-01-01T00:00:00Z", {}], "output": "2026-01-01T00:00:00Z" },
+  {
+    "helper": "getDateRange",
+    "name": "today in India",
+    "input": ["today", { "timeZone": "Asia/Kolkata", "now": "2026-03-01T20:00:00Z" }],
+    "output": { "from": "2026-03-01T18:30:00Z", "to": "2026-03-02T18:30:00Z" }
+  },
+  {
+    "helper": "getDateRange",
+    "name": "this week starts on Monday",
+    "input": ["this_week", { "timeZone": "Asia/Kolkata", "now": "2026-03-01T20:00:00Z" }],
+    "output": { "from": "2026-03-01T18:30:00Z", "to": "2026-03-08T18:30:00Z" }
+  },
+  {
+    "helper": "getDateRange",
+    "name": "a Sunday is the last day of its week",
+    "input": ["this_week", { "timeZone": "Asia/Kolkata", "now": "2026-03-08T12:00:00Z" }],
+    "output": { "from": "2026-03-01T18:30:00Z", "to": "2026-03-08T18:30:00Z" }
+  },
+  {
+    "helper": "getDateRange",
+    "name": "this month",
+    "input": ["this_month", { "timeZone": "Asia/Kolkata", "now": "2026-03-01T20:00:00Z" }],
+    "output": { "from": "2026-02-28T18:30:00Z", "to": "2026-03-31T18:30:00Z" }
+  },
+  {
+    "helper": "getDateRange",
+    "name": "December ends in January",
+    "input": ["this_month", { "timeZone": "UTC", "now": "2026-12-15T00:00:00Z" }],
+    "output": { "from": "2026-12-01T00:00:00Z", "to": "2027-01-01T00:00:00Z" }
+  },
+  {
+    "helper": "getDateRange",
+    "name": "a week in which the clocks change",
+    "input": ["this_week", { "timeZone": "America/New_York", "now": "2026-03-08T12:00:00Z" }],
+    "output": { "from": "2026-03-02T05:00:00Z", "to": "2026-03-09T04:00:00Z" }
+  },
+  {
+    "helper": "getDateRange",
+    "name": "a day that starts at 1 o'clock because the clocks change",
+    "input": ["today", { "timeZone": "Africa/Cairo", "now": "2025-04-25T12:00:00Z" }],
+    "output": { "from": "2025-04-24T22:00:00Z", "to": "2025-04-25T21:00:00Z" }
+  }
+]

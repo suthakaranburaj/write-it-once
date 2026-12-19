@@ -16,3 +16,9 @@ export const STOP_WAIT_MS = 10_000;
 /** How often a server that stops closes the connections that nobody uses any more. */
 export const IDLE_CHECK_MS = 100;
 export const CLOSE_DATABASE_WAIT_MS = 2000;
+
+/** How many names makeUniqueSlug tries before it takes a random ending. */
+export const SLUG_TRIES = 20;
+export const CODE_LENGTH = 4;
+/** How long another service may take to answer. */
+export const FETCH_WAIT_MS = 10_000;
