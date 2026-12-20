@@ -100,10 +100,14 @@ test('names an option that it does not have', () => {
 });
 
 test('says when the packages are not installed', () => {
-  change('package-lock.json', (text) => text.replace(/("node_modules\/tsx": \{\s*"version": ")[^"]+/, '$10.0.1'));
-  const { status, output } = run('start');
-  assert.equal(status, 2, output);
-  assert.match(output, /npm install/);
+  const makeOld = (text) => text.replace(/("node_modules\/tsx": \{\s*"version": ")[^"]+/, '$10.0.1');
+  for (const changeList of [makeOld, () => '{}']) {
+    change('package-lock.json', changeList);
+    const { status, output } = run('start');
+    undoChanges();
+    assert.equal(status, 2, output);
+    assert.match(output, /npm install/);
+  }
 });
 
 test('names a port that no program can use', () => {
