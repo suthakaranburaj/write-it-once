@@ -72,7 +72,9 @@ GitHub runs setup and all checks on Linux, Windows and a Mac. Nobody has tried t
 
 ### What it costs at the start of a chat
 
-The rules and the names of all skills are at most 2,000 tokens, and a check stops more. This is counted with 4 letters as one token. A real measurement in Claude Code: not tested.
+A real measurement in Claude Code: about 1,900 tokens. This is a project with the kit against an empty folder, with `/context` in version 2.1.353 on 2026-12-20. Other tools can need more or less. Both skill packs below together add about 4,200 tokens there.
+
+A check stops the kit's rules and the names of its skills from growing over 2,000 tokens, counted with 4 letters as one token.
 
 ## Skills for a project that you already have
 
