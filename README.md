@@ -1,4 +1,4 @@
-# student-kit
+# write-it-once
 
 [![kit](https://github.com/suthakaranburaj/write-it-once/actions/workflows/kit.yml/badge.svg)](https://github.com/suthakaranburaj/write-it-once/actions/workflows/kit.yml)
 
