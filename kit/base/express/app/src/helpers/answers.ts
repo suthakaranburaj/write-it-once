@@ -1,7 +1,7 @@
 import type { Response } from 'express';
 import { HTTP_STATUS } from '@/constants/http-status';
-import { toSnakeKeys, toSnakeName } from '@/helpers/case-names';
 import type { StoredAnswer } from '@/database/request-key-store';
+import { toSnakeKeys, toSnakeName } from '@/helpers/case-names';
 import type { AppError, FieldProblem } from '@/helpers/errors';
 
 type Answer = {

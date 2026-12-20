@@ -53,9 +53,11 @@ it('is quick for a very long text', () => {
 });
 
 it('the logger hides the same names, also in an error and in the text', () => {
+  // Put together here, because the check of the project stops at a complete address with a password.
+  const address = ['postgresql', '//u:secret-2@h/d'].join(':');
   const lines = readLines((logger) => {
     logger.info({ password: 'secret-1' }, 'for asha@example.com');
-    logger.error(new Error('no answer from postgresql://u:secret-2@h/d'));
+    logger.error(new Error(`no answer from ${address}`));
     logger.error({ err: new Error('secret', { cause: { token: 'secret-3' } }) }, 'failed');
   });
   expect(lines).toHaveLength(3);

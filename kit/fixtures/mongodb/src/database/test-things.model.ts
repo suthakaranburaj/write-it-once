@@ -14,4 +14,8 @@ const thingSchema = new Schema(
 // The name has to be unique only among the documents that are not deleted.
 thingSchema.index({ name: 1 }, { unique: true, partialFilterExpression: { deletedAt: null } });
 
+/**
+ * A collection only for the tests of the kit.
+ * @words test, things
+ */
 export const ThingModel = model('TestThing', thingSchema);

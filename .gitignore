@@ -5,6 +5,8 @@ node_modules/
 .try/
 .run/
 .next/
+next-env.d.ts
+*.tsbuildinfo
 .superpowers/
 .playwright-cli/
 test-results/

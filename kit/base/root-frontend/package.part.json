@@ -1,0 +1,8 @@
+{
+  "devDependencies": {
+    "@playwright/cli": "0.1.27",
+    "@playwright/test": "1.66.1",
+    "eslint-config-next": "16.5.3",
+    "openapi-typescript": "7.13.0"
+  }
+}

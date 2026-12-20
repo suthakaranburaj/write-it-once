@@ -32,6 +32,7 @@ function mask(value: unknown, parents: object[]): unknown {
   if (ArrayBuffer.isView(value)) return `[${String(value.byteLength)} bytes]`;
   // The text and the place of an error are not listed among its own fields.
   const { name, message, stack, cause } = value as Partial<Error>;
+  // eslint-disable-next-line @typescript-eslint/no-misused-spread -- only the fields count here, for a log line
   const fields = value instanceof Error ? { ...value, name, message, stack, cause } : value;
   return Object.fromEntries(
     Object.entries(fields).map(([field, inside]) => [field, isHiddenName(field) ? HIDDEN : mask(inside, path)]),

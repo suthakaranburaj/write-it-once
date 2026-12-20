@@ -1,0 +1,19 @@
+# Files that a program writes
+package-lock.json
+client/AGENTS.md
+client/next-env.d.ts
+client/src/types/api.ts
+docs/helpers.md
+docs/review-input.md
+server/src/database/generated/
+server/prisma/migrations/
+playwright-report/
+test-results/
+.next/
+.run/
+
+# Skill packs put their own files there
+.agents/
+.claude/
+.cursor/
+.opencode/

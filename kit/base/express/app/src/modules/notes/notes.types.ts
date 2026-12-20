@@ -14,14 +14,14 @@ export const noteSchema = z
     updatedAt: z.date(),
   })
   .meta({ id: 'Note' });
-export const noteCreateSchema = z
+const noteCreateSchema = z
   .object({
     title: z.string().trim().min(1).max(MAX_TITLE_LENGTH),
     body: z.string().nullable().optional(),
     isPinned: z.boolean().optional(),
   })
   .meta({ id: 'NoteCreate' });
-export const noteUpdateSchema = noteCreateSchema.partial().meta({ id: 'NoteUpdate' });
+const noteUpdateSchema = noteCreateSchema.partial().meta({ id: 'NoteUpdate' });
 
 const params = z.object({ id: idSchema });
 /** What each request has to look like. */

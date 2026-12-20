@@ -36,9 +36,15 @@ function listParts(base, { database, hasFrontend }) {
   const databaseParts = database === 'mongodb' ? ['db-mongo'] : ['db-sql/shared', `db-sql/${database}`];
   return [
     { from: path.join(base, 'root'), to: '' },
+    ...(hasFrontend ? [{ from: path.join(base, 'root-frontend'), to: '' }] : []),
     ...['app', ...databaseParts].map((part) => ({ from: path.join(base, 'express', part), to: 'server' })),
     { from: path.join(base, 'shared-cases'), to: 'server/tests/cases' },
-    ...(hasFrontend ? [{ from: path.join(base, 'frontend'), to: 'client' }] : []),
+    ...(hasFrontend
+      ? [
+          { from: path.join(base, 'frontend'), to: 'client' },
+          { from: path.join(base, 'shared-cases'), to: 'client/tests/cases' },
+        ]
+      : []),
   ];
 }
 

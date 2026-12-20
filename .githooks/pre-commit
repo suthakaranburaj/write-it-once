@@ -1,0 +1,3 @@
+#!/bin/sh
+# Git runs this before each commit: secrets, format and rules of its files.
+exec node scripts/check.mjs --staged

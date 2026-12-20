@@ -2,7 +2,7 @@ import { OpenApiGeneratorV31, OpenAPIRegistry, type RouteConfig } from '@asteaso
 import { z, type ZodObject, type ZodType } from 'zod';
 import { API_PREFIX } from '@/constants/addresses';
 import { HTTP_STATUS } from '@/constants/http-status';
-import { toSnakeName } from '@/helpers/case-names';
+import { isFreeForm, toSnakeName } from '@/helpers/case-names';
 import { StartError } from '@/helpers/errors';
 import { messages } from '@/messages';
 import type { RequestSchemas } from '@/middleware/validate-request';
@@ -132,6 +132,9 @@ function toSnakeDocument(value: unknown): unknown {
 
 function renameProperties(properties: object): object {
   return Object.fromEntries(
-    Object.entries(properties).map(([name, schema]) => [toSnakeName(name), toSnakeDocument(schema)]),
+    Object.entries(properties).map(([name, schema]) => [
+      toSnakeName(name),
+      isFreeForm(name) ? schema : toSnakeDocument(schema),
+    ]),
   );
 }

@@ -9,7 +9,10 @@ export type ModelName = { modelName: string };
 export type StoredDocument = { _id: string } & Record<string, unknown>;
 export type Condition = Record<string, unknown>;
 
-/** The id of every document is a text that newId makes. */
+/**
+ * The id of every document is a text that newId makes.
+ * @words _id, uuid, schema, model
+ */
 export const idField = { type: String, required: true, default: newId } as const;
 
 /**
@@ -40,6 +43,7 @@ export function getModel(model: ModelName): Model<StoredDocument> {
  */
 export function getField(model: ModelName, field: string): string {
   const name = field === 'id' ? '_id' : field;
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- Mongoose's types leave out that a path can be missing
   if (!getModel(model).schema.path(name)) throw new Error(messages.database.unknownField(model.modelName, field));
   return name;
 }
