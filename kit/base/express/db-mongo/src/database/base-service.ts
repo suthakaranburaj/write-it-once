@@ -37,7 +37,7 @@ export function createBaseService<TRecord extends { id: string }, TCreate extend
   options: ServiceOptions,
 ): BaseService<TRecord, TCreate, TUpdate> {
   const { findBy, ...reading } = createReading<TRecord>(options);
-  const writing = createWriting<TRecord, TCreate, TUpdate>(options);
+  const writing = createWriting<TRecord, TCreate>(options);
   return {
     ...reading,
     ...writing,
@@ -71,7 +71,9 @@ function createReading<TRecord extends { id: string }>({ model, searchFields = [
   return {
     list,
     findBy: (match: Partial<TRecord>) =>
-      findFirst(Object.entries(match).map(([field, value]) => ({ [getField(model, field)]: value }))),
+      findFirst(
+        Object.entries(match).map(([field, value]: [string, unknown]) => ({ [getField(model, field)]: value })),
+      ),
     find: (id: string) => findFirst([{ _id: id }]),
     count: (filters?: Filters) =>
       getModel(model).countDocuments(matchAll([...visible, ...toConditions(model, filters)])),
@@ -79,7 +81,7 @@ function createReading<TRecord extends { id: string }>({ model, searchFields = [
   };
 }
 
-function createWriting<TRecord, TCreate extends object, TUpdate extends object>(options: ServiceOptions) {
+function createWriting<TRecord, TCreate extends object>(options: ServiceOptions) {
   const { model, messages: texts, canRestore } = options;
   const visible = canRestore ? { deletedAt: null } : {};
   return {
@@ -92,7 +94,7 @@ function createWriting<TRecord, TCreate extends object, TUpdate extends object>(
       await changeData(texts, () => withTransaction(() => getModel(model).insertMany(documents)));
       return documents.length;
     },
-    update: (id: string, changes: TUpdate) =>
+    update: (id: string, changes: object) =>
       changeOne<TRecord>(options, { where: { _id: id, ...visible }, changes: omitBy(changes, isUndefined) }),
     delete: async (id: string) => {
       const { deletedCount } = await getModel(model).deleteOne({ _id: id });
@@ -142,6 +144,7 @@ function toDocument(values: object): Record<string, unknown> {
   return { ...fields, ...(id !== undefined && { _id: id }) };
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- the caller names the type of its own records
 function toRecord<TRecord>({ _id, ...fields }: StoredDocument): TRecord {
   return { id: _id, ...fields } as TRecord;
 }

@@ -40,6 +40,7 @@ export function getModel(model: ModelName): Model<StoredDocument> {
  */
 export function getField(model: ModelName, field: string): string {
   const name = field === 'id' ? '_id' : field;
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- Mongoose's types leave out that a path can be missing
   if (!getModel(model).schema.path(name)) throw new Error(messages.database.unknownField(model.modelName, field));
   return name;
 }

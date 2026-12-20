@@ -6,8 +6,8 @@ import { AppError } from '@/helpers/errors';
 
 function getAnswer(send: (response: Response) => void) {
   const app = express();
-  app.use((request_, _response, next) => {
-    request_.id = 'request-1';
+  app.use((incoming, _response, next) => {
+    incoming.id = 'request-1';
     next();
   });
   app.get('/', (_request, response) => {
