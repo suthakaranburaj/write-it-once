@@ -52,9 +52,9 @@ it('stores times as one fixed text form that sorts correctly', async () => {
   for (const { saved } of rows) expect(saved).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}\+00:00$/);
 });
 
-it('has WAL, foreign keys and a wait of 5 seconds switched on', async () => {
+it('has foreign keys and a wait of 5 seconds switched on, and leaves migrations free while the server runs', async () => {
   const database = getDatabase();
-  expect(await database.$queryRaw`PRAGMA journal_mode`).toEqual([{ journal_mode: 'wal' }]);
+  expect(await database.$queryRaw`PRAGMA journal_mode`).toEqual([{ journal_mode: 'delete' }]);
   expect(await database.$queryRaw`PRAGMA foreign_keys`).toEqual([{ foreign_keys: 1n }]);
   expect(await database.$queryRaw`PRAGMA busy_timeout`).toEqual([{ timeout: 5000n }]);
 });

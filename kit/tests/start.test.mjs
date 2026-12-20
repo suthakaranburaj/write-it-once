@@ -181,6 +181,17 @@ test('starts in the background, and makes and reads a note through the frontend 
   assert.equal(data[0].title, 'Made through the frontend');
 });
 
+test('while it runs, the database still takes example data and a change of a table', () => {
+  const { status, output } = run('start', '--seed');
+  assert.equal(status, 0, output);
+  const change = spawnSync('npm run database:change -w server -- --name nothing_new', {
+    cwd: targetFolder,
+    encoding: 'utf8',
+    shell: true,
+  });
+  assert.equal(change.status, 0, change.stdout + change.stderr);
+});
+
 test('says that the project is already running, and starts nothing', async () => {
   const starts = countStarts();
   const { pid } = JSON.parse(read('.run/start.json'));

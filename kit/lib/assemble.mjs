@@ -1,26 +1,28 @@
-import { mkdir, readFile, readdir, rm, rmdir, writeFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { explainAllTools, explainPacks, listFittingSkills } from './next-steps.mjs';
 import { fillTemplate } from './template.mjs';
+import { writeProjectFiles } from './write-project-files.mjs';
 
 const DATABASES = ['postgresql', 'sqlite', 'mongodb'];
-const PROJECT_NAME = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._&-]{0,59}$/u;
+export const PROJECT_NAME = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._&-]{0,59}$/u;
 const SKIPPED_FILES = ['.gitkeep', 'settings.local.json'];
-// The files of the last run, so that the next one removes what the parts no longer have and nothing else.
-const FILE_LIST = '.run/assembled-files.json';
+
+/** Lays the parts of the kit over each other into a project folder. The options are the ones of readProjectFiles. */
+export async function assembleProject({ targetFolder, ...options }) {
+  await writeProjectFiles(targetFolder, await readProjectFiles(options));
+}
 
 /**
- * Lays the parts of the kit over each other into a project folder.
+ * Gives every file of a project with its content, as a Map.
  * `extraParts` are more folders to lay over it, as `{ from, to }`. Only try.mjs uses them.
  */
-export async function assembleProject({ kitFolder, targetFolder, answers, extraParts = [] }) {
+export async function readProjectFiles({ kitFolder, answers, extraParts = [] }) {
   checkAnswers(answers);
   const parts = [...listParts(path.join(kitFolder, 'base'), answers), ...extraParts];
   const files = await readParts(parts, describeAnswers(answers));
   addProjectFiles(files, answers);
-
-  await removeOldFiles(targetFolder, files);
-  await writeProjectFile(targetFolder, FILE_LIST, toJson([...files.keys()].sort()));
-  for (const [file, content] of files) await writeProjectFile(targetFolder, file, content);
+  return files;
 }
 
 function checkAnswers({ name, database }) {
@@ -53,7 +55,13 @@ function describeAnswers({ name, about, dueDate, licenceNames, database, hasFron
   if (database !== 'mongodb') tags.push('sql');
   if (hasMlRules) tags.push('ml');
   if (licenceNames.length > 0) tags.push('licence');
-  return { tags, values: { name, about, dueDate, licenceNames: licenceNames.join(', ') } };
+  const skills = listFittingSkills({ hasFrontend, database });
+  const values = {
+    ...{ name, about, dueDate, licenceNames: licenceNames.join(', ') },
+    year: String(new Date().getFullYear()),
+    packs: [...explainPacks(skills), '', ...explainAllTools(skills)].join('\n'),
+  };
+  return { tags, values };
 }
 
 /** Gives every file of the project with its content. Later parts win. */
@@ -69,7 +77,9 @@ async function readParts(parts, filling) {
       if (name === 'package.part.json') mergePackage(packages, path.posix.dirname(target), JSON.parse(content));
       else if (name === 'env.part') settings.push(fillTemplate(content.toString(), filling));
       else if (name.endsWith('.template')) {
-        files.set(target.slice(0, -'.template'.length), fillTemplate(content.toString(), filling));
+        const text = fillTemplate(content.toString(), filling);
+        // Nothing is left of the licence when nobody asked for one.
+        if (text.trim()) files.set(target.slice(0, -'.template'.length), text);
       } else files.set(target, content);
     }
   }
@@ -122,28 +132,3 @@ function toPackageName(name) {
 }
 
 const toJson = (value) => `${JSON.stringify(value, null, 2)}\n`;
-
-async function removeOldFiles(targetFolder, files) {
-  const list = await readFile(path.join(targetFolder, FILE_LIST), 'utf8').catch(() => '[]');
-  for (const file of JSON.parse(list).filter((name) => !files.has(name))) {
-    await rm(path.join(targetFolder, file), { force: true });
-    await removeEmptyFolders(targetFolder, path.posix.dirname(file));
-  }
-}
-
-/** An empty folder can do harm: Prisma stops at a migration folder without a file. */
-async function removeEmptyFolders(targetFolder, folder) {
-  for (let current = folder; current !== '.'; current = path.posix.dirname(current)) {
-    const isRemoved = await rmdir(path.join(targetFolder, current)).then(
-      () => true,
-      () => false,
-    );
-    if (!isRemoved) return;
-  }
-}
-
-async function writeProjectFile(targetFolder, file, content) {
-  const target = path.join(targetFolder, file);
-  await mkdir(path.dirname(target), { recursive: true });
-  await writeFile(target, content);
-}

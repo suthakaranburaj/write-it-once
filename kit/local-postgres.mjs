@@ -27,8 +27,8 @@ export function getDatabaseUrl(name) {
   return `postgresql://${LOGIN.user}:${LOGIN.password}@${HOST}:${LOGIN.port}/${name}`;
 }
 
-/** Starts the local PostgreSQL in the background and creates its databases. Does nothing when it runs already. */
-export async function startPostgres() {
+/** Starts the local PostgreSQL in the background and creates the databases that are missing. */
+export async function startPostgres(names = DATABASE_NAMES) {
   if (!existsSync(path.join(FOLDER, 'PG_VERSION'))) {
     await mkdir(path.dirname(FOLDER), { recursive: true });
     await postgres.initialise();
@@ -46,7 +46,7 @@ export async function startPostgres() {
     const exitCode = await runPgCtl('start', '-w', '-l', path.join(FOLDER, 'server.log'));
     if (exitCode !== 0) throw new Error(`PostgreSQL did not start. See ${path.join(FOLDER, 'server.log')}`);
   }
-  await useDatabase(createDatabases);
+  await useDatabase((client) => createDatabases(client, names));
 }
 
 /** Stops the local PostgreSQL. Open connections are ended. */
@@ -65,10 +65,10 @@ export async function useDatabase(work) {
   }
 }
 
-async function createDatabases(client) {
+async function createDatabases(client, names) {
   const { rows } = await client.query('SELECT datname FROM pg_database');
   const existing = rows.map((row) => row.datname);
-  for (const name of DATABASE_NAMES.filter((wanted) => !existing.includes(wanted))) {
+  for (const name of names.filter((wanted) => !existing.includes(wanted))) {
     await client.query(`CREATE DATABASE ${client.escapeIdentifier(name)}`);
   }
 }

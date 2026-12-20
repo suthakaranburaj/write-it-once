@@ -1,6 +1,7 @@
 // Puts a project together in .try/ and runs a command in it, for building the kit:
 // node kit/try.mjs <postgresql|sqlite|mongodb> [--frontend] [--no-tests] [--fixtures] [-- <command>]
-import { buildTryProject, getTryFolder, runSteps } from './lib/try-project.mjs';
+import { runSteps } from './lib/run-steps.mjs';
+import { buildTryProject, getTryFolder } from './lib/try-project.mjs';
 
 const FLAGS = ['--frontend', '--no-tests', '--fixtures'];
 

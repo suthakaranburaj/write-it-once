@@ -15,3 +15,4 @@ server/data/
 server/src/database/generated/
 docs/review-input.md
 .claude/settings.local.json
+.DS_Store

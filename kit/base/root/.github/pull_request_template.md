@@ -1,0 +1,5 @@
+- [ ] What changed, and why:
+- [ ] How it was checked:
+- [ ] A picture, if a page looks different now:
+- [ ] No password, no key and no real data of people is in it
+- [ ] Somebody else has read it

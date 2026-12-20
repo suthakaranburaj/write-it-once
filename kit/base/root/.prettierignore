@@ -5,6 +5,8 @@ client/next-env.d.ts
 client/src/types/api.ts
 docs/helpers.md
 docs/review-input.md
+docs/handoff.md
+docs/report.md
 server/src/database/generated/
 server/prisma/migrations/
 playwright-report/
@@ -12,8 +14,9 @@ test-results/
 .next/
 .run/
 
-# Skill packs put their own files there
+# Skill packs put their own files and lines there
 .agents/
 .claude/
 .cursor/
 .opencode/
+opencode.jsonc

@@ -1,0 +1,20 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.run/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.playwright-cli/
+test-results/
+playwright-report/
+server/data/
+server/src/database/generated/
+docs/review-input.md
+.claude/settings.local.json
+.DS_Store
+[ml] 
+[ml] # Data sets and trained models are too big for Git
+[ml] /data/
+[ml] /models/

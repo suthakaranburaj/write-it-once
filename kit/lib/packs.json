@@ -1,0 +1,95 @@
+{
+  "installer": "skills@1.11.0",
+  "tools": {
+    "claude-code": { "title": "Claude Code", "agent": "claude-code" },
+    "grok-build": { "title": "Grok Build (the former Cursor)", "agent": "cursor" },
+    "opencode": { "title": "OpenCode", "agent": "opencode" },
+    "antigravity": { "title": "Antigravity", "agent": "antigravity" }
+  },
+  "packs": [
+    {
+      "name": "superpowers",
+      "source": "obra/superpowers",
+      "version": "v7.1.0",
+      "licence": "MIT",
+      "adds": "plans bigger work before it builds, looks for the real cause of a bug, and writes the test first",
+      "startTokens": 1500,
+      "commands": {
+        "claude-code": ["/plugin install superpowers@claude-plugins-official"],
+        "grok-build": ["/add-plugin superpowers"],
+        "opencode": { "plugin": "superpowers@git+https://github.com/obra/superpowers.git#v7.1.0" },
+        "antigravity": "npx"
+      }
+    },
+    {
+      "name": "ponytail",
+      "source": "DietrichGebert/ponytail",
+      "version": "v5.4.0",
+      "licence": "MIT",
+      "adds": "writes less code, and reviews a change or a whole project for code that nobody needs",
+      "startTokens": 1500,
+      "commands": {
+        "claude-code": ["/plugin marketplace add DietrichGebert/ponytail", "/plugin install ponytail@ponytail"],
+        "grok-build": "npx",
+        "opencode": { "plugin": "@dietrichgebert/ponytail@5.4.0" },
+        "antigravity": "npx"
+      }
+    }
+  ],
+  "skills": [
+    {
+      "name": "vercel-react-best-practices",
+      "source": "vercel-labs/agent-skills",
+      "version": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "licence": "MIT",
+      "adds": "fast pages with React and Next.js",
+      "startTokens": 90,
+      "fits": { "frontend": true }
+    },
+    {
+      "name": "web-design-guidelines",
+      "source": "vercel-labs/agent-skills",
+      "version": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "licence": "MIT",
+      "adds": "a check of your pages against a list of rules",
+      "startTokens": 60,
+      "fits": { "frontend": true }
+    },
+    {
+      "name": "playwright-cli",
+      "source": "microsoft/playwright-cli",
+      "version": "d699ce8a1bab86b75e25caf3c465b821b1ca24a1",
+      "licence": "Apache-2.0",
+      "adds": "every command for the browser that run-and-see uses",
+      "startTokens": 55,
+      "fits": { "frontend": true }
+    },
+    {
+      "name": "supabase-postgres-best-practices",
+      "source": "supabase/agent-skills",
+      "version": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+      "licence": "MIT",
+      "adds": "help with slow queries in PostgreSQL",
+      "startTokens": 220,
+      "fits": { "databases": ["postgresql"] }
+    },
+    {
+      "name": "mongodb-schema-design",
+      "source": "mongodb/agent-skills",
+      "version": "8ac2ad547e92e29c2c4e4ceb692088a214e14967",
+      "licence": "Apache-2.0",
+      "adds": "how to shape documents in MongoDB",
+      "startTokens": 150,
+      "fits": { "databases": ["mongodb"] }
+    },
+    {
+      "name": "prisma-client-api",
+      "source": "prisma/skills",
+      "version": "76973cd0a86111a590b20fa3a2f7549b2eba0988",
+      "licence": "MIT",
+      "adds": "every command of the Prisma client, for version 7",
+      "startTokens": 85,
+      "fits": { "databases": ["postgresql", "sqlite"] }
+    }
+  ]
+}

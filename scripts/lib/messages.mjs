@@ -2,6 +2,8 @@
 const NOT_A_REPOSITORY =
   'This folder is not the main folder of a Git repository. If the project is in no repository yet, run: git init';
 
+const toThousands = (count) => count.toLocaleString('en-US');
+
 /** Everything that the scripts print. */
 export const messages = {
   notInstalled: (tool) => `${tool} is not installed. Run: npm install`,
@@ -110,6 +112,22 @@ export const messages = {
     nothing: 'Nothing has changed.',
     before: (file) => `before: ${file}`,
     written: (file) => `The changes are in ${file}.`,
+  },
+
+  aiFiles: {
+    old: (places, command) =>
+      `These copies are old: ${places.join(', ')}. Did you change one of them? Make that change in .agents/ first, where the originals are, or it gets lost. Then run: ${command}`,
+    noHeader: (file) =>
+      `${file} needs a header between two lines with ---, with "name: ..." and "description: ...". The description stands in double quotes.`,
+    tooManyLines: (file, count, most) =>
+      `${file} has ${count} lines, and at most ${most} are allowed. Put long parts into a file beside it.`,
+    tooManyTokens: (count, most) =>
+      `AGENTS.md and the names and descriptions of the skills and agents need about ${toThousands(count)} tokens. They load in every session, so at most ${toThousands(most)} are allowed.`,
+    notJson: (file, reason) => `${file} is not valid JSON, so nothing was written into it. Repair it: ${reason}`,
+    opencode: (lines) =>
+      `opencode.jsonc doesn't keep the AI tool away from .env any more. Add this inside the outer { }, or complete what is there. No rule that allows more may stand after them:\n${lines}`,
+    ownRules: (file) =>
+      `${file} belongs to Next.js, and some AI tools never read it. Put your own rules into AGENTS.md in the main folder.`,
   },
 
   nothingInBackground: 'Nothing was started with --background, so there is nothing to stop.',

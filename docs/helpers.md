@@ -1,0 +1,168 @@
+# Helpers
+
+Written by scripts/helper-list.mjs from the code. Search here before you write a function, and don't read the whole file.
+
+## Server
+
+- `createAdapter(databaseUrl: string): PrismaPg` Tells Prisma how to reach PostgreSQL. `server/src/database/adapter.ts` Words: prisma, postgres, driver, pool
+- `createBaseService<TRecord extends { id: string; }, TCreate extends object, TUpdate extends object>(options: ServiceOptions): BaseService<TRecord, TCreate, TUpdate>` Makes the usual database work for one table: create, createMany, find, list, update, delete, count, exists, upsert, softDelete and restore. `server/src/database/base-service.ts` Words: crud, save, load, change, remove
+- `closeDatabase(): Promise<void>` Closes every connection to the database. `server/src/database/connection.ts` Words: database, stop, end
+- `connectDatabase(): Promise<void>` Opens the connection before the first request needs it. `server/src/database/connection.ts` Words: database, open, start
+- `getDatabaseClient(): PrismaClient` Gives the one Prisma client of the server, made on first use. `server/src/database/connection.ts` Words: prisma, client, connect
+- `pingDatabase(): Promise<boolean>` Says whether the database answers. `server/src/database/connection.ts` Words: database, health, alive
+- `getCountsBy(options: { model: ModelName; field: string; filters?: Filters; }): Promise<Count[]>` Counts the records for each value of a field, for example how many are paid and how many are open. `server/src/database/counts.ts` Words: group, number, status, statistics, chart
+- `buildCursorPage<T extends { id: string; }>(rows: T[], { limit, sort }: { limit: number; sort: Sort; }): ListPage<T>` Cuts one page out of the rows and adds the cursor for the next one. `server/src/database/cursor.ts` Words: list, pagination, next, page
+- `readCursor(text: string, sort: Sort): { value: string | number | boolean; id: string; }` Reads where the last page ended. `server/src/database/cursor.ts` Words: list, pagination, next, page
+- `getTotalsByDay(options: DayOptions<ModelName>): Promise<DayTotal[]>` Counts the records of each day, or adds up valueField. `server/src/database/day-totals.ts` Words: sum, chart, report, statistics, daily
+- `fillDays(totals: DayTotal[], range: { from: Date; to: Date; timeZone?: string; }): DayTotal[]` Gives one entry for each day of a range, with 0 for a day that has nothing. `server/src/database/days.ts` Words: calendar, chart, empty, zero
+- `isDuplicate(error: unknown): boolean` Says whether a value could not be saved because it exists already. `server/src/database/errors.ts` Words: unique, conflict, prisma
+- `isMissingRow(error: unknown): boolean` Says whether a change failed because its row does not exist. `server/src/database/errors.ts` Words: missing, 404, prisma
+- `toAppError(error: unknown, texts: { alreadyExists: string; }): unknown` Turns "already exists" from the database into a 409 with your text, and a link to a row that is missing, or that still needs this one, into a 409 too. `server/src/database/errors.ts` Words: unique, duplicate, conflict, foreign, 409
+- `readFilters(filters?: Filters): Condition[]` Takes filters apart for the database. `server/src/database/filters.ts` Words: where, query, condition, operator, safe
+- `getColumn(model: ModelName, field: string): Prisma.Sql` Gives the name of a column, for a raw query. `server/src/database/models.ts` Words: sql, raw, column, safe
+- `getModel(model: ModelName): Model` Gives a Prisma model by its name. `server/src/database/models.ts` Words: prisma, table, delegate
+- `getTable(model: ModelName): Prisma.Sql` Gives the name of a table, for a raw query. `server/src/database/models.ts` Words: sql, raw, table
+- `isEnum(model: ModelName, field: string): boolean` Says whether a field has a fixed list of values. `server/src/database/models.ts` Words: enum, status, field
+- `toSqlConditions(model: ModelName, filters?: Filters): Prisma.Sql[]` Turns filters into conditions for a raw query. `server/src/database/models.ts` Words: sql, raw, filter, where
+- `toWhere(filters?: Filters): object[]` Turns filters into conditions for Prisma's `where`. `server/src/database/models.ts` Words: filter, condition, prisma
+- `requestKeys.{reserve, saveAnswer, release, deleteExpired}` Keeps the keys of requests that may arrive twice, with their answers. `server/src/database/request-keys.ts` Words: idempotency, repeat, double, twice
+- `buildSearch({ text, fields }: { model: ModelName; text: string; fields: string[]; }): Promise<unknown>` Builds the condition that finds a text in any of the fields, in small or capital letters. `server/src/database/search.ts` Words: find, text, contains, like
+- `getDatabase(): Prisma.TransactionClient` Gives the database for your own Prisma queries. `server/src/database/transaction.ts` Words: prisma, client, query
+- `withTransaction<T>(work: () => Promise<T>): Promise<T>` Saves several changes together, or none of them when one step fails. `server/src/database/transaction.ts` Words: atomic, together, rollback, commit
+- `createUpsert<TRecord extends { id: string; }, TCreate, TUpdate>(service: Service<TRecord, TCreate, TUpdate>): BaseService<TRecord, TCreate, TUpdate>["upsert"]` Makes the upsert of a service: it changes the record that fits, or creates one when there is none. `server/src/database/upsert.ts` Words: save, insert, replace, exists
+- `sendAgain(response: Response, { statusCode, body }: StoredAnswer): void` Sends an answer that was saved before. `server/src/helpers/answers.ts` Words: reply, response, repeat, replay
+- `sendCreated(response: Response, options: { data: unknown; message: string; }): void` Answers a request that made a new record. `server/src/helpers/answers.ts` Words: reply, response, saved, 201
+- `sendFailure(response: Response, error: AppError): void` Answers with an error. `server/src/helpers/answers.ts` Words: reply, response, error
+- `sendFile(response: Response, { content, fileName, contentType }: { content: string | Buffer; fileName: string; contentType: string; }): void` Sends a file that the browser saves under the given name. `server/src/helpers/answers.ts` Words: download, attachment, csv, export
+- `sendList(response: Response, options: { items: unknown[]; message: string; limit: number; nextCursor: string | null; }): void` Answers with one page of a list. `server/src/helpers/answers.ts` Words: reply, response, page, cursor, items
+- `sendSuccess(response: Response, { data, message, statusCode }: { data: unknown; message: string; statusCode?: number; }): void` Answers a request that worked. `server/src/helpers/answers.ts` Words: reply, response, json, ok, 200
+- `toPublic<T extends object, K extends keyof T>(record: T, fields: readonly K[]): { [P in K]: Exclude<T[P], undefined> | null; }` Takes only the listed fields of a record, so that nothing else leaves the server. `server/src/helpers/answers.ts` Words: pick, fields, hide, safe, output
+- `runInBackground(name: string, work: () => Promise<void>): void` Starts work that the visitor doesn't have to wait for, such as a report. `server/src/helpers/background.ts` Words: after, answer, async, job, later
+- `waitForBackgroundWork(maxMs: number): Promise<void>` Waits until all work in the background is done, but no longer than maxMs. `server/src/helpers/background.ts` Words: stop, finish, job
+- `createCache<T>({ maxAgeMs, maxEntries }: { maxAgeMs: number; maxEntries: number; }): Cache<T>` Keeps values in memory for a short time. `server/src/helpers/cache.ts` Words: memory, remember, speed, ttl
+- `isFreeForm(name: string): boolean` Says whether the inside of a field belongs to the user and keeps its names: settingsJson and settings_json do. `server/src/helpers/case-names.ts` Words: json, settings, rename
+- `toCamelKeys(value: unknown): unknown` Changes every name inside a value to camelCase, for TypeScript. `server/src/helpers/case-names.ts` Words: snake, rename, request, convert
+- `toCamelName(name: string): string` Changes one name to camelCase: created_at becomes createdAt. `server/src/helpers/case-names.ts` Words: snake, rename, field
+- `toSnakeKeys(value: unknown): unknown` Changes every name inside a value to snake_case, for JSON. `server/src/helpers/case-names.ts` Words: camel, rename, answer, convert
+- `toSnakeName(name: string): string` Changes one name to snake_case: createdAt becomes created_at. `server/src/helpers/case-names.ts` Words: camel, rename, field
+- `parseCsv(text: string): Record<string, string>[]` Reads a CSV file into one object for each row, with the titles of the first line as names. `server/src/helpers/csv.ts` Words: excel, import, table, upload
+- `toCsv(rows: Record<string, unknown>[], columns: { key: string; title: string; }[]): string` Writes rows as a CSV file that opens correctly in Excel. `server/src/helpers/csv.ts` Words: excel, export, table, download
+- `AppError.{badRequest, unauthorized, forbidden, notFound, conflict}` An expected error. `server/src/helpers/errors.ts` Words: throw, status, problem, refuse
+- `new StartError(message?: string)` The server can't start until somebody changes something, such as a setting. `server/src/helpers/errors.ts` Words: start, setting, port
+- `assertNever(value: never): never` Put it into the last branch of a switch: TypeScript then shows every case that was forgotten. `server/src/helpers/errors.ts` Words: switch, exhaustive, default
+- `mustExist<T>(record: T | null | undefined, message: string): T` Gives the record back, or answers "not found" when there is none. `server/src/helpers/errors.ts` Words: exists, missing, null, 404
+- `new OutsideServiceError(reason: OutsideServiceReason, address: URL, { detail, cause }: { detail?: string; cause?: unknown; })` Another service did not answer as expected. `server/src/helpers/fetch-json.ts` Words: api, external, failure, status
+- `fetchJson<T>(url: string | URL, options: FetchOptions<T>): Promise<T>` Asks another service for JSON, with a time limit, and checks the answer against a schema. `server/src/helpers/fetch-json.ts` Words: api, request, external, http, get
+- `isValidId(text: string): boolean` Says whether a text is an id that newId could have made (UUID v7). `server/src/helpers/ids.ts` Words: uuid, check, validate
+- `newId(): string` Makes an id for a new record. `server/src/helpers/ids.ts` Words: uuid, unique, key
+- `buildFilters(query: Record<string, unknown>, allowed: readonly string[]): Filters` Takes the filters of a list from the checked query. `server/src/helpers/input.ts` Words: where, query, list, search
+- `dateSchema` Checks a day (2026-01-31) or a moment with its time zone (2026-01-31T10:00:00Z) and gives a Date. `server/src/helpers/input.ts` Words: time, day, validate, schema
+- `emailSchema` Checks an email address and gives it trimmed and in lower case. `server/src/helpers/input.ts` Words: mail, validate, schema
+- `idSchema` Checks an id that newId made. `server/src/helpers/input.ts` Words: uuid, validate, schema
+- `listOptionsSchema` Checks the options that every list has: limit, cursor, sort and search. `server/src/helpers/input.ts` Words: page, query, pagination, schema
+- `parseJsonSafely<T>(text: string, schema: ZodType<T>): T | null` Reads JSON from a place you don't control. `server/src/helpers/input.ts` Words: json, parse, read, validate
+- `parseSort(text: string | undefined, allowed: readonly string[], fallback: Sort): Sort` Reads a sort order such as -created_at (newest first). `server/src/helpers/input.ts` Words: order, list, direction
+- `pickAllowed<T extends object, K extends keyof T>(source: T, allowed: readonly K[]): Partial<Pick<T, K>>` Takes the allowed fields that were sent. `server/src/helpers/input.ts` Words: pick, fields, change, patch
+- `createLogger(destination?: DestinationStream): Logger` Makes a logger that hides secrets and adds the request id. `server/src/helpers/logger.ts` Words: log, pino, test
+- `logger` Writes lines into the log, as JSON. `server/src/helpers/logger.ts` Words: log, print, console, debug
+- `runDetached<T>(work: () => T): T` Runs work that lives longer than its request. `server/src/helpers/logger.ts` Words: background, context, transaction
+- `runWithRequestId<T>(requestId: string, work: () => T): T` Runs work so that every log line inside it gets the id of the request. `server/src/helpers/logger.ts` Words: log, trace, context
+- `fromCents(cents: number, decimals?: number): string` Writes whole cents as an amount: 1999 becomes "19.99". `server/src/helpers/money.ts` Words: money, price, amount, format
+- `toCents(amount: string | number, decimals?: number): number` Changes an amount such as "199.99" into whole cents (paise), the only form in which money is saved and added up. `server/src/helpers/money.ts` Words: money, price, amount, paise, rupees
+- `createRandomToken(bytes?: number): string` Makes a random text that nobody can guess, for links and codes. `server/src/helpers/safety.ts` Words: secret, invite, link, code
+- `maskSensitive(value: unknown): unknown` Gives a copy for the log, without passwords, keys, phone numbers and full email addresses. `server/src/helpers/safety.ts` Words: hide, log, private, redact
+- `generateCode(prefix: string, length?: number): string` Makes a short code to read out, such as ORD-4F7K, without letters that look like another one. `server/src/helpers/text.ts` Words: order, number, random, ticket
+- `makeUniqueSlug(text: string, isTaken: (slug: string) => Promise<boolean>): Promise<string>` Makes a slug that is not taken yet: notes, then notes-2, notes-3 and so on. `server/src/helpers/text.ts` Words: url, address, unique, name
+- `normalizeEmail(email: string): string` Gives an email address in the one form that is saved and compared. `server/src/helpers/text.ts` Words: mail, lower, trim
+- `slugify(text: string): string` Makes a text fit for an address: "Hello, World!" becomes "hello-world". `server/src/helpers/text.ts` Words: url, address, name, link
+- `truncate(text: string, maxLength: number): string` Shortens a text without cutting a letter or an emoji in half. `server/src/helpers/text.ts` Words: shorten, cut, preview
+- `addDuration(date: Date, duration: { days?: number; hours?: number; minutes?: number; }): Date` Adds days, hours and minutes to a moment. `server/src/helpers/time.ts` Words: plus, later, deadline, minus
+- `getDateRange(name: "today" | "this_week" | "this_month", { timeZone, now }?: { timeZone?: string; now?: Date; }): { from: Date; to: Date; }` Gives the start and the end of today, this week (from Monday) or this month in a time zone. `server/src/helpers/time.ts` Words: period, filter, report, between
+- `isExpired(expiresAt: Date | null, now?: Date): boolean` Says whether a time has come. `server/src/helpers/time.ts` Words: deadline, over, past, valid
+- `toIsoDate(date: Date, timeZone?: string): string` Gives the day of a moment in a time zone, such as 2026-02-01. `server/src/helpers/time.ts` Words: date, day, format, zone
+- `errorHandler: ErrorRequestHandler` The one place that answers errors. `server/src/middleware/error-handler.ts` Words: catch, failure, bug, 500
+- `preventDuplicate: RequestHandler` Makes a request safe to send twice, for example after a lost connection: with the same header Idempotency-Key it runs only once, and both get the same answer. `server/src/middleware/prevent-duplicate.ts` Words: idempotency, double, twice, repeat, retry
+- `limitRequests(requestsPerMinute: number): RequestHandler` Refuses an address that sends too many requests in one minute. `server/src/middleware/request-limit.ts` Words: rate, limit, block, 429
+- `requestLog: RequestHandler` Gives every request an id and writes one log line when it is done. `server/src/middleware/request-log.ts` Words: log, trace, id, time
+- `unknownPath: RequestHandler` Answers every address that no feature has with 404. `server/src/middleware/unknown-path.ts` Words: route, missing, 404
+- `validateRequest<S extends RequestSchemas>(schemas: S, controller: (input: Input<S>, response: Response, request: Request) => Promise<void> | void): RequestHandler` Checks a request and hands the controller only what the schemas name, in camelCase. `server/src/middleware/validate-request.ts` Words: check, body, query, params, 422
+- `setValidationTexts(): void` Puts our own short texts in the place of Zod's. `server/src/middleware/validation-texts.ts` Words: zod, message, text, wording
+- `getSettings(): Settings` Gives the settings of the project. `server/src/settings.ts` Words: environment, env, config
+- `readSettings(source: Record<string, string | undefined>): Settings` Checks the settings and gives them their types. `server/src/settings.ts` Words: environment, env, check
+- `createTestApp(options?: Parameters<typeof createApp>[0]): TestAgent` Gives an app for tests, to send requests to. `server/tests/support/create-test-app.ts` Words: supertest, request, api, server
+- `createTestNote(values?: Partial<NoteRecord>): Promise<NoteRecord>` Saves a note for a test. `server/tests/support/create-test-note.ts` Words: factory, example, data
+- `emptyDatabase(): Promise<void>` Deletes every row of every table of the test database. `server/tests/support/empty-database.ts` Words: clean, reset, truncate
+- `expectError(answer: Response, { statusCode, field, message }: { statusCode: number; field?: string; message?: string; }): void` Checks that an answer is an error in the one answer format, with this status and, when given, this field or text. `server/tests/support/expect-error.ts` Words: assert, status, failure, 422
+- `expectSaved(id: string, values: Partial<NoteRecord>): Promise<void>` Reads a note again from the database and checks that it has these values. `server/tests/support/expect-saved.ts` Words: assert, database, stored
+- `mockService(answer: Answer): Promise<{ url: string; calls: Call[]; stop(): Promise<void>; }>` Starts a small real server on this computer that stands in for another service, and remembers every call. `server/tests/support/mock-service.ts` Words: fake, external, api, stub
+- `noteModel: ModelName` The model of the notes, for helpers that take a model. `server/tests/support/note-model.ts` Words: prisma, table
+- `openTestDatabase(check: (url: string) => void): Promise<{ url: string; stop: () => Promise<void>; }>` Gives the address of the test database from TEST_DATABASE_URL, after its tables are up to date. `server/tests/support/open-test-database.ts` Words: setup, migrate, test
+- `checkTestDatabaseName(url: string): void` Stops when a database is not made for tests, because the tests empty it. `server/tests/support/prepare-database.ts` Words: safety, name, test
+- `setup(project: TestProject): Promise<() => Promise<void>>` Vitest calls this once before all database tests: it finds the test database and brings it up to date. `server/tests/support/prepare-database.ts` Words: setup, vitest, test, migrate
+- `runSharedCases(cases: SharedCase[], helpers: Record<string, (...input: never[]) => unknown>): void` Makes one test of each case from tests/cases/. `server/tests/support/run-shared-cases.ts` Words: json, table, each
+
+## Client
+
+- `new ApiError(message: string, { statusCode, errors, requestId, cause }?: Details)` A request that did not work. `client/src/helpers/api-error.ts` Words: failure, status, problem, request
+- `getErrorMessage(error: unknown): string` Gives a text for the user. `client/src/helpers/api-error.ts` Words: message, show, failure
+- `getFieldErrors(error: unknown): Record<string, string>` Gives the first problem of each field, for showing it beside the field. `client/src/helpers/api-error.ts` Words: form, validation, 422, input
+- `mayWorkLater(error: unknown): boolean` Says whether the same request can work a moment later: no answer came, or the server had a problem. `client/src/helpers/api-error.ts` Words: retry, repeat, offline, 503
+- `reportProblem(error: unknown): string` Like getErrorMessage. `client/src/helpers/api-error.ts` Words: bug, catch, console, message
+- `api.{get, post, patch, delete}` Sends every request of the frontend. `client/src/helpers/api.ts` Words: fetch, http, request, load, save
+- `buildUrl(path: string, query?: Record<string, QueryValue>): string` Builds the address of a request. `client/src/helpers/api.ts` Words: url, query, path, link
+- `toCamelKeys(value: unknown): unknown` Changes every name inside a value to camelCase, for TypeScript. `client/src/helpers/case-names.ts` Words: snake, rename, answer, convert
+- `toCamelName(name: string): string` Changes one name to camelCase: created_at becomes createdAt. `client/src/helpers/case-names.ts` Words: snake, rename, field
+- `toSnakeKeys(value: unknown): unknown` Changes every name inside a value to snake_case, for JSON. `client/src/helpers/case-names.ts` Words: camel, rename, request, convert
+- `toSnakeName(name: string): string` Changes one name to snake_case: createdAt becomes created_at. `client/src/helpers/case-names.ts` Words: camel, rename, field
+- `downloadFile(content: Blob | string, fileName: string): void` Saves a text or a file from the page in the user's download folder. `client/src/helpers/download-file.ts` Words: save, export, csv, file
+- `formatDate(date: DateValue): string` Shows a day: 19 Dec 2026. `client/src/helpers/format-date.ts` Words: day, calendar, show
+- `formatDateRange(from: DateValue, to: DateValue): string` Shows two days with each part once: 19–21 Dec 2026. `client/src/helpers/format-date.ts` Words: from, until, period, between
+- `formatDateTime(date: DateValue): string` Shows a day with its time: 19 Dec 2026, 6:35 pm. `client/src/helpers/format-date.ts` Words: clock, hour, show, timestamp
+- `formatDuration(ms: number): string` Shows how long something takes, with its two biggest units: 1 h 2 min. `client/src/helpers/format-date.ts` Words: length, minutes, time, long
+- `formatTimeAgo(date: DateValue, now?: Date): string` Says how long ago something was, or when it comes: 3 hours ago, yesterday, in 2 weeks. `client/src/helpers/format-date.ts` Words: relative, since, ago, recent
+- `getDayNumber(date: Date): number` Counts the days in the time zone of the project, so that two moments can be compared by their day. `client/src/helpers/format-date.ts` Words: day, compare, difference, between
+- `readDate(date: DateValue): Date | null` Makes a Date from what the server or a form gives. `client/src/helpers/format-date.ts` Words: parse, iso, convert, valid
+- `formatBytes(bytes: number): string` Shows the size of a file: 1536 becomes 1.5 KB. `client/src/helpers/format-number.ts` Words: file, size, megabyte
+- `formatCompactNumber(value: number): string` Shows a big number in short: 1.5K, 1.5L, 2.5Cr. `client/src/helpers/format-number.ts` Words: short, lakh, crore, million, views
+- `formatCurrency(cents: number, currency?: string): string` Shows money. `client/src/helpers/format-number.ts` Words: money, price, rupees, cents
+- `formatNumber(value: number): string` Shows a number with the commas of the country: 12,34,567.891. `client/src/helpers/format-number.ts` Words: count, comma, thousand, show
+- `formatPercent(share: number): string` Shows a share of 1 as percent: 0.256 becomes 25.6%. `client/src/helpers/format-number.ts` Words: share, rate, ratio
+- `formatList(items: string[]): string` Joins words as in a sentence: A, B and C. `client/src/helpers/format-text.ts` Words: join, and, comma, names
+- `getInitials(name: string): string` Gives the first letters of the first and the last name, for a picture that is missing. `client/src/helpers/format-text.ts` Words: avatar, name, letters, profile
+- `pluralize(count: number, one: string, many?: string): string` Counts things with the right word: 1 note, 2 notes. `client/src/helpers/format-text.ts` Words: count, plural, many, items
+- `truncate(text: string, maxLength: number): string` Shortens a text without cutting a letter or an emoji in half. `client/src/helpers/format-text.ts` Words: shorten, cut, preview
+- `groupByDate<T>(items: T[], getDate: (item: T) => DateValue, now?: Date): { title: string; items: T[]; }[]` Puts the items of a list under Today, Yesterday and the date. `client/src/helpers/group-by-date.ts` Words: today, yesterday, section, history, day
+- `getListState(list: { isPending: boolean; error: unknown; items: unknown[]; }): ListState` Says which of its four states a list shows. `client/src/helpers/list-state.ts` Words: loading, empty, error, show
+- `readPublicSettings(envText: string): Record<string, string>` Takes only the settings that the frontend may know out of the text of .env. `client/src/helpers/public-settings.ts` Words: env, environment, secret, config
+- `createQueryClient(): QueryClient` Makes the store for loaded data, with the rules for repeating a request. `client/src/helpers/query-client.ts` Words: cache, tanstack, retry, provider
+- `createQueryKeys<const F extends string>(feature: F): { all: readonly [F]; list: (query?: object) => QueryKey; one: (id: string) => QueryKey; }` Makes the names under which the data of one feature is stored. `client/src/helpers/query-keys.ts` Words: cache, name, refresh, list
+- `queryKeys` The names of all loaded data, one line for each feature. `client/src/helpers/query-keys.ts` Words: cache, refresh, invalidate, reload
+- `createRequestKey(): string` Makes the key with which the server sees that a request came twice. `client/src/helpers/request-key.ts` Words: idempotency, double, random, id
+- `safeStorage.{get, set, remove}` Keeps small things in the browser, such as a draft, and never throws. `client/src/helpers/safe-storage.ts` Words: localstorage, draft, remember, save
+- `shareLink({ title, url }: { title: string; url?: string; }): Promise<"shared" | "failed" | "copied">` Opens the share window of the phone or computer. `client/src/helpers/share-link.ts` Words: share, copy, whatsapp, clipboard, link
+- `useApiForm<TValues extends FieldValues, TData>(options: Options<TValues, TData>): { register: UseFormRegister<TValues>; control: Control<TValues, any, TValues>; submit: (event?: BaseSyntheticEvent) => Promise<void>; errors: Record<string, string>; formError: string | null; isSaving: boolean; hasChanges: boolean; reset: (values?: TValues) => void; }` Runs a form: what the user typed, saving it, and the errors of the server beside the right fields. `client/src/hooks/use-api-form.ts` Words: form, input, validation, submit, field
+- `useApiList<T extends { id: string; }>({ queryKey, load }: Options<T>): { items: T[]; state: ListState; error: ApiError | null; hasMore: boolean; isLoadingMore: boolean; loadMore: () => undefined; }` Loads a list page by page. `client/src/hooks/use-api-list.ts` Words: pages, scroll, more, cursor
+- `useApiMutation<TInput, TData>({ send, refresh, onSuccess, onStart }: Options<TInput, TData>): { mutate: (input: TInput) => undefined; mutateAsync: (input: TInput) => Promise<ApiAnswer<TData>>; isPending: boolean; error: ApiError | null; reset: () => void; }` Saves, changes or deletes something. `client/src/hooks/use-api-mutation.ts` Words: save, create, update, delete, post
+- `useApiQuery<T>({ queryKey, load, isEnabled }: Options<T>): UseQueryResult<T, ApiError>` Loads data for a component and keeps it, so that two components with the same queryKey load it once. `client/src/hooks/use-api-query.ts` Words: load, get, fetch, cache
+- `useAsyncAction<TInputs extends unknown[], TResult>(action: (...inputs: TInputs) => Promise<TResult>): { run: (...inputs: TInputs) => Promise<TResult | undefined>; isRunning: boolean; error: string | null; }` Runs something that takes a while, such as a copy or a download, and says whether it runs and what went wrong. `client/src/hooks/use-async-action.ts` Words: loading, button, click, busy, error
+- `useConfirm(): { question: string | null; ask: (text: string) => Promise<boolean>; answer: (isYes: boolean) => void; }` Asks the user before something that can't be undone. `client/src/hooks/use-confirm.ts` Words: ask, delete, dialog, sure
+- `useDebouncedSearch({ initial, waitMs }?: Options): { text: string; setText: (next: string) => void; search: string; }` For a search field: `text` is what the field shows, and `search` follows when the user stops typing. `client/src/hooks/use-debounced-search.ts` Words: debounce, filter, typing, find
+- `useOnlineStatus(): boolean` Says whether the browser has a connection, for showing a note when it is gone. `client/src/hooks/use-online-status.ts` Words: offline, internet, connection, wifi
+- `useOptimisticUpdate<TInput, TData, TCache>({ send, queryKey, change }: Options<TInput, TData, TCache>): { mutate: (input: TInput) => undefined; mutateAsync: (input: TInput) => Promise<ApiAnswer<TData>>; isPending: boolean; error: ApiError | null; reset: () => void; }` Like useApiMutation, but the user sees the change at once. `client/src/hooks/use-optimistic-update.ts` Words: instant, toggle, like, undo
+- `useSelection(ids: string[]): { selected: string[]; isSelected: (id: string) => boolean; toggle: (id: string) => void; toggleAll: () => void; clear: () => void; isAllSelected: boolean; }` Remembers which items of a list are selected, for example for deleting several at once. `client/src/hooks/use-selection.ts` Words: checkbox, select, all, bulk
+- `useUnsavedChanges(hasChanges: boolean): void` Asks the user before they close the tab, reload or click a link while something is not saved. `client/src/hooks/use-unsaved-changes.ts` Words: leave, warn, form, close, lose
+- `useUrlState<T extends Record<string, string>>(defaults: T): [T, (changes: Partial<T>) => void]` Keeps filters in the address, so that a reload or a shared link shows the same list. `client/src/hooks/use-url-state.ts` Words: filter, query, params, search, address
+
+## From libraries that are installed
+
+- `retry` Runs async work again when it fails. `import { retry } from 'es-toolkit'` Words: repeat, again, attempts
+- `withTimeout` Gives up on async work that takes too long. `import { withTimeout } from 'es-toolkit'` Words: time limit, wait, abort
+- `groupBy` Sorts the items of a list into groups. `import { groupBy } from 'es-toolkit'` Words: list, sort, category
+- `chunk` Cuts a list into pieces of the same size. `import { chunk } from 'es-toolkit'` Words: split, batch, pieces
+- `uniqBy` Leaves out items that are in a list twice. `import { uniqBy } from 'es-toolkit'` Words: unique, duplicates, distinct
+- `debounce` Waits until the calls stop, then runs a function once. `import { debounce } from 'es-toolkit'` Words: wait, delay, typing
+- `useDebounceValue` Gives a value only after it stops changing. `import { useDebounceValue } from 'usehooks-ts'` Words: wait, delay, typing
+- `useLocalStorage` Keeps a state in the browser, also after a reload. `import { useLocalStorage } from 'usehooks-ts'` Words: save, remember, state
+- `useMediaQuery` Says whether the screen fits a rule, such as a width. `import { useMediaQuery } from 'usehooks-ts'` Words: phone, width, responsive
+- `useOnClickOutside` Calls a function on a click outside of an element. `import { useOnClickOutside } from 'usehooks-ts'` Words: close, menu, popup
+- `useCopyToClipboard` Copies a text for pasting. `import { useCopyToClipboard } from 'usehooks-ts'` Words: clipboard, copy, paste
