@@ -13,7 +13,7 @@
       "version": "v7.1.0",
       "licence": "MIT",
       "adds": "plans bigger work before it builds, looks for the real cause of a bug, and writes the test first",
-      "startTokens": 1500,
+      "startTokens": 2900,
       "commands": {
         "claude-code": ["/plugin install superpowers@claude-plugins-official"],
         "grok-build": ["/add-plugin superpowers"],
@@ -27,7 +27,7 @@
       "version": "v5.4.0",
       "licence": "MIT",
       "adds": "writes less code, and reviews a change or a whole project for code that nobody needs",
-      "startTokens": 1500,
+      "startTokens": 2100,
       "commands": {
         "claude-code": ["/plugin marketplace add DietrichGebert/ponytail", "/plugin install ponytail@ponytail"],
         "grok-build": "npx",

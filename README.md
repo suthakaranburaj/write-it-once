@@ -104,8 +104,8 @@ At its end, setup offers two packs and the official skills that fit your project
 
 <!-- packs -->
 
-- superpowers: plans bigger work before it builds, looks for the real cause of a bug, and writes the test first. About 1,500 tokens.
-- ponytail: writes less code, and reviews a change or a whole project for code that nobody needs. About 1,500 tokens.
+- superpowers: plans bigger work before it builds, looks for the real cause of a bug, and writes the test first. About 2,900 tokens.
+- ponytail: writes less code, and reviews a change or a whole project for code that nobody needs. About 2,100 tokens.
 - vercel-react-best-practices: fast pages with React and Next.js. About 90 tokens.
 - web-design-guidelines: a check of your pages against a list of rules. About 60 tokens.
 - playwright-cli: every command for the browser that run-and-see uses. About 55 tokens.
