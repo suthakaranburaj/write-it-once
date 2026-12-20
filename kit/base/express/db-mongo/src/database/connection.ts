@@ -1,9 +1,12 @@
 import { withTimeout } from 'es-toolkit';
 import mongoose from 'mongoose';
-import { DATABASE_RETRY_MS, DATABASE_WAIT_MS, PING_WAIT_MS } from '@/constants/limits';
+import { DATABASE_WAIT_MS, PING_WAIT_MS } from '@/constants/limits';
 import { logger } from '@/helpers/logger';
 import { messages } from '@/messages';
 import { getSettings } from '@/settings';
+
+/** The pause before the next try when the first connection fails. */
+const DATABASE_RETRY_MS = 1000;
 
 let nextTry: NodeJS.Timeout | undefined;
 

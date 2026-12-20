@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
-import { readdirSync, statSync, watch } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, watch } from 'node:fs';
 import path from 'node:path';
 import { endProgram } from './end-program.mjs';
 import { EXIT_CODES } from './exit-codes.mjs';
@@ -102,11 +103,19 @@ function watchFolder(folder, onChange) {
 function readState(folder) {
   return readdirSync(folder, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && !entry.name.endsWith('.test.ts'))
-    .map((entry) => {
-      const file = path.join(entry.parentPath, entry.name);
-      const { mtimeMs, size } = statSync(file, { throwIfNoEntry: false }) ?? {};
-      return `${file} ${mtimeMs} ${size}`;
-    })
+    .map((entry) => `${path.join(entry.parentPath, entry.name)} ${readFingerprint(entry)}`)
     .sort()
     .join('\n');
+}
+
+/** From the content and not from the time, because check.mjs writes the same database code again. */
+function readFingerprint(entry) {
+  try {
+    return createHash('sha1')
+      .update(readFileSync(path.join(entry.parentPath, entry.name)))
+      .digest('hex');
+  } catch {
+    // An editor can take a file away for a moment while it saves.
+    return 'gone';
+  }
 }

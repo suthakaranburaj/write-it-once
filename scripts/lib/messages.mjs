@@ -48,5 +48,58 @@ export const messages = {
   websiteEnded: 'The website ended by itself, so everything stops. Look into .run/frontend.log, and then start again.',
   stopped: 'Stopped.',
   notStopped: 'It did not stop within 30 seconds. Try it again.',
+  checkUsage: (problem) =>
+    `${problem}\nUse one of these: node scripts/check.mjs [--staged | --commit-message <file> | --changes | --unused]`,
+  checksPassed: (count) => `All ${count} checks passed.`,
+  checksFailed: (names) => `Not finished yet. Correct this first: ${names}`,
+  needsGit: 'This needs Git, and this folder is not a Git repository of its own. Run: git init',
+  withoutGit: 'Without Git, the checks of commits and changes are left out. To turn them on: git init',
+  withoutTestDatabase:
+    'The tests with a database are left out. To turn them on, run once: node scripts/start.mjs --test-db',
+  notFormatted: 'These files are not formatted. Run: npm run format',
+  copied: (folder) => `The same code is in two places in ${folder}. Write it once and use it in both:`,
+  secretFound: 'A password or a key is in these files. Put it into .env, and make a new one if it was ever pushed:',
+  secretFile: (file) =>
+    `${file} holds passwords and must not be in Git. Take it out, the file itself stays: git rm --cached "${file}"`,
+  badMessage: (line) => `This commit message doesn't say what kind of change it is: ${line}`,
+  goodMessage:
+    'Write it like this: "feat: add a search to the notes". Other kinds: fix, docs, style, refactor, test, chore.',
+  weakened: (file) => `${file} has a new .skip or .only, so some tests don't run. Repair the test, or ask about it.`,
+  names: {
+    notKebab: (file, better) => `${file}: names are in kebab-case. Call it ${better}`,
+    index: (file) => `${file}: the client has no index files, because they make pages slow. Import the file itself.`,
+    otherFeature: (file, feature) =>
+      `${file}: files of this feature start with its name, for example ${feature}.service.ts`,
+  },
+  settings: {
+    notListed: (name, file) =>
+      `${name} is used in ${file}, but it is missing in .env.example. Add it with a comment above.`,
+    unused: (name) => `${name} is in .env.example, but nothing uses it. Delete it there.`,
+    noNote: (name) => `${name} has no comment in .env.example. Say in the line above what it is for.`,
+    neverPublic: (name) =>
+      `${name}: everybody can read this in the browser. Take NEXT_PUBLIC_ away and use it in server/.`,
+    needsReason: (name) =>
+      `${name}: everybody can read this in the browser. A secret key belongs into server/, without NEXT_PUBLIC_.\n` +
+      'If it is made for the browser, write this line right above it in .env.example:\n' +
+      '# public: <why it is safe in the browser>',
+  },
+  notices: {
+    title: 'Please look at these changes. They can be right, but they can also hide a mistake:',
+    deletedTest: (file) => `Deleted test: ${file}`,
+    changedTest: (file) => `Changed test: ${file}`,
+    deletedSource: (file) => `Deleted: ${file}`,
+    checkSettings: (file) => `Changed settings of the checks: ${file}`,
+  },
+  review: {
+    title: (time, commit) =>
+      `# What changed\n\nWritten on ${time} by node scripts/check.mjs --changes. Last commit: ${commit}`,
+    asked: 'What was asked',
+    files: 'Files',
+    changed: 'The changes themselves',
+    nothing: 'Nothing has changed.',
+    before: (file) => `before: ${file}`,
+    written: (file) => `The changes are in ${file}.`,
+  },
+
   nothingInBackground: 'Nothing was started with --background, so there is nothing to stop.',
 };

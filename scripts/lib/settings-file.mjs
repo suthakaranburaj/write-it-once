@@ -18,12 +18,17 @@ export function readSettingsFile(text) {
   });
 }
 
-/** Reads .env, and makes it from .env.example when it is missing. `missing` names the settings without a value. */
-export function loadSettings(root) {
+/** Makes .env from .env.example when it is missing. */
+export function makeSettingsFile(root) {
+  const file = path.join(root, '.env');
+  if (!existsSync(file)) copyFileSync(`${file}.example`, file);
+}
+
+/** Reads .env. `missing` names the settings without a value. */
+export function readSettings(root) {
   const file = path.join(root, '.env');
   const example = readSettingsFile(readFileSync(`${file}.example`, 'utf8'));
-  if (!existsSync(file)) copyFileSync(`${file}.example`, file);
-  const own = readSettingsFile(readFileSync(file, 'utf8'));
+  const own = existsSync(file) ? readSettingsFile(readFileSync(file, 'utf8')) : [];
   // A setting that the computer itself has wins over the file, the same as in the server.
   const getValue = (name) => process.env[name]?.trim() || own.find((one) => one.name === name)?.value.trim() || '';
   const missing = example.map(({ name }) => name).filter((name) => name !== NOT_NEEDED_TO_START && !getValue(name));

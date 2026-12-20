@@ -211,7 +211,12 @@ const forEverything = {
     'import/parsers': { '@typescript-eslint/parser': ['.ts', '.tsx'] },
     // Without the tsconfig.json of each side, a path with @/ hides files that import each other in a circle.
     'import/resolver': {
-      typescript: { project: ['server', 'client'].map((side) => inProject(side, 'tsconfig.json')).filter(existsSync) },
+      // Seen from here, because brackets in the name of a folder above would count as a search pattern.
+      typescript: {
+        project: ['server', 'client']
+          .map((side) => path.relative(process.cwd(), inProject(side, 'tsconfig.json')))
+          .filter(existsSync),
+      },
     },
   },
   rules: {

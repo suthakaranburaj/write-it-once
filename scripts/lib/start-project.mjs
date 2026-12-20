@@ -9,7 +9,7 @@ import { createLog, createScreen, shorten } from './program-output.mjs';
 import { readProject } from './project.mjs';
 import { askHealth, findRunning, isAnswering, readAddresses } from './running-project.mjs';
 import { keepServerRunning } from './server-process.mjs';
-import { loadSettings } from './settings-file.mjs';
+import { makeSettingsFile, readSettings } from './settings-file.mjs';
 
 const CHECK_MS = 250;
 const READY_WAIT_MS = 120_000;
@@ -22,7 +22,8 @@ export async function runStart(args) {
   if (problem) return fail(messages.startUsage(problem));
   const project = readProject();
   if (option === 'stop') return stopBackground(project.root);
-  const settings = loadSettings(project.root);
+  makeSettingsFile(project.root);
+  const settings = readSettings(project.root);
   const start = { project, settings, addresses: readAddresses({ ...settings, ...project }) };
   if (option === 'keep-running') return keepRunning(start, { isInBackground: true });
 

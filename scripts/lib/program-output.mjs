@@ -36,9 +36,9 @@ export function createScreen() {
 }
 
 /** Cuts a long list of lines, and says how many more there are. */
-export function shorten(lines) {
-  const more = lines.length - MAX_LINES;
-  return (more > 0 ? [...lines.slice(0, MAX_LINES), messages.moreLines(more)] : lines).join('\n');
+export function shorten(lines, limit = MAX_LINES) {
+  const more = lines.length - limit;
+  return (more > 0 ? [...lines.slice(0, limit), messages.moreLines(more)] : lines).join('\n');
 }
 
 /** Writes everything that a program says into a file in .run/, and gives its problems to the screen. */

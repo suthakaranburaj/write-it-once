@@ -1,0 +1,22 @@
+{
+  "ignoreDependencies": ["@playwright/cli", "@playwright/test", "jscpd", "secretlint"],
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/*.mjs", "scripts/lib/after-install.mjs"],
+      "project": ["scripts/**/*.mjs"]
+    },
+    "server": {
+      "entry": [
+        "src/main.ts",
+        "scripts/*.ts",
+        "tests/support/**/*.ts",
+        "src/{constants,database,helpers,middleware}/**/*.ts"
+      ],
+      "project": ["{src,scripts,tests}/**/*.ts"]
+    },
+    "client": {
+      "entry": ["tests/support/**/*.{ts,tsx}", "src/{constants,helpers,hooks}/**/*.{ts,tsx}", "src/types/api.ts"],
+      "project": ["{src,tests}/**/*.{ts,tsx}"]
+    }
+  }
+}

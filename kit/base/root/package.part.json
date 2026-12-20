@@ -2,7 +2,8 @@
   "scripts": {
     "start": "node scripts/start.mjs",
     "check": "node scripts/check.mjs",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "prepare": "node scripts/lib/after-install.mjs"
   },
   "devDependencies": {
     "@eslint-community/eslint-plugin-eslint-comments": "4.8.1",
