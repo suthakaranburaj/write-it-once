@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { REQUEST_WAIT_MS } from '@/constants/limits';
 import { api, buildUrl } from '@/helpers/api';
 import { ApiError } from '@/helpers/api-error';
@@ -8,11 +8,6 @@ const fetchMock = vi.fn<typeof fetch>();
 
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
-});
-afterEach(() => {
-  fetchMock.mockReset();
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
 });
 
 const sendBack = (body: object, status = 200) => fetchMock.mockResolvedValue(Response.json(body, { status }));

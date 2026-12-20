@@ -1,5 +1,7 @@
 import { messages } from '@/messages/messages';
 
+const FIRST_SERVER_ERROR = 500;
+
 /** A wrong field and what is wrong with it. `field` is in camelCase, with dots for a field inside another one. */
 export type FieldProblem = { field: string; message: string };
 
@@ -48,4 +50,12 @@ export function getFieldErrors(error: unknown): Record<string, string> {
     string,
     string
   >;
+}
+
+/**
+ * Says whether the same request can work a moment later: no answer came, or the server had a problem.
+ * @words retry, repeat, offline, 503
+ */
+export function mayWorkLater(error: unknown): boolean {
+  return error instanceof ApiError && (error.statusCode === null || error.statusCode >= FIRST_SERVER_ERROR);
 }
