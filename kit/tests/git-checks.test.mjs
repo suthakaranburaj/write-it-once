@@ -29,9 +29,11 @@ before(async () => {
   const choices = { database: 'sqlite', hasFrontend: true, hasTests: true, name: 'Mess Menü app' };
   assert.equal(await buildTryProject({ targetFolder, ...choices }), 0);
   repository.start();
-  firstCommit = git('rev-parse', 'HEAD').output.trim();
   // npm runs this after each install.
   run('lib/after-install');
+  // On Linux and a Mac it marks the checks as programs. Each test goes back to this commit, so it needs the marks too.
+  git('commit', '--quiet', '--no-verify', '--all', '--amend', '--no-edit');
+  firstCommit = git('rev-parse', 'HEAD').output.trim();
 });
 afterEach(() => {
   git('switch', '--quiet', '--discard-changes', 'main');
