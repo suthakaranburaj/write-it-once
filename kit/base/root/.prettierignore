@@ -12,8 +12,9 @@ test-results/
 .next/
 .run/
 
-# Skill packs put their own files there
+# Skill packs put their own files and lines there
 .agents/
 .claude/
 .cursor/
 .opencode/
+opencode.jsonc

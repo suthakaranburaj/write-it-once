@@ -29,6 +29,7 @@ export function listAllChecks({ project, repository, settings, files, changes, r
     { name: 'secrets', run: () => checkAllSecrets({ root, repository, files }) },
     { name: 'list of helpers', run: () => checkUpToDate(root, 'helper-list') },
     { name: hasFrontend ? 'types of the API' : 'API docs', run: () => checkUpToDate(root, 'api-types') },
+    { name: 'files for the AI tools', run: () => checkUpToDate(root, 'sync-ai-files') },
     ...sides.map((side) => ({ name: `copies (${side})`, run: () => checkCopies(root, `${side}/src`) })),
     { name: 'names', run: () => findWrongNames(files) },
     { name: 'settings', run: () => findWrongSettings({ sources: readSources(), example: readText('.env.example') }) },

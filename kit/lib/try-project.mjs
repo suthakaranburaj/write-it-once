@@ -20,7 +20,7 @@ const OWN_FOLDERS = [
   '.github',
   '.vscode',
 ];
-const OWN_FILES = ['.editorconfig', '.gitattributes', '.gitignore', '.nvmrc'];
+const OWN_FILES = ['.editorconfig', '.gitattributes', '.gitignore', '.nvmrc', 'opencode.jsonc'];
 
 /** Gives the folder in .try/ that try.mjs uses for these choices. */
 export function getTryFolder({ database, hasFrontend }) {
@@ -48,7 +48,7 @@ export async function buildTryProject({ targetFolder, hasFixtures = false, ...ch
   await writeSettings(targetFolder, database);
   const steps = [['npm', 'install', '--no-audit', '--no-fund', '--loglevel=error']];
   // The same files that setup writes at the end.
-  steps.push(['node', 'scripts/api-types.mjs'], ['node', 'scripts/helper-list.mjs']);
+  steps.push(...['api-types', 'helper-list', 'sync-ai-files'].map((script) => ['node', `scripts/${script}.mjs`]));
   return runSteps(steps, targetFolder);
 }
 
