@@ -23,7 +23,8 @@ const PLAYWRIGHT_COMMANDS =
   /^(?:open|goto|snapshot|click|fill|press|select|check|hover|reload|resize|screenshot|console|requests|eval|close)\b/;
 
 /**
- * Finds names in `...` that the project doesn't have: files, commands, skills and parts of the code.
+ * Finds names in `...` that the project doesn't have: files, commands, skills and parts of the code. In a block of
+ * commands it looks at each line.
  * `known` are words that name nothing in the project, such as an example of a bad name.
  */
 export function createNameChecker(project) {
@@ -83,7 +84,13 @@ export function createNameChecker(project) {
     findUnknown(text, { folder = '', known = [] } = {}) {
       const withoutBlocks = text.replace(/^```[^]*?^```$/gm, '');
       const names = [...withoutBlocks.matchAll(/`([^`\n]+)`/g)].map(([, name]) => name);
-      return [...new Set(names)].filter((name) => !known.includes(name) && !isKnown(name, folder));
+      const commands = [...text.matchAll(/^```bash\n([^]*?)^```$/gm)]
+        .flatMap(([, lines]) => lines.split('\n'))
+        .filter((line) => line && !line.startsWith('#') && !known.some((word) => line.startsWith(`${word} `)));
+      return [
+        ...[...new Set(names)].filter((name) => !known.includes(name) && !isKnown(name, folder)),
+        ...commands.filter((line) => !isKnownCommand(line)),
+      ];
     },
   };
 }

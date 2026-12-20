@@ -14,15 +14,7 @@ const README = readText('README.md');
 // Names of other programs and websites, and examples.
 const OTHER_WORDS = [
   ...['Path', 'C:\\Users\\you\\node', '&', '%', 'setup', 'ml-standards', 'DISABLE_TELEMETRY', 'CHECKPOINT_DISABLE'],
-  ...[
-    'npm audit',
-    'npx skills',
-    'npx skills@1.11.0 remove ponytail',
-    '/plugin remove ponytail',
-    'notes',
-    '<tool>',
-    'plugins',
-  ],
+  ...['npm audit', 'npx skills', 'npx skills@1.11.0 remove', '/plugin remove ponytail', 'notes', '<tool>', 'plugins'],
 ];
 
 test('every command and file it names exists', async () => {

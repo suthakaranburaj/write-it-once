@@ -40,6 +40,8 @@ const MAX_LINES = 150;
 // Words that name nothing in the project: bad names, and words of HTML, SQL, Prisma, MongoDB and cookies.
 const OTHER_WORDS = {
   setup: [
+    // next-steps.test.mjs looks at each option of this one.
+    'node kit/setup.mjs',
     ...['kit/', '/', 'node --version', 'server/data/', '--git', '--git start', 'grok-build', 'claude-code', 'opencode'],
     ...['antigravity', '--licence yes --licence-names "Asha Rao, Ben Müller"', 'DATABASE_URL=', 'postgresql://'],
     ...['mongodb+srv://', 'mongodb.net/', 'mongodb.net/notes', 'npx'],
@@ -51,7 +53,7 @@ const OTHER_WORDS = {
   ],
   database: [
     ...['0.1 + 0.2', '0.3', 'EXPLAIN', 'created_by', 'updated_by', 'roles', 'read_at'],
-    ...['Restrict', 'SetNull', 'Cascade', 'onDelete', '@relation', 'BigInt', '--create-only'],
+    ...['Restrict', 'SetNull', 'Cascade', 'onDelete', '@relation', 'BigInt', '.git'],
     ...['@db.Uuid', '@db.VarChar(200)', 'DateTime @db.Timestamptz(3)', 'String @id @db.Uuid'],
     ...['noteId String @map("note_id") @db.Uuid', '20260131120000_unique_title'],
     'partialFilterExpression: { deletedAt: null }',
@@ -146,6 +148,27 @@ for (const skill of SKILLS) {
     }
   });
 }
+
+test('finds a wrong command in a code block too', () => {
+  const { findUnknown } = createNameChecker(projects.get(ALL_CHOICES.find(({ hasFrontend }) => hasFrontend)));
+  const lines = ['npx playwright-cli open http://localhost:3000', 'node scripts/start.mjs', 'npm install'];
+  const wrong = ['npx playwright-cli launch', 'node scripts/run.mjs', 'npm run nothing -w server'];
+  const toBlock = (commands) => ['```bash', '# The first one', ...commands, '```'].join('\n');
+  assert.deepEqual(findUnknown(toBlock(lines)), []);
+  assert.deepEqual(findUnknown(toBlock([...lines, ...wrong])), wrong);
+});
+
+test('a migration is read before it runs', () => {
+  const text = readFileSync(path.join(REPOSITORY, '.agents/skills/database/sql.md'), 'utf8');
+  const commands = text.match(/npm run database:change[^`]*/g);
+  assert.ok(commands.length > 0);
+  for (const command of commands) assert.match(command, / --create-only$/);
+});
+
+test('a note that a skill writes does not fail the check of the format', () => {
+  const ignored = readFileSync(path.join(REPOSITORY, 'kit/base/root/.prettierignore'), 'utf8').split('\n');
+  for (const file of ['docs/review-input.md', 'docs/handoff.md', 'docs/report.md']) assert.ok(ignored.includes(file));
+});
 
 test('each good example is real code', () => {
   const examples = readCode(path.join(REPOSITORY, 'kit/fixtures/examples'));

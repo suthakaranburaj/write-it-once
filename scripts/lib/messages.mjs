@@ -115,7 +115,8 @@ export const messages = {
   },
 
   aiFiles: {
-    old: (places, command) => `These copies are old: ${places.join(', ')}. Run: ${command}`,
+    old: (places, command) =>
+      `These copies are old: ${places.join(', ')}. Did you change one of them? Make that change in .agents/ first, where the originals are, or it gets lost. Then run: ${command}`,
     noHeader: (file) =>
       `${file} needs a header between two lines with ---, with "name: ..." and "description: ...". The description stands in double quotes.`,
     tooManyLines: (file, count, most) =>
@@ -124,7 +125,7 @@ export const messages = {
       `AGENTS.md and the names and descriptions of the skills and agents need about ${toThousands(count)} tokens. They load in every session, so at most ${toThousands(most)} are allowed.`,
     notJson: (file, reason) => `${file} is not valid JSON, so nothing was written into it. Repair it: ${reason}`,
     opencode: (lines) =>
-      `opencode.jsonc doesn't keep the AI tool away from .env any more. Add this inside the outer { }, or complete what is there:\n${lines}`,
+      `opencode.jsonc doesn't keep the AI tool away from .env any more. Add this inside the outer { }, or complete what is there. No rule that allows more may stand after them:\n${lines}`,
     ownRules: (file) =>
       `${file} belongs to Next.js, and some AI tools never read it. Put your own rules into AGENTS.md in the main folder.`,
   },

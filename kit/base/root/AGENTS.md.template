@@ -8,7 +8,7 @@
 [frontend] - Before you change a file in `client/`, read `frontend-standards`.
 [sql] - Before you change a table, an index, a query or a migration, read `database`.
 [mongodb] - Before you change a collection, an index or a query, read `database`.
-- Before you write a function, search for it: `grep -i "<word>" docs/helpers.md`. Never read the whole file. Use what exists. A new shared function goes into the fitting file in `helpers/`, with a test when tests are on.
+- Before you write a function, search `docs/helpers.md` for it, with your tool's own search or `grep -i "<word>" docs/helpers.md`. Never read the whole file. Use what exists. A new shared function goes into the fitting file in `helpers/`, with a test when tests are on.
 - Unsure about a library? Read the official docs for the installed version, and don't guess.
 [frontend] - The docs for the installed Next.js are in `node_modules/next/dist/docs/`.
 - Asked for a login? Read `.agents/skills/backend-standards/login.md` first.
@@ -30,7 +30,7 @@
 - `node scripts/check.mjs` runs every check. Don't say that something works before it passed.
 [frontend] - After a change to a page, also look at it with `run-and-see`.
 - `npm test -w server -- <feature>` runs the tests of one feature.
-[sql] - `npm run database:change -w server -- --name <what>` makes a migration.
+[sql] - `npm run database:change -w server -- --name <what> --create-only` writes a migration. Read it, then run it with `npm run database:update -w server`.
 
 ## Who does what
 

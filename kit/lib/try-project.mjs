@@ -20,7 +20,7 @@ const OWN_FOLDERS = [
   '.github',
   '.vscode',
 ];
-const OWN_FILES = ['.editorconfig', '.gitattributes', '.gitignore', '.nvmrc', 'opencode.jsonc'];
+const OWN_FILES = ['.editorconfig', '.gitattributes', '.nvmrc', 'opencode.jsonc'];
 
 /** Gives the folder in .try/ that try.mjs uses for these choices. */
 export function getTryFolder({ database, hasFrontend }) {

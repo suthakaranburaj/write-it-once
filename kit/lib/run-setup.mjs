@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +19,7 @@ const ROOT = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const KIT_FOLDER = path.join(ROOT, 'kit');
 // What an unfinished run leaves for the next one: the answers, and the marks of the files that it wrote.
 const STATE_FILE = 'kit/.setup-state.json';
+const NEW_STATE_FILE = `${STATE_FILE}.new`;
 // npm and the scripts write these again each time, and they keep what a student added to the settings of the AI tools.
 const WRITTEN_AGAIN =
   /^(?:package-lock\.json|docs\/helpers\.md|client\/src\/types\/api\.ts|opencode\.jsonc|\.(?:claude|cursor|opencode)\/.*)$/;
@@ -52,7 +53,8 @@ export async function runSetup(args) {
   }
   if (!gitState.hasCommit && !startsGit) console.log(messages.withoutGit);
   console.log(`\n${messages.done(answers.name)}\n`);
-  console.log(nextSteps({ answers, tool, emptySettings: readSettings(ROOT).missing }).join('\n'));
+  const hasRepository = gitState.hasCommit || startsGit;
+  console.log(nextSteps({ answers, tool, emptySettings: readSettings(ROOT).missing, hasRepository }).join('\n'));
   return EXIT_CODES.done;
 }
 
@@ -65,7 +67,9 @@ async function makeProject({ answers, hasInstall, lastRun }) {
   console.log(messages.step.files);
   const files = await readProjectFiles({ kitFolder: KIT_FOLDER, answers });
   const example = files.get('.env.example');
-  const state = { answers, marks: addMarks(lastRun?.marks ?? {}, new Map([...files, ['.env', example]])) };
+  // An .env that is there already can be the student's own, so it never counts as a file of setup.
+  const lastMarks = { '.env': [], ...lastRun?.marks };
+  const state = { answers, marks: addMarks(lastMarks, new Map([...files, ['.env', example]])) };
   const isOwnSettingsFile = existsSync(path.join(ROOT, '.env')) && !isFromLastRun('.env', lastRun);
   saveState(state);
   await writeProjectFiles(ROOT, files);
@@ -108,7 +112,7 @@ async function runOrThrow(step, hint = '') {
 function findForeignChanges({ hasCommit, changedFiles }, lastRun) {
   const files = hasCommit ? changedFiles : Object.keys(lastRun?.marks ?? {});
   return files.filter((file) => {
-    if (file === STATE_FILE || file === '.env') return false;
+    if ([STATE_FILE, NEW_STATE_FILE, '.env'].includes(file)) return false;
     // Git names a repository inside this one with a / at its end.
     if (!lastRun || file.endsWith('/')) return true;
     if (WRITTEN_AGAIN.test(file)) return false;
@@ -136,4 +140,8 @@ function readLastRun() {
   return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
 }
 
-const saveState = (state) => writeFileSync(path.join(ROOT, STATE_FILE), JSON.stringify(state));
+/** Under another name first, because a file that is written only in part would stop every later run. */
+function saveState(state) {
+  writeFileSync(path.join(ROOT, NEW_STATE_FILE), JSON.stringify(state));
+  renameSync(path.join(ROOT, NEW_STATE_FILE), path.join(ROOT, STATE_FILE));
+}

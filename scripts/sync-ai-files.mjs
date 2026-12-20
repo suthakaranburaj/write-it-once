@@ -153,7 +153,12 @@ function parseClaudeSettings(text) {
 function findMissingInOpencode() {
   if (!exists('opencode.jsonc')) return [];
   const read = parseWithComments(readText('opencode.jsonc'))?.permission?.read;
-  const isComplete = Object.entries(OPENCODE_RULES).every(([pattern, rule]) => read?.[pattern] === rule);
+  const rules = Object.entries(read ?? {});
+  // The last rule that fits wins, so a later one could open the files again.
+  const later = rules.slice(rules.findIndex(([pattern]) => pattern in OPENCODE_RULES));
+  const isComplete =
+    Object.entries(OPENCODE_RULES).every(([pattern, rule]) => read?.[pattern] === rule) &&
+    later.every(([pattern, rule]) => pattern in OPENCODE_RULES || rule === 'deny');
   return isComplete ? [] : [messages.aiFiles.opencode(OPENCODE_LINES)];
 }
 

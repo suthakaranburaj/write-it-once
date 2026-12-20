@@ -70,6 +70,16 @@ test('names the settings that are still empty, and no value', () => {
   assert.doesNotMatch(nextSteps({ answers, emptySettings: [] }).join('\n'), /Fill in/);
 });
 
+test('names the database for the tests and the commit only where they fit', () => {
+  const listSteps = (changes, hasRepository = true) =>
+    nextSteps({ answers: { ...answers, ...changes }, emptySettings: [], hasRepository }).join('\n');
+  assert.match(listSteps({}), /--test-db[^]*git add --all/);
+  assert.doesNotMatch(listSteps({ hasTests: false }), /--test-db/);
+  // This one fetches its test database by itself.
+  assert.doesNotMatch(listSteps({ database: 'mongodb' }), /--test-db/);
+  assert.doesNotMatch(listSteps({}, false), /git (?:add|commit)/);
+});
+
 test('the command in the setup skill has every option that the script needs', () => {
   const skill = readText('.agents/skills/setup/SKILL.md');
   const [, line] = /^node kit\/setup\.mjs (.*)$/m.exec(skill);

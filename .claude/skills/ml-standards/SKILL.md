@@ -7,14 +7,14 @@ description: "Rules for machine learning projects: folders, data sets, seeds, sp
 
 ## Where things go
 
-- `data/`: the data sets. Git ignores it.
-- `models/`: what the training writes, such as `.pkl`, `.pt` or `.onnx` files. Git ignores it too.
+- `data/`: the data sets. Git has to ignore it, with the line `/data/` in `.gitignore`.
+- `models/`: what the training writes, such as `.pkl`, `.pt` or `.onnx` files. Git has to ignore it too: `/models/`.
 - `notebooks/`: for trying things and looking at data.
 - `src/`: code that is used a second time. A notebook imports it from there and has no copy.
 - `results/`: scores and charts. Only a script writes there, and never a hand. Git keeps it.
 - `DATA.md`: where the data comes from.
 
-GitHub refuses files over 100 MiB, and a file that was committed once stays in the history. So look at `.gitignore` before the first commit. The README says where to get the data sets and the trained model.
+GitHub refuses files over 100 MiB, and a file that was committed once stays in the history. So see to both lines before the first commit. The README says where to get the data sets and the trained model.
 
 ## `DATA.md`
 

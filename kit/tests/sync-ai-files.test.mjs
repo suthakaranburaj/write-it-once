@@ -11,7 +11,8 @@ const { read, run } = createScriptRunner(folder);
 const sync = (...options) => run('sync-ai-files', ...options);
 const has = (file) => existsSync(path.join(folder, file));
 const PASSED = { status: 0, output: '' };
-const COMMAND = 'Run: node scripts/sync-ai-files.mjs';
+const COMMAND =
+  'Did you change one of them? Make that change in .agents/ first, where the originals are, or it gets lost. Then run: node scripts/sync-ai-files.mjs';
 
 function write(file, text) {
   mkdirSync(path.dirname(path.join(folder, file)), { recursive: true });
@@ -173,6 +174,18 @@ test('never rewrites an opencode.jsonc that someone changed', () => {
     assert.match(output, /"permission": \{[^]*"\*\.env": "deny"[^]*"\*\.env\.example": "allow"/);
   }
   assert.equal(read('opencode.jsonc'), without);
+});
+
+test('finds a later rule in opencode.jsonc that opens .env again', () => {
+  sync();
+  const good = read('opencode.jsonc');
+  const addRule = (rule) => write('opencode.jsonc', good.replace('"*.env.example": "allow"', `$&,\n      ${rule}`));
+  addRule('"notes/*": "deny"');
+  assert.deepEqual(sync('--check'), PASSED);
+  addRule('"*": "allow"');
+  const { status, output } = sync('--check');
+  assert.equal(status, 1);
+  assert.match(output, /No rule that allows more may stand after them/);
 });
 
 test("leaves skills and agents alone that are not the kit's", () => {

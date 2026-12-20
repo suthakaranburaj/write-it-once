@@ -67,15 +67,23 @@ function explainOneTool(tool, skills) {
   ];
 }
 
-/** Says what is left to do after setup. `emptySettings` are names and never values. */
-export function nextSteps({ answers, tool, emptySettings }) {
+/**
+ * Says what is left to do after setup. `emptySettings` are names and never values. Without a repository of its own,
+ * the project may be inside another one, and a commit would save the files of that one.
+ */
+export function nextSteps({ answers, tool, emptySettings, hasRepository }) {
   const skills = listFittingSkills(answers);
   const steps = [
     ...(emptySettings.length > 0
       ? [`Fill in these lines in .env: ${emptySettings.join(', ')}. README.md shows how, under "Settings".`]
       : []),
     'Start the project: node scripts/start.mjs',
-    'Save this state in Git: git add --all, and then: git commit -m "chore: set up the project"',
+    ...(answers.hasTests && answers.database !== 'mongodb'
+      ? ['Make the second database, the one for the tests: node scripts/start.mjs --test-db']
+      : []),
+    ...(hasRepository
+      ? ['Save this state in Git: git add --all, and then: git commit -m "chore: set up the project"']
+      : []),
     'If you like, add these skill packs. The project works without them. The numbers are for each chat:',
   ];
   return [

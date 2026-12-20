@@ -31,7 +31,7 @@ Everything here can be had for nothing: Antigravity or OpenCode with one of thei
 
 ## What is checked by a tool
 
-`node scripts/check.mjs` runs all of these except the last one. A part of them also runs before each commit, and GitHub runs all of them after each push.
+`node scripts/check.mjs` runs all of these except the last one. A part of them also runs before each commit, and GitHub runs all of them for each pull request and after each push to `main`.
 
 | What                                                                                                                          | Checked by                            |
 | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
@@ -136,7 +136,7 @@ npx skills@1.11.0 add prisma/skills@76973cd0a86111a590b20fa3a2f7549b2eba0988 --s
 <!-- /packs -->
 
 - The plugin commands of Claude Code and Grok Build install for your whole computer, or ask you where. The lines with `npx` and the line for OpenCode are only for this project.
-- A pack shows up twice? Then it is there as a plugin and as files. Remove one: `/plugin remove ponytail` takes the plugin away, and `npx skills@1.11.0 remove ponytail` the files.
+- A pack shows up twice? Then it is there as a plugin and as files. Remove one: `/plugin remove ponytail` takes the plugin away, and `npx skills@1.11.0 remove` shows a list in which you choose the files.
 - ponytail's own page says that you can copy its `AGENTS.md` into a project. Don't do it here, because it would replace the rules of your project.
 - Never install skills from a collection that you don't know. They can make the AI do harm.
 

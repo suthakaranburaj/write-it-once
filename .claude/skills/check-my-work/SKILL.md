@@ -15,7 +15,7 @@ description: "Runs all checks, looks at the running project and offers a review.
 
 3. **Write the note for the review.** Run `node scripts/check.mjs --changes`, if it is there. It writes `docs/review-input.md`. Then write under "What was asked" in one or two sentences what the user wanted, in their words.
 
-   Without that script, write `docs/review-input.md` yourself: what was asked, the list of changed, new and deleted files with deleted tests first (`git status --short`), and the changes (`git diff HEAD`). See to it that Git ignores the file. Without Git, list what you changed in this chat.
+   Without that script, write `docs/review-input.md` yourself: what was asked, the list of changed, new and deleted files with deleted tests first (`git status --short`), and the changes (`git diff HEAD`, and every new file as a whole). Is the work committed already? Then compare it with the main branch: `git diff main...HEAD`. See to it that Git ignores the file. Without Git, list what you changed in this chat.
 
 4. **Offer the review, and wait for a yes:**
    - `code-reviewer` compares the change with the request and the standards.

@@ -79,5 +79,6 @@ A no is fine. The same lines are in `README.md`.
 
 1. Does the script name empty lines in `.env`? Name them, and say where the steps are: `README.md`, under "Settings". The user types the values there, and never in the chat. Wait until it is done.
 2. Run `node scripts/start.mjs --background`, and show the addresses that it prints.
-3. Offer the first commit. After a yes: `git add --all`, then `git commit -m "chore: set up the project"`.
-4. Ask: "What shall we build first?" New packs often work only in a new chat, so say that too.
+3. Does the list of the script name `node scripts/start.mjs --test-db`? Run it, once the settings are filled in.
+4. Does that list name a commit? Offer it. After a yes: `git add --all`, then `git commit -m "chore: set up the project"`. The list has no commit? Then don't make one, because the folder has no Git repository of its own.
+5. Ask: "What shall we build first?" New packs often work only in a new chat, so say that too.

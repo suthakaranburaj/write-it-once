@@ -122,6 +122,31 @@ test('goes on after its own unfinished run, and keeps an .env that the student f
   assert.ok(!has('kit'));
 });
 
+test('keeps an .env that was there before the first run, also when that run broke off', () => {
+  startRepository();
+  const repair = breakLastStep();
+  git('commit', '--quiet', '-am', 'feat: break it');
+  const own = 'DATABASE_URL=postgresql://me:secret-word@example.com/notes\n';
+  write('.env', own);
+  assert.equal(setup({ database: 'postgresql' }).exitCode, 1);
+  assert.equal(read('.env'), own);
+  repair();
+  assert.equal(setup({ database: 'postgresql' }).exitCode, 0);
+  assert.equal(read('.env'), own);
+});
+
+test('goes on when its notes were written only in part', () => {
+  startRepository();
+  const repair = breakLastStep();
+  git('commit', '--quiet', '-am', 'feat: break it');
+  assert.equal(setup().exitCode, 1);
+  repair();
+  // As when the computer went off while the next notes were written.
+  write('kit/.setup-state.json.new', '{"answers":');
+  const { exitCode, output } = setup();
+  assert.equal(exitCode, 0, output);
+});
+
 test('other answers after an unfinished run leave nothing of the first ones', () => {
   startRepository();
   // Nothing answers at this address, as without the internet.
@@ -179,6 +204,7 @@ test('a ZIP without Git asks for --git start or none', () => {
 test('--git start saves the untouched kit as the first commit', () => {
   const { exitCode, output } = setup({ git: 'start' });
   assert.equal(exitCode, 0, output);
+  assert.match(output, /git add --all/);
   assert.equal(git('rev-list', '--count', 'main').output.trim(), '1');
   assert.match(git('show', 'HEAD:README.md').output, /kit/);
   assert.equal(git('show', 'HEAD:.env').exitCode, 128);
@@ -202,6 +228,8 @@ test('works on a computer without Git', () => {
   const { exitCode, output } = setup({ git: 'none' }, { env });
   assert.equal(exitCode, 0, output);
   assert.equal(output.match(/Git checks are off/g)?.length, 1);
+  // In a folder inside another repository, these commands would save the files of that one.
+  assert.doesNotMatch(output, /git (?:add|commit)/);
   assert.ok(has('server/src/main.ts') && !has('kit'));
 });
 
@@ -268,6 +296,23 @@ test('removes what does not belong to the project', () => {
     assert.ok(has(file), file);
   }
   assert.ok(!has('.claude/skills/database/mongodb.md'));
+});
+
+test('with the rules for machine learning, Git ignores data sets and models', () => {
+  const listIgnored = () => {
+    const files = ['data/train.csv', 'models/best.pkl', 'server/src/models/user.ts', '.env', '.DS_Store'];
+    return git('check-ignore', ...files)
+      .output.trim()
+      .split('\n');
+  };
+  startRepository();
+  assert.deepEqual(listIgnored(), ['.env', '.DS_Store']);
+  assert.equal(setup().exitCode, 0);
+  assert.deepEqual(listIgnored(), ['.env', '.DS_Store']);
+  git('reset', '--quiet', '--hard');
+  git('clean', '--quiet', '-fd');
+  assert.equal(setup({ ml: 'yes' }).exitCode, 0);
+  assert.deepEqual(listIgnored(), ['data/train.csv', 'models/best.pkl', '.env', '.DS_Store']);
 });
 
 test('kit/ goes last, and stays when an earlier step failed', () => {
