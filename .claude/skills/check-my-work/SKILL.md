@@ -21,7 +21,7 @@ description: "Runs all checks, looks at the running project and offers a review.
    - `code-reviewer` compares the change with the request and the standards.
    - `security-checker` looks for security problems.
 
-   Each one reads the note, the changed files, the files around them and the standards, so say what it costs: about 40,000 tokens for a change in two files, and more for a bigger one. Start none by yourself.
+   Each one reads the note, the changed files, the files around them and the standards, so say what it costs: about 40,000 tokens in one measurement with a change in two files, and more for a bigger one. Start none by yourself.
 
    Your tool has no agents? Then say: "Open a new chat in this folder and write: do the job in `agents/code-reviewer.md`." Give the full path of that file. It is beside this one.
 

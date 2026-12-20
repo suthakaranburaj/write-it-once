@@ -57,16 +57,16 @@ Say it in your own words: "Add study groups with a name, a subject and the time 
 
 ## Which AI tools were tested
 
-The kit has files for four tools. This table says what was tried, where and when. Free models change often, so your result can be another one.
+The kit has files for four tools. This table says what was tried, where and when. Each entry is one or two runs on Windows, so only a hint, and free models change often. What happened in each run is in `kit/results/`.
 
-| Tool                             | Where        | Version and model | Setup      | A new feature | Standards open by themselves | `run-and-see` | Reviewers can't change files |
-| -------------------------------- | ------------ | ----------------- | ---------- | ------------- | ---------------------------- | ------------- | ---------------------------- |
-| Claude Code                      | VS Code      | -                 | not tested | not tested    | not tested                   | not tested    | not tested                   |
-| OpenCode                         | command line | -                 | not tested | not tested    | not tested                   | not tested    | not tested                   |
-| OpenCode                         | desktop app  | -                 | not tested | not tested    | not tested                   | not tested    | not tested                   |
-| Antigravity                      | IDE          | -                 | not tested | not tested    | not tested                   | not tested    | not tested                   |
-| Grok Build (the former Cursor)   | desktop app  | -                 | not tested | not tested    | not tested                   | not tested    | not tested                   |
-| Codex, GitHub Copilot and others | -            | -                 | not tested | not tested    | not tested                   | not tested    | not tested                   |
+| Tool                             | Where        | Version and model                                      | Setup             | A new feature     | Standards open by themselves | `run-and-see`     | Reviewers can't change files |
+| -------------------------------- | ------------ | ------------------------------------------------------ | ----------------- | ----------------- | ---------------------------- | ----------------- | ---------------------------- |
+| Claude Code                      | command line | 2.1.353, Claude Opus 5.5                               | works, 2026-12-20 | works, 2026-12-20 | works, 2026-12-20            | works, 2026-12-20 | works, 2026-12-20            |
+| OpenCode                         | command line | 2.6.4, big-pickle and subq-savant-1.4-free (both free) | works, 2026-12-20 | works, 2026-12-20 | works, 2026-12-20            | works, 2026-12-20 | works, 2026-12-20            |
+| OpenCode                         | desktop app  | -                                                      | not tested        | not tested        | not tested                   | not tested        | not tested                   |
+| Antigravity                      | IDE          | -                                                      | not tested        | not tested        | not tested                   | not tested        | not tested                   |
+| Grok Build (the former Cursor)   | desktop app  | -                                                      | not tested        | not tested        | not tested                   | not tested        | not tested                   |
+| Codex, GitHub Copilot and others | -            | -                                                      | not tested        | not tested        | not tested                   | not tested        | not tested                   |
 
 GitHub runs setup and all checks on Linux, Windows and a Mac. Nobody has tried the AI tools on a Mac.
 
@@ -78,7 +78,7 @@ A check stops the kit's rules and the names of its skills from growing over 2,00
 
 ## Skills for a project that you already have
 
-These install only skills, into the folder that you are in. The label says what they need. In other projects: not tested.
+These install only skills, into the folder that you are in. The label says what they need. Tried on 2026-12-20 in a small Python project, one run each: `quiz-me`, `handoff`, `project-report` and `ml-standards`. The others were not tested outside of the kit.
 
 - **Any project**, also in Python or Java or a notebook:
 
@@ -102,7 +102,7 @@ These install only skills, into the folder that you are in. The label says what 
 
 ## Skill packs
 
-At its end, setup offers two packs and the official skills that fit your project. They are made by other people, and the kit works without them. The numbers are estimates from their files.
+At its end, setup offers two packs and the official skills that fit your project. They are made by other people, and the kit works without them. The numbers say how much each one adds to the start of a chat. The first two were measured in OpenCode on 2026-12-20, and in Claude Code both together add about 4,200 tokens. The others are estimates from their files.
 
 <!-- packs -->
 
@@ -168,6 +168,7 @@ This is a list of the most common risks and no standard, so nobody can "pass" it
 
 ## Good to know
 
+- PowerShell says that running scripts is disabled on this system? That is how Windows comes. Write `npm.cmd` instead of `npm` and `npx.cmd` instead of `npx`, or use the Command Prompt.
 - npm says that ESLint 9 is old. That is expected, because the rules for Next.js don't work with a newer one yet.
 - With MongoDB, the first run of the tests fetches a database of about 800 MB on Windows. `node scripts/start.mjs --test-db` uses your Atlas database instead.
 - Without Git, the checks of commits and of changed tests are left out.

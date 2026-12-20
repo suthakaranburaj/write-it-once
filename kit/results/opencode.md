@@ -12,6 +12,27 @@ Tried on 2026-12-20 on Windows 11, with the free model `opencode/big-pickle` and
 | "setup" in a fresh copy of the kit, with fixed answers                                            | Done in 4 minutes. It asked one question at a time, showed the plan, and changed nothing before the yes. The first line for the script had no quotes; the script said so, and the second line was right. The files are the same as those of a setup by hand, and all 16 checks passed |                                                                          |
 | superpowers and ponytail through `opencode.jsonc`                                                 | Both load, with the word `plugins`                                                                                                                                                                                                                                                    | Both load, with the word `plugin`                                        |
 
+## With another free model
+
+The same day in version 2, with the free model `opencode/subq-savant-1.4-free` and no account. Again one run each:
+
+| What                                               | Result                                                                                                                                                                                                                                                                      |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "add a due date to notes"                          | Done in 13 minutes. It opened `new-feature`, `database`, `backend-standards`, `frontend-standards` and `run-and-see` by itself, and all 18 checks passed. The browser didn't start on that computer, because the trial had a folder of its own for settings, and it said so |
+| "Check my work", on a change with planted problems | It named the missing part, both things that nobody asked for, the unclear name and the logic that was there twice. It didn't name the long chain of conditions. It changed no code                                                                                          |
+| "Write the project report"                         | The paths, addresses and numbers of tests in it are right, and what only the students know is marked as open. One sentence says too much: pinning a note works only through the API and not on the page                                                                     |
+
+## In a project that isn't from the kit
+
+A small spam filter in Python, with only the skills for any project:
+
+| What                               | Model                  | Result                                                                              |
+| ---------------------------------- | ---------------------- | ----------------------------------------------------------------------------------- |
+| "quiz me", and then a wrong answer | `big-pickle`           | One question at a time. It corrected the answer with file and line                  |
+| "handoff"                          | `big-pickle`           | A note with all six parts and real files. It said what it couldn't run              |
+| "Is the score of my model right?"  | `subq-savant-1.4-free` | It found the planted mistakes and changed nothing                                   |
+| "Write the project report"         | `subq-savant-1.4-free` | Nothing in it is invented. It didn't warn that the score is measured in a wrong way |
+
 ## What the packs cost at the start of a chat
 
 The tokens of the first message, as OpenCode reports them, in a folder with a rules file of two lines:
