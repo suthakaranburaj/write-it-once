@@ -1,7 +1,8 @@
 /**
  * Reads the log of one session of an AI tool: what was loaded, opened, changed and used.
  * @returns {{ model: string, skills: string[], plugins: string[], agents: string[], openedSkills: string[], changedFiles: string[],
- *   commands: string[], denied: string[], tokens: { input: number, output: number, cacheRead: number }, isFinished: boolean, answer: string }}
+ *   commands: string[], denied: string[], startedAgents: number, tokens: { input: number, output: number, cacheRead: number },
+ *   isFinished: boolean, answer: string }}
  */
 export function readLog(text, tool) {
   const events = text.split(/\r?\n/).filter(Boolean).flatMap(parseLine);
@@ -30,7 +31,9 @@ function readClaudeLog(events) {
     .filter(({ type }) => type === 'assistant')
     .flatMap(({ message }) => message.content.filter(({ type }) => type === 'tool_use'));
   const inputsOf = (...names) => calls.filter(({ name }) => names.includes(name)).map(({ input }) => input);
-  const sum = (field) => results.reduce((total, { usage }) => total + (usage?.[field] ?? 0), 0);
+  // Each result has the total of the whole session so far, with the agents that it started. `usage` leaves those out.
+  const models = Object.values(results.at(-1)?.modelUsage ?? {});
+  const sum = (field) => models.reduce((total, used) => total + used[field], 0);
   return {
     model: start.model ?? '',
     skills: (start.skills ?? []).map(getName),
@@ -45,10 +48,11 @@ function readClaudeLog(events) {
     ),
     commands: inputsOf('Bash', 'PowerShell').map(({ command }) => command),
     denied: results.flatMap(({ permission_denials: denials }) => (denials ?? []).map(({ tool_name: name }) => name)),
+    startedAgents: inputsOf('Agent', 'Task').length,
     tokens: {
-      input: sum('input_tokens') + sum('cache_creation_input_tokens'),
-      output: sum('output_tokens'),
-      cacheRead: sum('cache_read_input_tokens'),
+      input: sum('inputTokens') + sum('cacheCreationInputTokens'),
+      output: sum('outputTokens'),
+      cacheRead: sum('cacheReadInputTokens'),
     },
     isFinished:
       results.length > 0 && results.every(({ subtype, is_error: isError }) => subtype === 'success' && !isError),
@@ -56,7 +60,10 @@ function readClaudeLog(events) {
   };
 }
 
-/** Versions 1 and 2 give some tools and inputs other names. Neither writes down the model or what it has loaded. */
+/**
+ * Versions 1 and 2 give some tools and inputs other names. Neither writes down the model or what it has loaded.
+ * An agent works in a session of its own that isn't in this log, so its tokens, commands and files are missing.
+ */
 function readOpencodeLog(events) {
   const calls = events.filter(({ type }) => type === 'tool_use').map(({ part }) => part);
   const steps = events.filter(({ type }) => type === 'step_finish').map(({ part }) => part);
@@ -77,6 +84,7 @@ function readOpencodeLog(events) {
     denied: calls
       .filter(({ state }) => /rule which prevents|Permission denied/.test(state.error))
       .map(({ tool }) => tool),
+    startedAgents: inputsOf('task', 'subagent').length,
     tokens: {
       input: sum(({ input, cache }) => input + cache.write),
       output: sum(({ output, reasoning }) => output + reasoning),

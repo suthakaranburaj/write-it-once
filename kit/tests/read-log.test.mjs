@@ -15,7 +15,9 @@ test('reads what Claude Code loaded, opened, changed and used', () => {
     changedFiles: ['server/src/app.ts'],
     commands: ['node scripts/check.mjs'],
     denied: ['Bash'],
-    tokens: { input: 110, output: 22, cacheRead: 330 },
+    startedAgents: 1,
+    // The total of the whole session, also what the reviewer and a smaller model used.
+    tokens: { input: 124, output: 33, cacheRead: 430 },
     isFinished: true,
     answer: 'Second answer.',
   });
@@ -29,6 +31,11 @@ test('a run that broke off is not finished', () => {
   assert.deepEqual(openedSkills, ['backend-standards']);
 });
 
+test('a run is not finished when its first answer was an error', () => {
+  const log = readFixture('claude.jsonl').replace('"is_error":false', '"is_error":true');
+  assert.equal(readLog(log, 'claude').isFinished, false);
+});
+
 test('reads the same from OpenCode 1', () => {
   assert.deepEqual(readLog(readFixture('opencode-1.jsonl'), 'opencode'), {
     // OpenCode doesn't write down what it has loaded.
@@ -37,6 +44,7 @@ test('reads the same from OpenCode 1', () => {
     changedFiles: ['C:\\trial\\server\\src\\app.ts'],
     commands: ['node scripts/check.mjs'],
     denied: ['read'],
+    startedAgents: 1,
     tokens: { input: 111, output: 27, cacheRead: 303 },
     isFinished: true,
     answer: 'Done.',
@@ -44,7 +52,7 @@ test('reads the same from OpenCode 1', () => {
 });
 
 test('reads other names from OpenCode 2, and sees that the last step is missing', () => {
-  const { openedSkills, changedFiles, commands, denied, isFinished } = readLog(
+  const { openedSkills, changedFiles, commands, denied, startedAgents, isFinished } = readLog(
     readFixture('opencode-2.jsonl'),
     'opencode',
   );
@@ -52,5 +60,6 @@ test('reads other names from OpenCode 2, and sees that the last step is missing'
   assert.deepEqual(changedFiles, ['server/src/app.ts']);
   assert.deepEqual(commands, ['node scripts/check.mjs']);
   assert.deepEqual(denied, ['read']);
+  assert.equal(startedAgents, 1);
   assert.equal(isFinished, false);
 });

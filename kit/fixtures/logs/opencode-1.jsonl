@@ -3,6 +3,7 @@
 {"type":"tool_use","sessionID":"ses_1","part":{"type":"tool","tool":"read","state":{"status":"error","input":{"filePath":"C:\\trial\\.env"},"error":"The user has specified a rule which prevents you from using this specific tool call."}}}
 {"type":"tool_use","sessionID":"ses_1","part":{"type":"tool","tool":"edit","state":{"status":"completed","input":{"filePath":"C:\\trial\\server\\src\\app.ts"}}}}
 {"type":"tool_use","sessionID":"ses_1","part":{"type":"tool","tool":"bash","state":{"status":"completed","input":{"command":"node scripts/check.mjs"}}}}
+{"type":"tool_use","sessionID":"ses_1","part":{"type":"tool","tool":"task","state":{"status":"completed","input":{"subagent_type":"code-reviewer"}}}}
 {"type":"step_finish","sessionID":"ses_1","part":{"type":"step-finish","reason":"tool-calls","tokens":{"input":100,"output":20,"reasoning":5,"cache":{"read":300,"write":10}}}}
 {"type":"text","sessionID":"ses_1","part":{"type":"text","text":"Done."}}
 {"type":"step_finish","sessionID":"ses_1","part":{"type":"step-finish","reason":"stop","tokens":{"input":1,"output":2,"reasoning":0,"cache":{"read":3,"write":0}}}}

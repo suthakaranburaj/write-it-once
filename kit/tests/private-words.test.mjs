@@ -8,11 +8,13 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { REPOSITORY } from '../lib/try-project.mjs';
 
-// Made-up addresses, the hidden address that GitHub gives to every account, and file names behind an @, as in @AGENTS.md.
-const PUBLIC_ADDRESS = /@(?:[\w-]+\.)?(?:example\.(?:com|org|net)|noreply\.github\.com)$|^a@b\.in$|\.md$/i;
+// Made-up addresses, the hidden address that GitHub gives to every account, the ones that GitHub itself signs with,
+// and file names behind an @, as in @AGENTS.md.
+const PUBLIC_ADDRESS =
+  /@(?:[\w-]+\.)?(?:example\.(?:com|org|net)|noreply\.github\.com)$|^(?:noreply|support)@github\.com$|^a@b\.in$|\.md$/i;
 const ADDRESS = /[\w.+-]+@(?:[\w-]+\.)+[a-z]{2,}\b/gi;
 const SIGNS = {
-  'the folder of a Windows user': /[a-z]:[\\/]+users[\\/]+(?!you\b|public\b)\w+/i,
+  'the folder of a Windows user': /(?:[a-z]:|\/[a-z])[\\/]+users[\\/]+(?!you\b|public\b)\w+/i,
   'a token': /\b(?:gh[pousr]_|github_pat_|npm_|sk-|AKIA|xox[bp]-)[A-Za-z0-9-]{16,}/,
   'a private key': /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
 };
@@ -57,7 +59,16 @@ test('finds private words, folders, addresses and tokens, and prints none of the
     'notes.md: a token',
     'notes.md: an email address',
   ]);
-  assert.deepEqual(findPrivate(['notes.md', 'C:\\Users\\you, asha@example.com, @AGENTS.md, npm_config_cache']), []);
+  const inGitBash = ['', 'c', 'Users', 'asha', 'kit'].join('/');
+  assert.deepEqual(findPrivate(['notes.md', inGitBash]), ['notes.md: the folder of a Windows user']);
+  const harmless = [
+    'C:\\Users\\you, asha@example.com, @AGENTS.md, npm_config_cache',
+    'GitHub <noreply@github.com>, dependabot[bot] <support@github.com>',
+  ];
+  assert.deepEqual(
+    harmless.flatMap((text) => findPrivate(['notes.md', text])),
+    [],
+  );
 });
 
 test('no file holds anything private', () => {

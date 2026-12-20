@@ -2,6 +2,7 @@
 // node kit/trials/run.mjs --tool claude|opencode|opencode-1 --folder <path> --prompts <file> --part <name> --name <name of the run>
 //   [--model <name>] [--home <empty folder>] [--packs <folder with skill packs, only for claude>]
 // A run uses the limit of the person who starts it. The logs stay outside the repository, because they hold paths.
+// The folder has to be outside of your user folder, because Claude Code reads the rules of all folders above the project.
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { createWriteStream, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -19,7 +20,9 @@ const ALLOWED = ['Edit', 'Write', 'Read', 'Glob', 'Grep', 'Skill', 'Agent', 'Tas
 const runOpencode =
   (start) =>
   ({ model, session }) =>
-    [start, '--format json', `--model ${model}`, ...(session ? [`--session ${session}`] : [])].join(' ');
+    [start, '--format json', ...(model ? [`--model ${model}`] : []), ...(session ? [`--session ${session}`] : [])].join(
+      ' ',
+    );
 const COMMANDS = {
   claude: ({ model, session, packs }) =>
     [
@@ -91,17 +94,28 @@ mkdirSync(LOGS, { recursive: true });
 const file = path.join(LOGS, values.name);
 const log = createWriteStream(`${file}.jsonl`);
 const startedAt = Date.now();
+const tool = values.tool.split('-')[0];
+const prompts = readPrompts(values.prompts, values.part);
 let session;
 let all = '';
-for (const prompt of readPrompts(values.prompts, values.part)) {
+let finished = 0;
+for (const prompt of prompts) {
   const command = COMMANDS[values.tool]({ model: values.model, packs: values.packs, session });
   const text = await ask(prompt, { command, folder: path.resolve(values.folder), home: values.home, log });
   all += text;
+  if (!readLog(text, tool).isFinished) {
+    console.error(`Prompt ${finished + 1} of ${prompts.length} broke off, so the ones after it were not asked.`);
+    break;
+  }
+  finished += 1;
   session ??= /"(?:session_id|sessionID)":"([\w-]+)"/.exec(text)?.[1];
+  // The next prompt would start a new chat that knows nothing.
+  if (!session) break;
 }
 log.end();
 const summary = {
-  ...readLog(all, values.tool.split('-')[0]),
+  ...readLog(all, tool),
+  isFinished: finished === prompts.length,
   minutes: Math.round((Date.now() - startedAt) / 6000) / 10,
 };
 writeFileSync(`${file}.json`, JSON.stringify(summary, null, 2));
