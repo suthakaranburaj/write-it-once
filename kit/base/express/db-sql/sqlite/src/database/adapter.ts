@@ -17,7 +17,8 @@ export function createAdapter(databaseUrl: string): PrismaBetterSqlite3 {
 class OrderedSqlite extends PrismaBetterSqlite3 {
   override async connect() {
     const connection = await super.connect();
-    await connection.executeScript('PRAGMA journal_mode = WAL');
+    // Not WAL: with it, a server that only waits would already stop every migration ("database is locked").
+    await connection.executeScript('PRAGMA journal_mode = DELETE');
 
     const turn = new Mutex();
     const inTurn = async <T>(work: () => Promise<T>) => {
