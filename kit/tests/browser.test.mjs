@@ -32,6 +32,8 @@ function runBrowserTests() {
   const { status, stdout, stderr } = spawnSync(process.execPath, ['node_modules/@playwright/test/cli.js', 'test'], {
     cwd: targetFolder,
     encoding: 'utf8',
+    // Also on GitHub with the Chrome of the computer, as a student runs it.
+    env: { ...process.env, CI: '' },
   });
   return { status, output: stdout + stderr };
 }

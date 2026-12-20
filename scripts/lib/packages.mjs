@@ -6,7 +6,10 @@ import path from 'node:path';
 export function arePackagesInstalled(root) {
   const wanted = readPackages(path.join(root, 'package-lock.json'));
   const installed = readPackages(path.join(root, 'node_modules/.package-lock.json'));
-  return Object.entries(wanted).every(([folder, { version, link, optional, devOptional, peer }]) => {
+  const entries = Object.entries(wanted);
+  // Without a list, nobody knows what belongs here.
+  if (entries.length === 0) return false;
+  return entries.every(([folder, { version, link, optional, devOptional, peer }]) => {
     if (link || !folder.includes('node_modules/')) return true;
     const own = installed[folder];
     // A package for another computer is left out, for example the one for a Mac on Windows.

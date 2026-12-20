@@ -144,6 +144,7 @@ test('finds files with a wrong name', async () => {
     ['client/src/hooks/index.ts', /index/],
     ['scripts/my_script.mjs', /kebab-case.*my-script\.mjs/],
     ['e2e/blankPage.spec.ts', /kebab-case/],
+    ['server/src/helpers/Übung.ts', /kebab-case.* ubung\.ts/],
   ]) {
     const [problem, ...others] = findWrongNames([file]);
     assert.match(problem ?? `nothing for ${file}`, expected);

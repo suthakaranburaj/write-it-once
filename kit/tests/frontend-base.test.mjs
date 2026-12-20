@@ -94,12 +94,12 @@ test('passes /api on, sends three safe headers and no x-powered-by', async () =>
 });
 
 test('the install has no known serious security hole', () => {
-  const npm = path.join(path.dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
-  const { status, stdout } = spawnSync(process.execPath, [npm, 'audit', '--audit-level=high'], {
+  const { status, stdout, stderr } = spawnSync('npm audit --audit-level=high', {
     cwd: project,
     encoding: 'utf8',
+    shell: true,
   });
-  assert.equal(status, 0, stdout);
+  assert.equal(status, 0, stdout + stderr);
 });
 
 test('the first start of next dev changes no file', async () => {

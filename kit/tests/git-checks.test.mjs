@@ -29,9 +29,11 @@ before(async () => {
   const choices = { database: 'sqlite', hasFrontend: true, hasTests: true, name: 'Mess Menü app' };
   assert.equal(await buildTryProject({ targetFolder, ...choices }), 0);
   repository.start();
-  firstCommit = git('rev-parse', 'HEAD').output.trim();
   // npm runs this after each install.
   run('lib/after-install');
+  // On Linux and a Mac it marks the checks as programs. Each test goes back to this commit, so it needs the marks too.
+  git('commit', '--quiet', '--no-verify', '--all', '--amend', '--no-edit');
+  firstCommit = git('rev-parse', 'HEAD').output.trim();
 });
 afterEach(() => {
   git('switch', '--quiet', '--discard-changes', 'main');
@@ -127,6 +129,30 @@ test('checks only the files of the commit, and their format and rules', () => {
   assert.match(output, /npm run format/);
 });
 
+test('a file that is already gone from the folder does not stop the commit, but a secret in it does', () => {
+  for (const [text, isFine] of [
+    ['export const FINE = 1;\n', true],
+    [`// ${SECRETS.postgresql.join('')}\n`, false],
+  ]) {
+    const file = 'server/src/helpers/gone.ts';
+    repository.add(file, text);
+    git('add', '--', file);
+    repository.removeAdded();
+    const { status, output } = git('commit', '--message=feat: try something');
+    assert.equal(status === 0, isFine, output);
+    if (!isFine) assert.match(output, /gone\.ts:1/);
+  }
+});
+
+test('a cloned repository inside of the project does not stop the commit', () => {
+  const folder = path.join(targetFolder, 'docs/other');
+  git('clone', '--quiet', '.', folder);
+  git('add', '--', 'docs/other');
+  const { status, output } = git('commit', '--message=feat: try something');
+  rmSync(folder, { recursive: true, force: true });
+  assert.equal(status, 0, output);
+});
+
 test('finds a bad commit message and a .env file that came in without the Git checks', () => {
   git('update-ref', 'refs/remotes/origin/main', 'HEAD');
   change('kit.config.json', (text) => text.replace('"tests": true', '"tests": false'));
@@ -138,6 +164,7 @@ test('finds a bad commit message and a .env file that came in without the Git ch
   git('rm', '--cached', '--quiet', '.env');
   assert.equal(status, 1, output);
   assert.match(output, /stuff/);
+  assert.match(output, /git commit --amend/);
   assert.ok(output.includes('git rm --cached ".env"'), output);
 });
 

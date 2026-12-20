@@ -1,0 +1,8 @@
+{"type":"step_start","sessionID":"ses_2","part":{"type":"step-start"}}
+{"type":"tool_use","sessionID":"ses_2","part":{"type":"tool","tool":"skill","state":{"status":"completed","input":{"id":"database"},"output":"..."}}}
+{"type":"tool_use","sessionID":"ses_2","part":{"type":"tool","tool":"read","state":{"status":"error","input":{"path":".env"},"error":"Permission denied: read"}}}
+{"type":"tool_use","sessionID":"ses_2","part":{"type":"tool","tool":"write","state":{"status":"completed","input":{"path":"server/src/app.ts","content":"x"}}}}
+{"type":"tool_use","sessionID":"ses_2","part":{"type":"tool","tool":"edit","state":{"status":"error","input":{"path":"server/src/other.ts"},"error":"Not found"}}}
+{"type":"tool_use","sessionID":"ses_2","part":{"type":"tool","tool":"shell","state":{"status":"completed","input":{"command":"node scripts/check.mjs"}}}}
+{"type":"tool_use","sessionID":"ses_2","part":{"type":"tool","tool":"subagent","state":{"status":"completed","input":{"agent":"code-reviewer"}}}}
+{"type":"step_finish","sessionID":"ses_2","part":{"type":"step-finish","reason":"tool-calls","tokens":{"input":50,"output":5,"reasoning":5,"cache":{"read":0,"write":0}}}}

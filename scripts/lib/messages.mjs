@@ -76,6 +76,8 @@ export const messages = {
   badMessage: (line) => `This commit message doesn't say what kind of change it is: ${line}`,
   goodMessage:
     'Write it like this: "feat: add a search to the notes". Other kinds: fix, docs, style, refactor, test, chore.',
+  changeMessage:
+    'Is it the newest commit, and not pushed yet? Run this with your own words: git commit --amend --message="feat: add a search to the notes". Otherwise ask first, because that changes the history.',
   weakened: (file) => `${file} has a new .skip or .only, so some tests don't run. Repair the test, or ask about it.`,
   names: {
     notKebab: (file, better) => `${file}: names are in kebab-case. Call it ${better}`,

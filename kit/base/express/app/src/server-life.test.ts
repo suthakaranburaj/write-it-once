@@ -92,8 +92,11 @@ it('stops by itself when the program that started it is gone', async () => {
 it.each([
   ['an error', 'throw'],
   ['a promise nobody handles', 'reject'],
+  ['an error while the computer is busy', 'busy'],
 ])('logs %s outside a request, stops and ends with 1', async (_, event) => {
-  const { output, exitCode } = start('tests/support/crashing-server.ts', { words: [event] });
+  // With one thread, whatever writes in the background has to wait for the work of "busy".
+  const env = { UV_THREADPOOL_SIZE: '1' };
+  const { output, exitCode } = start('tests/support/crashing-server.ts', { words: [event], env });
   expect(await exitCode).toBe(EXIT_CODES.crashed);
   expect(await output).toMatch(/"level":"fatal".*planted error.*database closed/s);
 });

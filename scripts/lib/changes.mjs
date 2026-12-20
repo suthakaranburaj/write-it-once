@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 const MAX_OUTPUT = 500_000_000;
@@ -26,15 +26,17 @@ export function openRepository(root) {
   };
   if (git(['rev-parse', '--show-cdup'])?.trim() !== '') return null;
   const listWith = (...args) => splitNames(git(args));
+  // A file can be in the commit and already gone from the folder. A repository inside of this one is a folder.
+  const isFile = (file) => statSync(path.join(root, file), { throwIfNoEntry: false })?.isFile() ?? false;
 
   return {
     /** Every file that Git doesn't ignore, also a new one that isn't added yet. */
     listFiles: () =>
-      [...new Set(listWith('ls-files', '-z', '--cached', '--others', '--exclude-standard'))].filter((file) =>
-        existsSync(path.join(root, file)),
-      ),
+      [...new Set(listWith('ls-files', '-z', '--cached', '--others', '--exclude-standard'))].filter(isFile),
     listTracked: () => listWith('ls-files', '-z', '--cached'),
-    listStaged: () => listWith('diff', '--cached', '--name-only', '-z', '--diff-filter=ACMR'),
+    listStaged: () =>
+      listWith('diff', '--cached', '--name-only', '-z', '--diff-filter=ACMR', '--ignore-submodules=all'),
+    isFile,
     /** Writes the files as they are in the commit. They can differ from the files in the folder. */
     exportStaged(files, folder) {
       rmSync(path.join(root, folder), { recursive: true, force: true });

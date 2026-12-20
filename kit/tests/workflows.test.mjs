@@ -93,14 +93,29 @@ test('kit.yml has the 13 cases on Linux, case 5 also on Windows and on a Mac, an
   assert.match(text, /workflow_dispatch:/);
 });
 
+test("kit.yml runs the kit's own tests after each push", () => {
+  const [, job] = /^ {2}tests:\n([^]*?)^ {2}\w+:$/m.exec(readKit()) ?? [];
+  assert.match(job ?? '', /- run: npm test\n/);
+  assert.doesNotMatch(job, /event_name/);
+});
+
+test('kit.yml tries setup with Node.js versions that are not supported', () => {
+  assert.match(readKit(), /node: \[20, 23\][^]*This project needs Node\.js[^]*git status --porcelain/);
+});
+
+test('kit.yml tries case 5 with the oldest Node.js version that the README promises, and with 24', () => {
+  const [, oldest] = /"node": ">=([\d.]+)"/.exec(readFileSync(path.join(REPOSITORY, 'package.json'), 'utf8'));
+  assert.match(readKit(), new RegExp(`node: \\['${oldest}', 24\\][^]*node-version: \\$[^]*--case 5\\n`));
+});
+
 test("every job of kit.yml runs only in the kit's own repository", () => {
   const jobs = readKit()
     .split(/^jobs:$/m)[1]
     .split(/^ {2}(?=\w+:$)/m)
     .slice(1);
-  assert.equal(jobs.length, 3);
+  assert.equal(jobs.length, 6);
   for (const job of jobs) assert.match(job, /^ {4}if: github\.repository == '[\w-]+\/write-it-once'/m);
-  for (const job of jobs.slice(1)) {
+  for (const job of jobs.slice(2)) {
     assert.match(job, /\(github\.event_name == 'schedule' \|\| github\.event_name == 'workflow_dispatch'\)/);
   }
 });

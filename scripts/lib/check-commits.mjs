@@ -11,7 +11,7 @@ const isGood = (line) => GOOD.test(line) || BY_GIT.test(line);
 /** Finds commits with a message that doesn't fit. Each one is "number message". */
 export function findBadMessages(commits) {
   const bad = commits.filter((commit) => !isGood(commit.replace(/^\S+ /, '')));
-  return bad.length > 0 ? [...bad, messages.goodMessage] : [];
+  return bad.length > 0 ? [...bad, messages.goodMessage, messages.changeMessage] : [];
 }
 
 /** Checks the message that Git is about to save. Git gives it as a file, with comments in lines with #. */

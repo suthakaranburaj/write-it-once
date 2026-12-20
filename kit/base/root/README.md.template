@@ -15,6 +15,8 @@ node scripts/start.mjs
 
 It shows the addresses when everything runs. `Ctrl+C` stops it. `node scripts/start.mjs --seed` adds example data.
 
+PowerShell says that running scripts is disabled on this system? Write `npm.cmd` instead of `npm` and `npx.cmd` instead of `npx`, or use the Command Prompt.
+
 [frontend] On a phone in the same Wi-Fi, open `http://<address of your PC>:3000`. Windows can ask you first whether Node.js may use the network.
 [frontend] 
 ## Settings
