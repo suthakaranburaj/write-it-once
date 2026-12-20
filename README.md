@@ -104,6 +104,8 @@ These install only skills, into the folder that you are in. The label says what 
 
 At its end, setup offers two packs and the official skills that fit your project. They are made by other people, and the kit works without them. The numbers say how much each one adds to the start of a chat. The first two were measured in OpenCode on 2026-12-20, and in Claude Code both together add about 4,200 tokens. The others are estimates from their files.
 
+What they changed, in one test with Claude Code (so only a hint): with both packs the same five features took about a third less time and code, and less was built on the page. Most of the official skills changed nothing, because the AI opened the skills of the kit instead. All numbers are in `kit/results/packs.md` and `kit/results/official-skills.md`.
+
 <!-- packs -->
 
 - superpowers: plans bigger work before it builds, looks for the real cause of a bug, and writes the test first. About 2,900 tokens.
