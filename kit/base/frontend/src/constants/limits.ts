@@ -6,3 +6,5 @@ export const MAX_REPEATS = 2;
 export const DOUBLE_CLICK_MS = 500;
 /** How long a search waits after the last key. */
 export const SEARCH_WAIT_MS = 300;
+/** How long a downloaded file stays in memory. Safari still reads it after the click. */
+export const DOWNLOAD_START_MS = 10_000;

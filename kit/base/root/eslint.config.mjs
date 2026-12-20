@@ -27,7 +27,11 @@ const NAME_OF_YES_OR_NO = { regex: '^(is|has|can|should)[A-Z]|^(IS|HAS|CAN|SHOUL
 const nameRules = ({ isTsx }) => [
   { selector: 'default', format: ['camelCase'], leadingUnderscore: 'allow' },
   { selector: 'import', format: null },
-  { selector: 'variable', format: ['camelCase', 'UPPER_CASE'], leadingUnderscore: 'allow' },
+  {
+    selector: 'variable',
+    format: ['camelCase', 'UPPER_CASE', ...(isTsx ? ['PascalCase'] : [])],
+    leadingUnderscore: 'allow',
+  },
   { selector: 'variable', modifiers: ['destructured'], format: null },
   // A Mongoose model is a class, such as NoteModel.
   { selector: 'variable', filter: 'Model$', format: ['camelCase', 'PascalCase'] },
