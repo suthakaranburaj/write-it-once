@@ -66,6 +66,7 @@ function writeQueryValue(name: string, value: string | number | boolean | Date):
 async function send<T>(path: string, call: Call): Promise<ApiAnswer<T>> {
   const { method, body, query, signal, requestKey } = call;
   const address = buildUrl(path, query);
+  const limit = startLimit(signal);
   try {
     const response = await fetch(isInBrowser() ? address : new URL(address, settings.backendUrl).href, {
       method,
@@ -75,14 +76,34 @@ async function send<T>(path: string, call: Call): Promise<ApiAnswer<T>> {
         ...(requestKey !== undefined && { 'idempotency-key': requestKey }),
       },
       body: body === undefined ? null : JSON.stringify(toSnakeKeys(body)),
-      signal: AbortSignal.any([AbortSignal.timeout(REQUEST_WAIT_MS), ...(signal ? [signal] : [])]),
+      signal: limit.signal,
     });
     return await readAnswer<T>(response);
   } catch (error) {
     // The page doesn't need this request any more, so there is nothing to tell the user.
     if (error instanceof ApiError || signal?.aborted) throw error;
     throw new ApiError(messages.common.serverNotAnswering, { cause: error });
+  } finally {
+    limit.end();
   }
+}
+
+/** Ends a request when the page leaves or the time is up. AbortSignal.any is missing on an iPhone with iOS 16. */
+function startLimit(page: AbortSignal | undefined) {
+  const controller = new AbortController();
+  const leave = () => {
+    controller.abort(page?.reason);
+  };
+  if (page?.aborted) leave();
+  page?.addEventListener('abort', leave);
+  const timer = setTimeout(() => {
+    controller.abort(new DOMException('', 'TimeoutError'));
+  }, REQUEST_WAIT_MS);
+  const end = () => {
+    clearTimeout(timer);
+    page?.removeEventListener('abort', leave);
+  };
+  return { signal: controller.signal, end };
 }
 
 const isInBrowser = () => typeof window !== 'undefined';

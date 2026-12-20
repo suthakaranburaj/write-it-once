@@ -29,8 +29,9 @@ export function listNotices({ files }) {
   const kinds = [
     [messages.notices.deletedTest, ({ status, file }) => status === 'deleted' && isTestFile(file)],
     [messages.notices.changedTest, ({ status, file }) => ['changed', 'renamed'].includes(status) && isTestFile(file)],
+    [messages.notices.deletedSettings, ({ status, file }) => status === 'deleted' && CHECK_SETTINGS.test(file)],
     [messages.notices.deletedSource, ({ status, file }) => status === 'deleted' && SOURCE_FILE.test(file)],
-    [messages.notices.checkSettings, ({ status, file }) => status !== 'deleted' && CHECK_SETTINGS.test(file)],
+    [messages.notices.checkSettings, ({ file }) => CHECK_SETTINGS.test(file)],
   ];
   const seen = new Set();
   return kinds.flatMap(([describe, fits]) =>

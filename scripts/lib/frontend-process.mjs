@@ -13,6 +13,7 @@ export function startFrontend({ root, port, backendUrl, log, onEnd }) {
     // Only these two, and never .env itself: what this process knows can end up in a page.
     env: { ...process.env, BACKEND_URL: backendUrl, NEXT_TELEMETRY_DISABLED: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
   });
   let isEnding = false;
   log.follow(program);

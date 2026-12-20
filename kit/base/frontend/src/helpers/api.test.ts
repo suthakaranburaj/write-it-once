@@ -1,5 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { REQUEST_WAIT_MS } from '@/constants/limits';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, buildUrl } from '@/helpers/api';
 import { ApiError } from '@/helpers/api-error';
 import { messages } from '@/messages/messages';
@@ -8,6 +7,9 @@ const fetchMock = vi.fn<typeof fetch>();
 
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
+});
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 const sendBack = (body: object, status = 200) => fetchMock.mockResolvedValue(Response.json(body, { status }));
@@ -114,14 +116,30 @@ describe('a request that fails', () => {
   });
 
   it('gives up after 20 seconds', async () => {
-    const limit = new AbortController();
-    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal);
+    vi.useFakeTimers();
     fetchMock.mockImplementation(waitForAbort);
-    const request = getError(api.get('/notes'));
-    limit.abort(new DOMException('', 'TimeoutError'));
+    const isFinished = vi.fn();
+    const request = getError(api.get('/notes')).finally(isFinished);
+    await vi.advanceTimersByTimeAsync(19_999);
+    expect(isFinished).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
     expect(await request).toMatchObject({ message: messages.common.serverNotAnswering, isNetworkError: true });
-    expect(timeout).toHaveBeenCalledWith(REQUEST_WAIT_MS);
-    expect(REQUEST_WAIT_MS).toBe(20_000);
+  });
+
+  it('leaves no timer behind', async () => {
+    vi.useFakeTimers();
+    sendBack({ success: true, message: 'Done.', data: null });
+    await api.get('/notes', { signal: new AbortController().signal });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('works on a phone that is a few years old', async () => {
+    // Safari has it since 17.4, and some iPhones stay at 16.
+    vi.spyOn(AbortSignal, 'any').mockImplementation(() => {
+      throw new TypeError('AbortSignal.any is not a function');
+    });
+    sendBack({ success: true, message: 'Done.', data: 1 });
+    expect(await api.get('/notes')).toMatchObject({ data: 1 });
   });
 
   it('passes on a request that the page cancelled, without an error text', async () => {
@@ -132,6 +150,15 @@ describe('a request that fails', () => {
     const error = await request;
     expect(error).not.toBeInstanceOf(ApiError);
     expect(error.name).toBe('AbortError');
+    expect(fetchMock.mock.lastCall?.[1]?.signal?.aborted).toBe(true);
+  });
+
+  it('is cancelled from the start when the page left before', async () => {
+    fetchMock.mockImplementation((_address, options) => {
+      options?.signal?.throwIfAborted();
+      return Promise.resolve(Response.json({}));
+    });
+    expect((await getError(api.get('/notes', { signal: AbortSignal.abort() }))).name).toBe('AbortError');
   });
 });
 

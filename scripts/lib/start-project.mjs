@@ -1,13 +1,13 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
-import { announceBackground, isStartingInBackground, startInBackground, stopBackground } from './background.mjs';
+import { announceBackground, getBackgroundState, startInBackground, stopBackground } from './background.mjs';
 import { EXIT_CODES } from './exit-codes.mjs';
 import { startFrontend } from './frontend-process.mjs';
 import { messages } from './messages.mjs';
 import { arePackagesInstalled, runServerScript } from './packages.mjs';
 import { createLog, createScreen, shorten } from './program-output.mjs';
 import { readProject } from './project.mjs';
-import { askHealth, findRunning, isAnswering, readAddresses } from './running-project.mjs';
+import { askHealth, findRunning, findWrongPort, isAnswering, readAddresses } from './running-project.mjs';
 import { keepServerRunning } from './server-process.mjs';
 import { makeSettingsFile, readSettings } from './settings-file.mjs';
 
@@ -29,6 +29,8 @@ export async function runStart(args) {
 
   if (!arePackagesInstalled(project.root)) return fail(messages.packagesMissing);
   if (settings.missing.length > 0) return fail(messages.settingsMissing(settings.missing));
+  const wrongPort = findWrongPort({ ...settings, ...project });
+  if (wrongPort) return fail(messages.wrongPort(wrongPort));
   if (option === 'test-db') return runDatabaseScripts(start, ['database:test']);
   if (option === 'seed') return runDatabaseScripts(start, ['database:update', 'database:seed']);
   return startProject(start, { isInBackground: option === 'background' });
@@ -69,13 +71,14 @@ async function runDatabaseScripts({ project, settings }, scripts) {
 
 async function startProject(start, { isInBackground }) {
   const { project, addresses } = start;
-  if (isStartingInBackground(project.root)) return say(messages.alreadyStarting(project.name));
+  const background = getBackgroundState(project.root);
+  if (background === 'starting') return say(messages.alreadyStarting(project.name));
   const running = await findRunning(project, addresses);
   if (running.isServerOwn && (running.frontend || !project.hasFrontend)) {
     const website = running.frontend?.website;
     return say(messages.alreadyRunning({ ...addresses, name: project.name, website }));
   }
-  const problem = describeProblem(running, addresses);
+  const problem = describeProblem(running, start, background);
   if (problem) return fail(problem);
 
   say(messages.starting(project.name));
@@ -85,12 +88,13 @@ async function startProject(start, { isInBackground }) {
 }
 
 /** Says what has to stop before this project can start, or gives an empty text. */
-function describeProblem({ isServerOwn, frontend, taken }, { serverPort }) {
+function describeProblem({ isServerOwn, frontend, taken }, { project, addresses }, background) {
+  if (background && !isServerOwn) return messages.serverDown(project.name);
   if (frontend) {
     const command = process.platform === 'win32' ? `taskkill /PID ${frontend.pid} /F` : `kill ${frontend.pid}`;
     return messages.onlyWebsite({ website: frontend.website, command });
   }
-  return isServerOwn ? messages.onlyServer(serverPort) : taken.map(messages.portTaken).join('\n');
+  return isServerOwn ? messages.onlyServer(addresses.serverPort) : taken.map(messages.portTaken).join('\n');
 }
 
 function say(text) {

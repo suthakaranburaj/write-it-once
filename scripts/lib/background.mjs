@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } 
 import { uptime } from 'node:os';
 import path from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
+import { isProcessAlive } from './end-program.mjs';
 import { EXIT_CODES } from './exit-codes.mjs';
 import { messages } from './messages.mjs';
 import { shorten } from './program-output.mjs';
@@ -73,10 +74,11 @@ export async function stopBackground(root) {
   return isStopped ? EXIT_CODES.done : EXIT_CODES.failed;
 }
 
-/** Says whether a start with --background is not finished yet. */
-export function isStartingInBackground(root) {
+/** Says what a start with --background is doing: nothing (null), 'starting' or 'running'. */
+export function getBackgroundState(root) {
   const state = readState(getFiles(root).state);
-  return isAlive(state) && !state.isReady;
+  if (!isAlive(state)) return null;
+  return state.isReady ? 'running' : 'starting';
 }
 
 function readState(file) {
@@ -90,10 +92,5 @@ function readState(file) {
 /** After a power cut the file is still there, and its number can belong to another program by now. */
 function isAlive(state) {
   const computerStart = Date.now() - uptime() * 1000;
-  if (!state || state.startedAt < computerStart) return false;
-  try {
-    return process.kill(state.pid, 0);
-  } catch {
-    return false;
-  }
+  return Boolean(state) && state.startedAt >= computerStart && isProcessAlive(state.pid);
 }

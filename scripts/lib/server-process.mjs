@@ -68,7 +68,9 @@ export function keepServerRunning({ root, log, screen, onEnd }) {
 }
 
 function startServer(root, log) {
-  const options = { cwd: path.join(root, 'server'), stdio: ['ignore', 'pipe', 'pipe', 'ipc'] };
+  const stdio = ['ignore', 'pipe', 'pipe', 'ipc'];
+  // Without windowsHide, every start in the background opens a black window on Windows.
+  const options = { cwd: path.join(root, 'server'), stdio, windowsHide: true };
   const program = spawn(process.execPath, ['--import', 'tsx', 'src/main.ts'], options);
   log.follow(program);
   return program;

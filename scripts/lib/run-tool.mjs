@@ -20,18 +20,17 @@ export async function runNode(args, { cwd, env = {} }) {
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
   });
-  let output = '';
-  let stdout = '';
-  program.stdout.setEncoding('utf8').on('data', (text) => {
-    output += text;
-    stdout += text;
-  });
-  program.stderr.setEncoding('utf8').on('data', (text) => {
-    output += text;
-  });
+  // `output` is both together, in the order in which they came.
+  const text = { output: '', stdout: '', stderr: '' };
+  for (const name of ['stdout', 'stderr']) {
+    program[name].setEncoding('utf8').on('data', (part) => {
+      text.output += part;
+      text[name] += part;
+    });
+  }
   return new Promise((resolve, reject) => {
     program.once('error', reject);
-    program.once('close', (exitCode) => resolve({ exitCode: exitCode ?? 1, output, stdout }));
+    program.once('close', (exitCode) => resolve({ exitCode: exitCode ?? 1, ...text }));
   });
 }
 

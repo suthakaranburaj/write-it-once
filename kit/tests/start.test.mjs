@@ -1,19 +1,21 @@
 // Starts the whole project in a folder with a space, a letter that isn't English, and brackets.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { connect, createServer as createPlainServer } from 'node:net';
 import path from 'node:path';
 import { after, afterEach, before, test } from 'node:test';
 import { setTimeout as wait } from 'node:timers/promises';
+import { pathToFileURL } from 'node:url';
 import { buildTryProject, REPOSITORY } from '../lib/try-project.mjs';
 import { createScriptRunner } from './support/try-scripts.mjs';
 
 const SERVER_PORT = 4873;
 const CLIENT_PORT = 3873;
 const SECRET = 'planted-7f3a';
+const DATABASE_URL = `file:./data/${SECRET}.db`;
 const HEALTH = `http://127.0.0.1:${SERVER_PORT}/api/v1/health`;
 const NOTES = `http://localhost:${CLIENT_PORT}/api/v1/notes`;
 
@@ -29,7 +31,7 @@ before(async () => {
   settings = read('.env')
     .replace(/^SERVER_PORT=.*$/m, `SERVER_PORT=${SERVER_PORT}`)
     .replace(/^CLIENT_PORT=.*$/m, `CLIENT_PORT=${CLIENT_PORT}`)
-    .replace(/^DATABASE_URL=.*$/m, `DATABASE_URL="file:./data/${SECRET}.db"`);
+    .replace(/^DATABASE_URL=.*$/m, `DATABASE_URL="${DATABASE_URL}"`);
   writeFileSync(settingsFile, settings);
 });
 afterEach(() => undoChanges());
@@ -61,6 +63,13 @@ const getHealth = () =>
     (answer) => answer.json(),
     () => null,
   );
+/** Windows gives a program a black window of its own when nobody hides it. */
+function listWindows() {
+  if (process.platform !== 'win32') return [];
+  const file = path.join(REPOSITORY, 'kit/tests/support/list-windows.ps1');
+  const options = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', file];
+  return spawnSync('powershell', options, { encoding: 'utf8' }).stdout.match(/\d+/g) ?? [];
+}
 const countStarts = () => readIfThere('.run/server.log').split('The server runs on').length - 1;
 
 /** Keeps a port for as long as the work takes. */
@@ -97,11 +106,44 @@ test('says when the packages are not installed', () => {
   assert.match(output, /npm install/);
 });
 
-test('names the other project on the port', async () => {
-  const other = createServer((_request, response) => {
+test('names a port that no program can use', () => {
+  for (const [name, port] of [
+    ['SERVER_PORT', '4o50'],
+    ['CLIENT_PORT', '99999'],
+  ]) {
+    change('.env', (text) => text.replace(new RegExp(`^${name}=.*$`, 'm'), `${name}=${port}`));
+    const { status, output } = run('start');
+    undoChanges();
+    assert.equal(status, 2, output);
+    assert.equal(output, `${name} in .env has to be a number from 1 to 65535.`);
+  }
+});
+
+const createOtherApp = () =>
+  createServer((_request, response) => {
     response.setHeader('content-type', 'application/json');
     response.end(JSON.stringify({ success: true, data: { status: 'ok', project: 'Other app' } }));
   });
+
+test('names the other project also when the website of this one left its lock file behind', async () => {
+  const lock = path.join(targetFolder, 'client/.next/dev/lock');
+  mkdirSync(path.dirname(lock), { recursive: true });
+  const dead = spawnSync(process.execPath, ['--version']).pid;
+  // The number can belong to another program by now, here to this test.
+  for (const pid of [dead, process.pid]) {
+    writeFileSync(lock, JSON.stringify({ pid, port: CLIENT_PORT, appUrl: `http://localhost:${CLIENT_PORT}` }));
+    await withServer(createOtherApp(), CLIENT_PORT, async () => {
+      const { status, output } = await runAside('start');
+      assert.equal(status, 2, output);
+      assert.match(output, new RegExp(`Port ${CLIENT_PORT} is used by the project "Other app"`));
+      assert.ok(!output.includes(String(pid)), output);
+    });
+  }
+  rmSync(lock);
+});
+
+test('names the other project on the port', async () => {
+  const other = createOtherApp();
   // Not with spawnSync, because this process has to answer in the meantime.
   await withServer(other, SERVER_PORT, async () => {
     const { status, output } = await runAside('start');
@@ -121,14 +163,17 @@ test('--seed puts the example data in, and ends', () => {
   const { status, output } = run('start', '--seed');
   assert.equal(status, 0, output);
   assert.match(output, /6 example notes are saved/);
-  assert.ok(!output.includes(SECRET), output);
+  assert.ok(!output.includes(DATABASE_URL), output);
 });
 
 test('starts in the background, and makes and reads a note through the frontend address', async () => {
+  const windows = listWindows();
   const { status, output } = run('start', '--background');
   assert.equal(status, 0, output);
   assert.match(output, new RegExp(`http://localhost:${CLIENT_PORT}\\b`));
-  assert.ok(!output.includes(SECRET), output);
+  assert.ok(!output.includes(DATABASE_URL), output);
+  const added = listWindows().filter((window) => !windows.includes(window));
+  assert.deepEqual(added, [], 'No program opens a window');
   const body = JSON.stringify({ title: 'Made through the frontend' });
   const made = await fetch(NOTES, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
   assert.equal(made.status, 201);
@@ -176,6 +221,10 @@ test('starts the server again after a crash, at most three times in a row', asyn
   assert.equal(screen.split('Error: planted bug').length - 1, 1, `The same error is shown once:\n${screen}`);
   // The frontend is still there and says what is wrong.
   assert.notEqual((await fetch(NOTES)).status, 200);
+  const { status, output } = run('start', '--background');
+  assert.equal(status, 2, output);
+  assert.match(output, /\.run\/start\.log[^]*node scripts\/start\.mjs --stop/);
+  assert.ok(!output.includes('taskkill'), output);
 
   undoChanges();
   await waitFor('The start after the correction', async () => (await getHealth())?.data.status === 'ok');
@@ -185,8 +234,19 @@ test('gives no value of .env to the frontend and prints none', async () => {
   const page = await (await fetch(`http://localhost:${CLIENT_PORT}/`)).text();
   assert.ok(!page.includes(SECRET));
   for (const file of ['start.log', 'server.log', 'frontend.log', 'start.json']) {
-    assert.ok(!read(`.run/${file}`).includes(SECRET), file);
+    assert.ok(!read(`.run/${file}`).includes(DATABASE_URL), file);
   }
+});
+
+test('hides an address and its password, but not the name of the database, because files have the same name', async () => {
+  const address = 'postgresql://asha:kX9/v@Q2mB7@db.example.com:5432/students';
+  change('.env', (text) => `${text}\nOTHER_URL="${address}"\nMAIL_KEY=mk-4471-aa\n`);
+  const { readSettings } = await import(pathToFileURL(path.join(targetFolder, 'scripts/lib/settings-file.mjs')));
+  const { hideValues } = readSettings(targetFolder);
+  assert.equal(hideValues(`no answer from ${address}`), 'no answer from <OTHER_URL>');
+  assert.equal(hideValues('wrong password kX9/v@Q2mB7, key mk-4471-aa'), 'wrong password <OTHER_URL>, key <MAIL_KEY>');
+  const place = 'server/src/modules/students/students.service.ts:1:53, database "students" at db.example.com';
+  assert.equal(hideValues(place), place);
 });
 
 test('--stop ends both sides, and both ports are free', async () => {

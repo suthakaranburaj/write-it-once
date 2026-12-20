@@ -87,17 +87,15 @@ describe('a save that fails', () => {
     expect(new Set(readKeys()).size).toBe(1);
   });
 
-  it.each([
-    ['nobody knows whether it was saved, so the key stays', 503, 1],
-    ['the server refused it, so the next try is a new one', 422, 2],
-  ])('when the user tries again later: %s', async (_name, status, keyCount) => {
+  // 409 comes after a crash of the server in the middle of a save: "This is still being saved."
+  it.each([503, 409, 422])('keeps the key when the user tries the same again after a %i', async (status) => {
     fetchMock.mockImplementation(() => Promise.resolve(createAnswer(null, { status })));
     const { result } = renderHookWithData(() => useApiMutation({ send: saveThing }));
     const save = () => act(() => result.current.mutateAsync({ title: 'Milk' }).catch(() => undefined));
     await save();
     vi.advanceTimersByTime(60_000);
     await save();
-    expect(new Set(readKeys()).size).toBe(keyCount);
+    expect(new Set(readKeys()).size).toBe(1);
   });
 
   it('never repeats a 4xx', async () => {

@@ -1,3 +1,7 @@
+// "git init" inside of another repository would hide these files from it.
+const NOT_A_REPOSITORY =
+  'This folder is not the main folder of a Git repository. If the project is in no repository yet, run: git init';
+
 /** Everything that the scripts print. */
 export const messages = {
   notInstalled: (tool) => `${tool} is not installed. Run: npm install`,
@@ -17,6 +21,10 @@ export const messages = {
     `Fill in these lines in .env: ${names.join(', ')}\nWhat they mean is written above them in .env.example.`,
   portTaken: ({ setting, port, owner }) =>
     `Port ${port} is used by ${owner ? `the project "${owner}"` : 'another program'}. Stop it, or change ${setting} in .env.`,
+  wrongPort: (name) => `${name} in .env has to be a number from 1 to 65535.`,
+  serverDown: (name) =>
+    `"${name}" runs in the background, but its server doesn't answer. The reason is at the end of .run/start.log.\n` +
+    'Correct it and save the file. Or stop the project: node scripts/start.mjs --stop',
   scriptFailed: {
     'database:update': 'The database could not be updated.',
     'database:seed': 'The example data could not be added.',
@@ -52,10 +60,12 @@ export const messages = {
     `${problem}\nUse one of these: node scripts/check.mjs [--staged | --commit-message <file> | --changes | --unused]`,
   checksPassed: (count) => (count === 1 ? 'The check passed.' : `All ${count} checks passed.`),
   checksFailed: (names) => `Not finished yet. Correct this first: ${names}`,
-  needsGit: 'This needs Git, and this folder is not a Git repository of its own. Run: git init',
-  withoutGit: 'Without Git, the checks of commits and changes are left out. To turn them on: git init',
+  needsGit: `This needs Git. ${NOT_A_REPOSITORY}`,
+  withoutGit: `The checks of commits and changes are left out. ${NOT_A_REPOSITORY}`,
   withoutTestDatabase:
     'The tests with a database are left out. To turn them on, run once: node scripts/start.mjs --test-db',
+  toolBroke: (tool, exitCode) =>
+    `${tool} broke (exit code ${exitCode}), so nobody knows whether this is right. Try again. If it stays, run: npm install`,
   notFormatted: 'These files are not formatted. Run: npm run format',
   copied: (folder) => `The same code is in two places in ${folder}. Write it once and use it in both:`,
   secretFound: 'A password or a key is in these files. Put it into .env, and make a new one if it was ever pushed:',
@@ -87,6 +97,7 @@ export const messages = {
     title: 'Please look at these changes. They can be right, but they can also hide a mistake:',
     deletedTest: (file) => `Deleted test: ${file}`,
     changedTest: (file) => `Changed test: ${file}`,
+    deletedSettings: (file) => `Deleted settings of the checks: ${file}`,
     deletedSource: (file) => `Deleted: ${file}`,
     checkSettings: (file) => `Changed settings of the checks: ${file}`,
   },

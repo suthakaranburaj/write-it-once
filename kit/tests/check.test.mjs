@@ -1,6 +1,7 @@
 // Runs all checks in a Git repository, in a folder with a space, a letter that isn't English, and brackets.
 import assert from 'node:assert/strict';
-import { renameSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, afterEach, before, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
@@ -99,8 +100,11 @@ test('without Git it leaves out what needs Git, and says so', () => {
     turnTestsOff();
     const { status, output } = run('check');
     assert.equal(status, 0, output);
-    assert.match(output, /without Git/i);
-    assert.match(run('check', '--staged').output, /Git/);
+    // It is inside the repository of the kit, and there "git init" would be wrong.
+    for (const text of [output, run('check', '--staged').output]) {
+      assert.match(text, /not the main folder of a Git repository/);
+      assert.match(text, /in no repository yet.*git init/);
+    }
   } finally {
     renameSync(path.join(targetFolder, '.git-away'), path.join(targetFolder, '.git'));
   }
@@ -212,9 +216,13 @@ test('fails for a test that gained .skip, and lists a deleted test file without 
   rmSync(path.join(targetFolder, 'server/src/helpers/csv.ts'));
   change('client/src/helpers/api.test.ts', (text) => `${text}\nit.skipIf(false)('x', () => undefined);\n`);
   change('eslint.config.mjs', (text) => `${text}\n// changed\n`);
+  // Without this one, a commit isn't checked any more.
+  change('.githooks/pre-commit', (text) => text);
+  rmSync(path.join(targetFolder, '.githooks/pre-commit'));
   const { weakened, notices } = look();
   assert.deepEqual(weakened, []);
-  assert.equal(notices.length, 4, notices.join('\n'));
+  assert.equal(notices.length, 5, notices.join('\n'));
+  assert.match(notices.join('\n'), /deleted settings of the checks.*pre-commit/i);
   assert.match(notices[0], /deleted test.*csv\.test\.ts/i);
   assert.match(notices.join('\n'), /changed test.*api\.test\.ts/i);
   assert.match(notices.join('\n'), /deleted.*csv\.ts/i);
@@ -230,4 +238,69 @@ test('fails for a test that gained .skip, and lists a deleted test file without 
     repository.add('server/src/helpers/new.test.ts', `${weak};\n`);
     assert.match(look().weakened.join('\n'), /new\.test\.ts.*\.skip or \.only/, weak);
   }
+});
+
+/** Puts tools into an empty folder that only end with a code, and say what `code` prints. */
+function createFakeTools(code) {
+  const root = mkdtempSync(path.join(tmpdir(), 'fake-tools-'));
+  const write = (file, text) => {
+    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    writeFileSync(path.join(root, file), text);
+  };
+  for (const folder of ['', 'server/', 'client/']) {
+    for (const tool of [
+      'eslint',
+      'prettier',
+      'typescript',
+      'jscpd',
+      'secretlint',
+      'knip',
+      'prisma',
+      'next',
+      'vitest',
+    ]) {
+      write(`${folder}node_modules/${tool}/package.json`, '{ "bin": "tool.js" }');
+      write(`${folder}node_modules/${tool}/tool.js`, code);
+    }
+  }
+  write('scripts/helper-list.mjs', code);
+  return root;
+}
+
+test('a tool that breaks never looks like "no problem"', async () => {
+  const checks = await load('tool-checks');
+  const { checkTests } = await load('test-checks');
+  const root = createFakeTools('process.exitCode = 3;');
+  const project = { root, database: 'sqlite', hasFrontend: true };
+  const results = await Promise.all([
+    checks.checkLint(root),
+    checks.checkFormat(root),
+    checks.checkTypes(root, 'server'),
+    checks.checkCopies(root, 'server/src'),
+    checks.checkSecrets(root, ['a.txt']),
+    checks.checkUnused(root),
+    checks.checkUpToDate(root, 'helper-list'),
+    checks.prepareTools(project),
+    checkTests(project, 'server', { getValue: () => 'x' }).then(({ problems }) => problems),
+  ]);
+  rmSync(root, { recursive: true });
+  for (const [index, problems] of results.entries()) {
+    assert.match(problems.join('\n'), /broke.*exit code 3.*npm install/, `check ${index}`);
+  }
+});
+
+test('says why a tool broke, also when only one of its parts did, and never shows its raw output', async () => {
+  const { checkLint, checkSecrets } = await load('tool-checks');
+  const root = createFakeTools(`
+    const isFirstPart = process.argv.some((file) => file.endsWith('file-0.ts'));
+    console.log(JSON.stringify([{ filePath: 'raw', messages: [] }]));
+    if (isFirstPart) console.error('out of memory');
+    process.exitCode = isFirstPart ? 2 : 0;
+  `);
+  const files = Array.from({ length: 201 }, (_, index) => `file-${index}.ts`);
+  for (const problems of [await checkLint(root, files), await checkSecrets(root, files)]) {
+    assert.match(problems.join('\n'), /broke[^]*out of memory/);
+    assert.ok(!problems.join('\n').includes('raw'), problems.join('\n'));
+  }
+  rmSync(root, { recursive: true });
 });

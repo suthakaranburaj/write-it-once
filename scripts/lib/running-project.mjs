@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { connect } from 'node:net';
 import path from 'node:path';
+import { isProcessAlive } from './end-program.mjs';
 
 const ANSWER_WAIT_MS = 3000;
 const PAGE_WAIT_MS = 60_000;
 const CONNECT_WAIT_MS = 1000;
+const MAX_PORT = 65_535;
 // A program can listen on only one of the two, and "localhost" can mean both.
 const LOCAL_HOSTS = ['127.0.0.1', '::1'];
 
@@ -23,6 +25,12 @@ export function readAddresses({ getValue, hasFrontend }) {
     docs: `${server}/api/v1/docs`,
     website: hasFrontend ? `http://localhost:${clientPort}` : null,
   };
+}
+
+/** Gives the name of a setting that holds no usable port, or undefined. */
+export function findWrongPort({ getValue, hasFrontend }) {
+  const isPort = (text) => /^\d+$/.test(text) && Number(text) >= 1 && Number(text) <= MAX_PORT;
+  return ['SERVER_PORT', ...(hasFrontend ? ['CLIENT_PORT'] : [])].find((name) => !isPort(getValue(name)));
 }
 
 /** Asks a server of the kit who it is. Gives null when nothing or something else answers. */
@@ -47,19 +55,23 @@ export async function isAnswering(address) {
 }
 
 /** Says which side of this project runs already, and which port another program has. */
-export async function findRunning({ root, name, hasFrontend }, addresses) {
-  const { serverPort, clientPort, health, website } = addresses;
-  const [server, frontend] = await Promise.all([askHealth(health), hasFrontend ? findFrontend(root) : null]);
-  const isServerOwn = server?.project === name;
-  const taken = [];
-  if (!isServerOwn && (await isPortUsed(serverPort))) {
-    taken.push({ setting: 'SERVER_PORT', port: serverPort, owner: server?.project });
-  }
-  if (hasFrontend && !frontend && (await isPortUsed(clientPort))) {
-    const owner = (await askHealth(`${website}/api/v1/health`))?.project;
-    taken.push({ setting: 'CLIENT_PORT', port: clientPort, owner });
-  }
-  return { isServerOwn, frontend, taken };
+export async function findRunning(project, addresses) {
+  const { health, serverPort } = addresses;
+  const owner = (await askHealth(health))?.project;
+  const isServerOwn = owner === project.name;
+  const isTaken = !isServerOwn && (await isPortUsed(serverPort));
+  const taken = isTaken ? [{ setting: 'SERVER_PORT', port: serverPort, owner }] : [];
+  if (!project.hasFrontend) return { isServerOwn, frontend: null, taken };
+  const website = await lookAtWebsite(project, addresses);
+  return { isServerOwn, frontend: website.frontend, taken: [...taken, ...website.taken] };
+}
+
+async function lookAtWebsite({ root, name }, { website, clientPort }) {
+  // A website passes this question on to its server, so the answer says whose website it is.
+  const owner = (await askHealth(`${website}/api/v1/health`))?.project;
+  const frontend = owner === undefined || owner === name ? await findFrontend(root) : null;
+  const isTaken = !frontend && (await isPortUsed(clientPort));
+  return { frontend, taken: isTaken ? [{ setting: 'CLIENT_PORT', port: clientPort, owner }] : [] };
 }
 
 /** next dev writes its address and its process number into this file, and takes it away when it ends. */
@@ -67,7 +79,7 @@ async function findFrontend(root) {
   try {
     const { pid, port, appUrl } = JSON.parse(readFileSync(path.join(root, 'client/.next/dev/lock'), 'utf8'));
     // After a power cut the file is still there.
-    return (await isPortUsed(port)) ? { pid, website: appUrl } : null;
+    return isProcessAlive(pid) && (await isPortUsed(port)) ? { pid, website: appUrl } : null;
   } catch {
     return null;
   }

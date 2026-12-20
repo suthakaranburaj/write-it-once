@@ -5,6 +5,8 @@ import { parseEnv } from 'node:util';
 // --test-db writes this one by itself.
 const NOT_NEEDED_TO_START = 'TEST_DATABASE_URL';
 const SHORTEST_SECRET = 6;
+// postgresql://user:password@server. A password can hold an @ itself.
+const PASSWORD = /^[\w+.-]+:\/\/[^:/@]*:(.+)@/;
 
 /** Gives every setting of an .env file with the comment line right above it. */
 export function readSettingsFile(text) {
@@ -35,13 +37,15 @@ export function readSettings(root) {
   return { getValue, missing, hideValues: createHider(own, example) };
 }
 
-/** Replaces the values of .env in a text by their names. What also stands in .env.example is no secret. */
+/**
+ * Replaces the values of .env in a text by their names, and also a password alone. The other parts of an address stay,
+ * because a database often has the same name as a file. What also stands in .env.example is no secret.
+ */
 function createHider(own, example) {
   const known = new Set(example.map(({ value }) => value));
   const secrets = own
     .filter(({ value }) => !known.has(value))
-    // An error message often holds only a part of an address, such as the password or the name of the file.
-    .flatMap(({ name, value }) => [value, ...value.split(/[/:@?&]+/)].map((part) => ({ name, part })))
+    .flatMap(({ name, value }) => [value, PASSWORD.exec(value)?.[1] ?? ''].map((part) => ({ name, part })))
     .filter(({ part }) => part.length >= SHORTEST_SECRET)
     .sort((one, other) => other.part.length - one.part.length);
   return (text) => secrets.reduce((hidden, { name, part }) => hidden.replaceAll(part, `<${name}>`), text);
