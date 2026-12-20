@@ -1,4 +1,5 @@
-// Writes the one lock file for all choices, for a new version of the kit: node kit/update-lock.mjs
+// Writes the one lock file for all choices, for a new version of the kit: node kit/update-lock.mjs [--check]
+// With --check it only asks npm for known holes in the file that is stored.
 // Never beside a node_modules folder or with the old lock file, because then "overrides" changes nothing.
 import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -27,15 +28,14 @@ for (const [file, content] of Object.entries(packages)) {
   await mkdir(path.dirname(path.join(FOLDER, file)), { recursive: true });
   await writeFile(path.join(FOLDER, file), JSON.stringify(content, null, 2));
 }
-const exitCode = await runSteps(
-  [
-    ['npm', 'install', '--package-lock-only', '--ignore-scripts', '--no-fund'],
-    ['npm', 'audit', '--audit-level=high'],
-  ],
-  FOLDER,
-);
-if (exitCode === 0) await copyFile(path.join(FOLDER, 'package-lock.json'), LOCK_FILE);
-else {
-  console.error('The lock file stays as it was. The reason is above.');
-  process.exitCode = 1;
+const audit = ['npm', 'audit', '--audit-level=high'];
+if (process.argv.includes('--check')) {
+  await copyFile(LOCK_FILE, path.join(FOLDER, 'package-lock.json'));
+  process.exitCode = await runSteps([audit], FOLDER);
+} else {
+  const write = ['npm', 'install', '--package-lock-only', '--ignore-scripts', '--no-fund'];
+  const exitCode = await runSteps([write, audit], FOLDER);
+  if (exitCode === 0) await copyFile(path.join(FOLDER, 'package-lock.json'), LOCK_FILE);
+  else console.error('The lock file stays as it was. The reason is above.');
+  process.exitCode = exitCode;
 }

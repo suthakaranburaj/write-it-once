@@ -1,0 +1,72 @@
+# Checks the kit itself. Setup removes this file, and it runs nowhere else than in the kit's own repository.
+name: kit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Once a month. GitHub may drop runs at the start of an hour.
+    - cron: '23 3 1 * *'
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    name: case ${{ matrix.case }} on ${{ matrix.system }}
+    if: github.repository == 'suthakaranburaj/write-it-once'
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-latest]
+        case: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+        include:
+          - system: windows-latest
+            case: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - run: node kit/test-setup.mjs --case ${{ matrix.case }}
+
+  mac:
+    name: case 5 on a Mac
+    if: github.repository == 'suthakaranburaj/write-it-once' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - run: node kit/test-setup.mjs --case 5
+
+  outside:
+    name: known holes and the commands of the packs
+    if: github.repository == 'suthakaranburaj/write-it-once' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - run: node kit/update-lock.mjs --check
+      - run: node --test kit/tests/pack-commands.test.mjs
+        if: success() || failure()
+        env:
+          KIT_ONLINE: '1'

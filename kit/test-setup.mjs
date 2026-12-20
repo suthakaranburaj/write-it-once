@@ -56,6 +56,8 @@ Object.entries(AUTHOR).forEach(([name, value], index) => {
   process.env[`GIT_CONFIG_KEY_${index}`] = name;
   process.env[`GIT_CONFIG_VALUE_${index}`] = value;
 });
+// GitHub sets this, and no student has it. With it, the browser tests look for a browser that setup doesn't bring.
+delete process.env.CI;
 process.env.GIT_CONFIG_COUNT = String(Object.keys(AUTHOR).length);
 
 const { values } = parseArgs({ options: { case: { type: 'string' } } });
