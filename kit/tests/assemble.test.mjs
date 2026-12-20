@@ -101,14 +101,17 @@ test('writes the root package with the folders that exist, and kit.config.json',
   });
 
   writePart('frontend/package.part.json', { name: 'client' });
-  writePart('root/package.part.json', { scripts: { check: 'x' } });
+  writePart('root/package.part.json', { scripts: { check: 'x' }, devDependencies: { prettier: '3' } });
+  writePart('root-frontend/package.part.json', { devDependencies: { playwright: '1' } });
   await assemble({ hasFrontend: true, hasTests: false, name: 'தமிழ் நோட்ஸ்' });
   assert.deepEqual(readJson('package.json'), {
     name: 'my-project',
     private: true,
     workspaces: ['server', 'client'],
     scripts: { check: 'x' },
+    devDependencies: { playwright: '1', prettier: '3' },
   });
+  assert.equal(read('client/tests/cases/text.json'), '[]');
   assert.equal(readJson('kit.config.json').name, 'தமிழ் நோட்ஸ்');
   assert.equal(readJson('kit.config.json').frontend, true);
   assert.equal(readJson('kit.config.json').tests, false);

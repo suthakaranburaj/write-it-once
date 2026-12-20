@@ -1,0 +1,4 @@
+export const commonMessages = {
+  projectName: '{{name}}',
+  projectDescription: 'The start page of {{name}}.',
+} as const;
