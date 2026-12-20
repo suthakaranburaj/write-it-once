@@ -1,0 +1,43 @@
+import { copyFileSync, existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { parseEnv } from 'node:util';
+
+// --test-db writes this one by itself.
+const NOT_NEEDED_TO_START = 'TEST_DATABASE_URL';
+const SHORTEST_SECRET = 6;
+
+/** Gives every setting of an .env file with the comment line right above it. */
+export function readSettingsFile(text) {
+  const values = parseEnv(text);
+  const lines = text.split(/\r?\n/);
+  return lines.flatMap((line, index) => {
+    const name = /^\s*(?:export\s+)?([\w.-]+)\s*=/.exec(line)?.[1];
+    if (name === undefined || !Object.hasOwn(values, name)) return [];
+    const note = /^\s*#\s*(.*)$/.exec(lines[index - 1] ?? '')?.[1] ?? '';
+    return [{ name, value: values[name], note }];
+  });
+}
+
+/** Reads .env, and makes it from .env.example when it is missing. `missing` names the settings without a value. */
+export function loadSettings(root) {
+  const file = path.join(root, '.env');
+  const example = readSettingsFile(readFileSync(`${file}.example`, 'utf8'));
+  if (!existsSync(file)) copyFileSync(`${file}.example`, file);
+  const own = readSettingsFile(readFileSync(file, 'utf8'));
+  // A setting that the computer itself has wins over the file, the same as in the server.
+  const getValue = (name) => process.env[name]?.trim() || own.find((one) => one.name === name)?.value.trim() || '';
+  const missing = example.map(({ name }) => name).filter((name) => name !== NOT_NEEDED_TO_START && !getValue(name));
+  return { getValue, missing, hideValues: createHider(own, example) };
+}
+
+/** Replaces the values of .env in a text by their names. What also stands in .env.example is no secret. */
+function createHider(own, example) {
+  const known = new Set(example.map(({ value }) => value));
+  const secrets = own
+    .filter(({ value }) => !known.has(value))
+    // An error message often holds only a part of an address, such as the password or the name of the file.
+    .flatMap(({ name, value }) => [value, ...value.split(/[/:@?&]+/)].map((part) => ({ name, part })))
+    .filter(({ part }) => part.length >= SHORTEST_SECRET)
+    .sort((one, other) => other.part.length - one.part.length);
+  return (text) => secrets.reduce((hidden, { name, part }) => hidden.replaceAll(part, `<${name}>`), text);
+}

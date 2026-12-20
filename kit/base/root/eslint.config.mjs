@@ -284,6 +284,8 @@ export default defineConfig(
     },
   },
   { files: ['scripts/**', 'server/scripts/**', ...TESTS], rules: { 'no-console': 'off' } },
+  // The scripts have neither the api helper nor fetchJson.
+  { files: ['scripts/**'], rules: { 'no-restricted-globals': 'off' } },
   { files: CONFIG_FILES, rules: { 'import/no-default-export': 'off' } },
   {
     files: TESTS,

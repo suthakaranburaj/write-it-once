@@ -1,0 +1,242 @@
+// Starts the whole project in a folder with a space, a letter that isn't English, and brackets.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { connect, createServer as createPlainServer } from 'node:net';
+import path from 'node:path';
+import { after, afterEach, before, test } from 'node:test';
+import { setTimeout as wait } from 'node:timers/promises';
+import { buildTryProject, REPOSITORY } from '../lib/try-project.mjs';
+import { createScriptRunner } from './support/try-scripts.mjs';
+
+const SERVER_PORT = 4873;
+const CLIENT_PORT = 3873;
+const SECRET = 'planted-7f3a';
+const HEALTH = `http://127.0.0.1:${SERVER_PORT}/api/v1/health`;
+const NOTES = `http://localhost:${CLIENT_PORT}/api/v1/notes`;
+
+const targetFolder = path.join(REPOSITORY, '.try', 'Mess Menü app (1)');
+const { read, run, change, undoChanges } = createScriptRunner(targetFolder);
+const settingsFile = path.join(targetFolder, '.env');
+let settings;
+
+before(async () => {
+  const choices = { database: 'sqlite', hasFrontend: true, hasTests: true, name: 'Mess Menü app' };
+  assert.equal(await buildTryProject({ targetFolder, ...choices }), 0);
+  // BACKEND_URL stays at port 4000, as it does when a student changes only SERVER_PORT.
+  settings = read('.env')
+    .replace(/^SERVER_PORT=.*$/m, `SERVER_PORT=${SERVER_PORT}`)
+    .replace(/^CLIENT_PORT=.*$/m, `CLIENT_PORT=${CLIENT_PORT}`)
+    .replace(/^DATABASE_URL=.*$/m, `DATABASE_URL="file:./data/${SECRET}.db"`);
+  writeFileSync(settingsFile, settings);
+});
+afterEach(() => undoChanges());
+after(() => {
+  run('start', '--stop');
+  rmSync(path.join(targetFolder, 'server/data'), { recursive: true, force: true });
+});
+
+const isPortUsed = (port) =>
+  new Promise((resolve) => {
+    const socket = connect(port, 'localhost');
+    socket.once('connect', () => resolve(true)).once('error', () => resolve(false));
+    socket.once('close', () => socket.destroy());
+  });
+
+/** Tries again and again until `check` gives something, and fails after 40 seconds. */
+async function waitFor(what, check) {
+  const end = performance.now() + 40_000;
+  while (performance.now() < end) {
+    const result = await check();
+    if (result) return result;
+    await wait(200);
+  }
+  return assert.fail(`${what} did not happen. Screen:\n${readIfThere('.run/start.log')}`);
+}
+const readIfThere = (file) => (existsSync(path.join(targetFolder, file)) ? read(file) : '');
+const getHealth = () =>
+  fetch(HEALTH).then(
+    (answer) => answer.json(),
+    () => null,
+  );
+const countStarts = () => readIfThere('.run/server.log').split('The server runs on').length - 1;
+
+/** Keeps a port for as long as the work takes. */
+async function withServer(server, port, work) {
+  server.listen(port, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    await work();
+  } finally {
+    server.closeAllConnections?.();
+    server.close();
+  }
+}
+
+test('copies a missing .env, names the settings that are missing and ends with 2', () => {
+  rmSync(settingsFile);
+  change('.env.example', (text) => text.replace(/^DATABASE_URL=.*$/m, 'DATABASE_URL=\nWEATHER_KEY='));
+  const { status, output } = run('start');
+  writeFileSync(settingsFile, settings);
+  assert.equal(status, 2, output);
+  assert.match(output, /Fill in these lines in \.env: DATABASE_URL, WEATHER_KEY\b/);
+});
+
+test('names an option that it does not have', () => {
+  const { status, output } = run('start', '--backgruond');
+  assert.equal(status, 2);
+  assert.match(output, /--backgruond.*\n.*--background/);
+});
+
+test('says when the packages are not installed', () => {
+  change('package-lock.json', (text) => text.replace(/("node_modules\/tsx": \{\s*"version": ")[^"]+/, '$10.0.1'));
+  const { status, output } = run('start');
+  assert.equal(status, 2, output);
+  assert.match(output, /npm install/);
+});
+
+test('names the other project on the port', async () => {
+  const other = createServer((_request, response) => {
+    response.setHeader('content-type', 'application/json');
+    response.end(JSON.stringify({ success: true, data: { status: 'ok', project: 'Other app' } }));
+  });
+  // Not with spawnSync, because this process has to answer in the meantime.
+  await withServer(other, SERVER_PORT, async () => {
+    const { status, output } = await runAside('start');
+    assert.equal(status, 2, output);
+    const text = `Port ${SERVER_PORT} is used by the project "Other app". Stop it, or change SERVER_PORT in .env.`;
+    assert.ok(output.includes(text), output);
+  });
+  await withServer(createPlainServer(), CLIENT_PORT, async () => {
+    const { status, output } = await runAside('start');
+    assert.equal(status, 2, output);
+    const text = `Port ${CLIENT_PORT} is used by another program. Stop it, or change CLIENT_PORT in .env.`;
+    assert.ok(output.includes(text), output);
+  });
+});
+
+test('--seed puts the example data in, and ends', () => {
+  const { status, output } = run('start', '--seed');
+  assert.equal(status, 0, output);
+  assert.match(output, /6 example notes are saved/);
+  assert.ok(!output.includes(SECRET), output);
+});
+
+test('starts in the background, and makes and reads a note through the frontend address', async () => {
+  const { status, output } = run('start', '--background');
+  assert.equal(status, 0, output);
+  assert.match(output, new RegExp(`http://localhost:${CLIENT_PORT}\\b`));
+  assert.ok(!output.includes(SECRET), output);
+  const body = JSON.stringify({ title: 'Made through the frontend' });
+  const made = await fetch(NOTES, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+  assert.equal(made.status, 201);
+  const { data } = await (await fetch(`${NOTES}?search=through`)).json();
+  assert.equal(data[0].title, 'Made through the frontend');
+});
+
+test('says that the project is already running, and starts nothing', async () => {
+  const starts = countStarts();
+  const { pid } = JSON.parse(read('.run/start.json'));
+  for (const options of [[], ['--background']]) {
+    const { status, output } = run('start', ...options);
+    assert.equal(status, 0, output);
+    assert.match(output, /already running/);
+    assert.match(output, new RegExp(`http://localhost:${CLIENT_PORT}\\b`));
+  }
+  assert.equal(countStarts(), starts);
+  assert.equal(JSON.parse(read('.run/start.json')).pid, pid);
+});
+
+test('a saved change restarts the server and does not count as a crash', async () => {
+  for (const text of ['Change 1', 'Change 2', 'Change 3', 'Change 4', 'Change 5']) {
+    change('server/src/messages/server.messages.ts', (old) => old.replace(/healthy: '.*'/, `healthy: '${text}'`));
+    await waitFor(text, async () => (await getHealth())?.message === text);
+  }
+  assert.ok(!read('.run/start.log').includes('crashed'));
+  const starts = countStarts();
+  // The server never loads a test file, so that one does not count.
+  change('server/src/app.test.ts', (old) => `${old}\n`);
+  await wait(3000);
+  assert.equal(countStarts(), starts);
+});
+
+test('starts the server again after a crash, at most three times in a row', async () => {
+  await waitFor('The server', getHealth);
+  const starts = countStarts();
+  change('server/src/main.ts', (old) => `${old}\nsetTimeout(() => {\n  throw new Error('planted bug');\n}, 300);\n`);
+  await waitFor('The fourth start', () => countStarts() === starts + 4);
+  const screen = await waitFor('The error', () => {
+    const text = readIfThere('.run/start.log');
+    return text.includes('planted bug') && /crashed 4 times/.test(text) && text;
+  });
+  await wait(1500);
+  assert.equal(countStarts(), starts + 4);
+  assert.equal(screen.split('Error: planted bug').length - 1, 1, `The same error is shown once:\n${screen}`);
+  // The frontend is still there and says what is wrong.
+  assert.notEqual((await fetch(NOTES)).status, 200);
+
+  undoChanges();
+  await waitFor('The start after the correction', async () => (await getHealth())?.data.status === 'ok');
+});
+
+test('gives no value of .env to the frontend and prints none', async () => {
+  const page = await (await fetch(`http://localhost:${CLIENT_PORT}/`)).text();
+  assert.ok(!page.includes(SECRET));
+  for (const file of ['start.log', 'server.log', 'frontend.log', 'start.json']) {
+    assert.ok(!read(`.run/${file}`).includes(SECRET), file);
+  }
+});
+
+test('--stop ends both sides, and both ports are free', async () => {
+  const { pid } = JSON.parse(read('.run/start.json'));
+  const { status, output } = run('start', '--stop');
+  assert.equal(status, 0, output);
+  assert.equal(await isPortUsed(SERVER_PORT), false);
+  assert.equal(await isPortUsed(CLIENT_PORT), false);
+  assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
+  assert.equal(existsSync(path.join(targetFolder, '.run/start.json')), false);
+  assert.match(run('start', '--stop').output, /nothing/i);
+});
+
+test('says so when only the frontend is left from a closed terminal', async () => {
+  const next = path.join(targetFolder, 'node_modules/next/dist/bin/next');
+  const options = { cwd: path.join(targetFolder, 'client'), stdio: 'ignore' };
+  const left = spawn(process.execPath, [next, 'dev', '-p', String(CLIENT_PORT)], options);
+  try {
+    await waitFor('The frontend', () => existsSync(path.join(targetFolder, 'client/.next/dev/lock')));
+    const { status, output } = run('start', '--background');
+    assert.equal(status, 2, output);
+    assert.match(output, /website of this project still runs/);
+    assert.match(output, /\d{2,}/, 'the number of the process');
+    assert.equal(await getHealth(), null);
+  } finally {
+    left.kill();
+    await once(left, 'exit');
+  }
+});
+
+test('shows a mistake in the code at the first start, and leaves nothing running', async () => {
+  change('server/src/main.ts', (old) => `${old}\nthrow new Error('planted at start');\n`);
+  const { status, output } = run('start', '--background');
+  assert.equal(status, 1, output);
+  assert.match(output, /planted at start/);
+  assert.equal(await isPortUsed(CLIENT_PORT), false);
+});
+
+test('--test-db makes a database that ends in _test', () => {
+  const { status, output } = run('start', '--test-db');
+  assert.equal(status, 0, output);
+  assert.match(read('.env'), new RegExp(`^TEST_DATABASE_URL="file:./data/${SECRET}_test.db"$`, 'm'));
+  writeFileSync(settingsFile, settings);
+});
+
+/** Like run, but this process can do something else in the meantime. */
+async function runAside(script, ...options) {
+  const program = spawn(process.execPath, [`scripts/${script}.mjs`, ...options], { cwd: targetFolder });
+  let output = '';
+  for (const stream of [program.stdout, program.stderr]) stream.on('data', (text) => (output += text));
+  const [status] = await once(program, 'close');
+  return { status, output };
+}
