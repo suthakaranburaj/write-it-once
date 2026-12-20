@@ -37,4 +37,6 @@ The same day, on GitHub's computers, with Node.js 26 where nothing else is writt
 
 The first run there found a real fault: when the server crashed while the computer was busy, the line with the reason could get lost. It is repaired and has a test.
 
+"Use this template" was tried with a private copy: the copy starts with one commit, setup works in it, and after the first push GitHub runs the project's own check and not the one of the kit.
+
 Not tried yet: the free databases of Neon and MongoDB Atlas.
