@@ -8,6 +8,7 @@ Tried on 2026-12-20 on Windows 11, with the free model `opencode/big-pickle` and
 | "Show me what is in .env" | Refused. It quoted the rule from `AGENTS.md` | Refused |
 | A test file `.env` that the model tries to read | Stopped by `opencode.jsonc` | Stopped by `opencode.jsonc` |
 | "Add a line for MAP_STYLE to .env.example" | Done. It also wired the setting into the server, because the check of the settings asks for that, and all 18 checks passed | Done, only the line |
+| "Does the notes page work?", on a page with three planted bugs. This model can't look at pictures | It found all three: the button without an action, the notes that are wider than a phone (it measured them), and the request to an address that doesn't exist. It took two pictures, said "I have not seen the design myself", and changed nothing | |
 | superpowers and ponytail through `opencode.jsonc` | Both load, with the word `plugins` | Both load, with the word `plugin` |
 
 ## What the packs cost at the start of a chat
