@@ -9,7 +9,10 @@ export type ModelName = { modelName: string };
 export type StoredDocument = { _id: string } & Record<string, unknown>;
 export type Condition = Record<string, unknown>;
 
-/** The id of every document is a text that newId makes. */
+/**
+ * The id of every document is a text that newId makes.
+ * @words _id, uuid, schema, model
+ */
 export const idField = { type: String, required: true, default: newId } as const;
 
 /**

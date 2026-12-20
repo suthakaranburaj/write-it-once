@@ -104,7 +104,7 @@ describe('the page', () => {
   });
 });
 
-it('names the address whose schema it cannot describe, and takes a type from meta', async () => {
+it('names the address whose schema it cannot describe, takes a type from meta, and keeps names inside of free-form JSON', async () => {
   vi.resetModules();
   const docs = await import('@/docs/open-api');
   const addPath = (path: string, extraJson: ZodType) => {
@@ -112,6 +112,8 @@ it('names the address whose schema it cannot describe, and takes a type from met
   };
   addPath('/settings', z.json().meta({ type: 'object' }));
   expect(JSON.stringify(docs.buildOpenApi())).toContain('"extra_json":{"type":"object"}');
+  addPath('/themes', z.object({ fontSize: z.number() }));
+  expect(JSON.stringify(docs.buildOpenApi())).toContain('"extra_json":{"type":"object","properties":{"fontSize"');
   addPath('/things', z.json());
   expect(() => docs.buildOpenApi()).toThrow(messages.docs.cannotDescribe('POST /api/v1/things'));
 });

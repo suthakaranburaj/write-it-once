@@ -29,7 +29,10 @@ const settingsSchema = z.object({
 
 let loadedSettings: Settings | undefined;
 
-/** Checks the settings and gives them their types. An error names every wrong setting, but never its value. */
+/**
+ * Checks the settings and gives them their types. An error names every wrong setting, but never its value.
+ * @words environment, env, check
+ */
 export function readSettings(source: Record<string, string | undefined>): Settings {
   const filled = Object.fromEntries(Object.entries(source).filter(([, value]) => value?.trim()));
   const result = settingsSchema.safeParse(filled);

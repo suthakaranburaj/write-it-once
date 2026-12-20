@@ -21,8 +21,9 @@ type ServiceOptions = {
 };
 
 /**
- * Makes the usual database work for one table. Put your own methods beside it: { ...createBaseService(...), markAsPaid }.
- * @words crud, create, find, list, update, delete
+ * Makes the usual database work for one table: create, createMany, find, list, update, delete, count, exists, upsert,
+ * softDelete and restore. Put your own methods beside it: { ...createBaseService(...), markAsPaid }.
+ * @words crud, save, load, change, remove
  */
 export function createBaseService<TRecord extends { id: string }, TCreate extends object, TUpdate extends object>(
   options: ServiceOptions,

@@ -15,7 +15,7 @@ type Part = keyof RequestSchemas;
 /**
  * Checks a request and hands the controller only what the schemas name, in camelCase.
  * A wrong address gives 400, and a wrong body or query gives 422 with every wrong field.
- * @words check, input, body, query, params, 422
+ * @words check, body, query, params, 422
  */
 export function validateRequest<S extends RequestSchemas>(
   schemas: S,

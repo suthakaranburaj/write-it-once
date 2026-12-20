@@ -1,6 +1,12 @@
 import { isPlainObject } from 'es-toolkit';
 
-const FREE_FORM_FIELD = /_json$/;
+/**
+ * Says whether the inside of a field belongs to the user and keeps its names: settingsJson and settings_json do.
+ * @words json, settings, rename
+ */
+export function isFreeForm(name: string): boolean {
+  return toSnakeName(name).endsWith('_json');
+}
 
 /**
  * Changes one name to snake_case: createdAt becomes created_at.
@@ -40,7 +46,7 @@ function renameKeys(value: unknown, rename: (name: string) => string): unknown {
   return Object.fromEntries(
     Object.entries(value).map(([name, inside]) => [
       rename(name),
-      FREE_FORM_FIELD.test(toSnakeName(name)) ? inside : renameKeys(inside, rename),
+      isFreeForm(name) ? inside : renameKeys(inside, rename),
     ]),
   );
 }

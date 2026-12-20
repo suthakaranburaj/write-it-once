@@ -49,6 +49,8 @@ export async function buildTryProject({ targetFolder, hasFixtures = false, ...ch
   await writeSettings(targetFolder, database);
   const steps = [['npm', 'install', '--no-audit', '--no-fund', '--loglevel=error']];
   if (database !== 'mongodb') steps.push(['npm', 'exec', '-w', 'server', '--', 'prisma', 'generate']);
+  // The same files that setup writes at the end.
+  steps.push(['node', 'scripts/api-types.mjs'], ['node', 'scripts/helper-list.mjs']);
   return runSteps(steps, targetFolder);
 }
 
