@@ -1,0 +1,77 @@
+# {{name}}
+
+{{about}}
+
+Due: {{dueDate}}
+
+## Start
+
+You need Node.js 22.20 or newer (not 23 or 25) from https://nodejs.org. Then run this in this folder:
+
+```bash
+npm install
+node scripts/start.mjs
+```
+
+It shows the addresses when everything runs. `Ctrl+C` stops it. `node scripts/start.mjs --seed` adds example data.
+
+[frontend] On a phone in the same Wi-Fi, open `http://<address of your PC>:3000`. Windows can ask you first whether Node.js may use the network.
+[frontend] 
+## Settings
+
+Addresses and passwords stand in the file `.env`. Git ignores it, so each person in the team has an own one: copy `.env.example`, call the copy `.env` and fill in the empty lines. Never send a password into a chat with an AI tool.
+
+[sqlite] There is nothing to fill in. The database is one file in `server/data/`.
+[postgresql] `DATABASE_URL` needs the address of a PostgreSQL database. A free one:
+[postgresql] 
+[postgresql] 1. Make an account on https://neon.com and a new project. Pick a place near you.
+[postgresql] 2. Press "Connect", switch "Connection pooling" off and copy the address. It starts with `postgresql://`.
+[postgresql] 3. Put it into `.env` behind `DATABASE_URL=`, in double quotes.
+[mongodb] `DATABASE_URL` needs the address of a MongoDB database. A free one:
+[mongodb] 
+[mongodb] 1. Make an account on https://www.mongodb.com/atlas and a free cluster.
+[mongodb] 2. Under "Database Access", make a user with the role "Atlas admin". Use only letters and digits in its password.
+[mongodb] 3. Under "Network Access", add your own IP address. Do this again in another network, such as the one of your college.
+[mongodb] 4. Press "Connect", then "Drivers", and copy the address. It starts with `mongodb+srv://`.
+[mongodb] 5. Put the password into it, and the name of your database behind `mongodb.net/`, such as `mongodb.net/notes`.
+[mongodb] 6. Put it into `.env` behind `DATABASE_URL=`, in double quotes.
+
+## Add a feature
+
+Tell your AI tool what you want, for example: "Add study groups with a name, a subject and the time of the meeting." It finds the steps in `.agents/skills/new-feature/SKILL.md`. They work without an AI too, and the module `notes` is the example for all of them.
+
+Then run `node scripts/check.mjs`. It checks the format, the types, copied code, leaked passwords and more, and says what to do when something is wrong.
+
+## Where things go
+
+- `server/src/modules/`: one folder for each feature.
+- `server/src/helpers/`: small functions that everybody may use. All of them are listed in `docs/helpers.md`.
+[frontend] - `client/src/app/`: the pages of the website.
+[frontend] - `client/src/api/`: how the website talks to the server.
+[frontend] - `e2e/`: tests in a real browser.
+- `docs/decisions/`: one short note for each real choice.
+- `AGENTS.md` and `.agents/`: what AI tools read, the rules and the skills for each kind of work.
+
+## Work as a team
+
+1. Start a branch for each change: `git switch -c feat/study-groups`.
+2. Commit small steps. The message says what kind of change it is: `feat: add study groups`. Git checks this, and also that no password goes in.
+3. Push the branch and open a pull request on GitHub. Small ones are read, big ones are not.
+4. Somebody else reads it before it goes into `main`.
+
+## Tests
+
+[tests] Tests are on: the AI tool writes them with each feature, and `node scripts/check.mjs` runs them. To turn them off, write `"tests": false` in `kit.config.json`.
+[no-tests] Tests are off. Nothing proves that a change didn't break something else, so try every path yourself before you hand it in. To turn them on, tell your AI tool "turn tests on". It changes `kit.config.json` and offers to write the missing ones.
+[postgresql] 
+[postgresql] The tests need a second database. `node scripts/start.mjs --test-db` makes it once.
+[sqlite] 
+[sqlite] The tests need a second database. `node scripts/start.mjs --test-db` makes it once.
+[mongodb] 
+[mongodb] The first run of the tests fetches a small MongoDB, about 800 MB on Windows. To use Atlas instead, run `node scripts/start.mjs --test-db` once.
+
+## Licence
+
+[licence] This project has the MIT licence, so anybody may use the code when they keep the names in `LICENSE`. To change the names, change them in that file. To take the licence away, delete the file. Copies that others already have keep it.
+[licence] 
+Without a file `LICENSE`, nobody else gets the right to use the code. To add one, pick it on https://choosealicense.com and save its text as `LICENSE`, with the names of the whole team. Ask your college first if it has a rule about this.

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { cpSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
-import { buildTryProject, getTryFolder, REPOSITORY, runSteps } from '../lib/try-project.mjs';
+import { runSteps } from '../lib/run-steps.mjs';
+import { buildTryProject, getTryFolder, REPOSITORY } from '../lib/try-project.mjs';
 
 const choices = { database: 'sqlite', hasFrontend: true, hasTests: true };
 const project = getTryFolder(choices);

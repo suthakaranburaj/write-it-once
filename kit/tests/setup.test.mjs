@@ -1,0 +1,322 @@
+// Runs the real setup in throwaway copies of the kit, without installing packages. kit/test-setup.mjs does that.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, test } from 'node:test';
+import { openRepository } from '../../scripts/lib/changes.mjs';
+import { listNotices } from '../../scripts/lib/check-weakened.mjs';
+import { copyKit } from '../lib/copy-kit.mjs';
+
+const GOOD = {
+  name: 'Mess app',
+  about: 'Meals of a mess',
+  due: '31 January 2027',
+  database: 'sqlite',
+  frontend: 'yes',
+  tests: 'yes',
+  ml: 'no',
+  licence: 'no',
+};
+let root;
+let project;
+let gitSettings;
+
+beforeEach(() => {
+  root = mkdtempSync(path.join(tmpdir(), 'setup-'));
+  project = path.join(root, 'Mess Menü app');
+  gitSettings = path.join(root, 'gitconfig');
+  writeFileSync(gitSettings, '[user]\nname = Test\nemail = test@example.com\n');
+  copyKit(project);
+});
+afterEach(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
+
+const inProject = (file) => path.join(project, file);
+const read = (file) => readFileSync(inProject(file), 'utf8');
+const has = (file) => existsSync(inProject(file));
+const write = (file, text) => writeFileSync(inProject(file), text);
+
+function run(program, options, { cwd = project, env = {} } = {}) {
+  // Only the settings of this test, and not the ones of the person whose computer this is.
+  const own = { ...process.env, GIT_CONFIG_GLOBAL: gitSettings, GIT_CONFIG_NOSYSTEM: '1', ...env };
+  const { status, stdout, stderr } = spawnSync(program, options, { cwd, encoding: 'utf8', env: own });
+  return { exitCode: status, output: `${stdout}${stderr}` };
+}
+const git = (...options) => run('git', options);
+const toOptions = (answers) =>
+  Object.entries(answers).flatMap(([name, value]) => (value === undefined ? [] : [`--${name}`, value]));
+
+/** Runs setup. `undefined` leaves an option out. */
+function setup(changes = {}, { env, hasInstall = false } = {}) {
+  const options = toOptions({ ...GOOD, ...changes });
+  return run(process.execPath, ['kit/setup.mjs', ...options, ...(hasInstall ? [] : ['--no-install'])], { env });
+}
+
+function startRepository() {
+  git('init', '--quiet', '-b', 'main');
+  git('add', '--all');
+  git('commit', '--quiet', '-m', 'feat: start');
+}
+
+/** Lists every file with its content, without Git's own ones. */
+function readAll(folder = project) {
+  const files = readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
+  return Object.fromEntries(
+    files
+      .map((entry) => path.join(entry.parentPath, entry.name))
+      .map((file) => [path.relative(folder, file).replaceAll(path.sep, '/'), readFileSync(file, 'latin1')])
+      .filter(([name]) => !/^\.(?:git|run)\//.test(name))
+      .sort(([one], [other]) => (one < other ? -1 : 1)),
+  );
+}
+
+/** Lets setup fail at its last step but one, after it has written all files. */
+function breakLastStep() {
+  const settings = read('.claude/settings.json');
+  write('.claude/settings.json', '{ broken');
+  return () => write('.claude/settings.json', settings);
+}
+
+test('names all wrong options at once', () => {
+  startRepository();
+  const { exitCode, output } = setup({
+    ...{ name: '-x-', about: undefined, database: 'oracle', frontend: 'maybe', licence: 'yes', tool: 'notepad' },
+    colour: 'red',
+  });
+  assert.equal(exitCode, 2, output);
+  for (const name of ['name', 'about', 'database', 'frontend', 'licence-names', 'tool', 'colour']) {
+    assert.match(output, new RegExp(`--${name}\\b`), name);
+  }
+  assert.doesNotMatch(output, /--(?:due|tests|ml)\b/);
+  assert.equal(git('status', '--porcelain').output, '');
+});
+
+test('stops on uncommitted changes and names the files', () => {
+  startRepository();
+  write('own notes ü.md', 'mine');
+  appendFileSync(inProject('README.md'), 'mine');
+  const before = readAll();
+  const { exitCode, output } = setup();
+  assert.equal(exitCode, 1, output);
+  assert.match(output, /own notes ü\.md/);
+  assert.match(output, /README\.md/);
+  assert.deepEqual(readAll(), before);
+});
+
+test('goes on after its own unfinished run, and keeps an .env that the student filled in', () => {
+  startRepository();
+  const repair = breakLastStep();
+  git('commit', '--quiet', '-am', 'feat: break it');
+  const first = setup({ database: 'postgresql' });
+  assert.equal(first.exitCode, 1, first.output);
+  assert.match(first.output, /same command again/);
+  repair();
+  const own = read('.env').replace('DATABASE_URL=\n', 'DATABASE_URL=postgresql://me:secret-word@example.com/notes\n');
+  write('.env', own);
+  const second = setup({ database: 'postgresql' });
+  assert.equal(second.exitCode, 0, second.output);
+  assert.equal(read('.env'), own);
+  assert.doesNotMatch(first.output + second.output, /secret-word/);
+  assert.ok(!has('kit'));
+});
+
+test('other answers after an unfinished run leave nothing of the first ones', () => {
+  startRepository();
+  // Nothing answers at this address, as without the internet.
+  const env = { npm_config_registry: 'http://127.0.0.1:9', npm_config_fetch_retries: '0', npm_config_cache: root };
+  const first = setup({ database: 'postgresql', licence: 'yes', 'licence-names': 'Asha' }, { env, hasInstall: true });
+  assert.equal(first.exitCode, 1, first.output);
+  assert.ok(has('kit/setup.mjs') && has('.agents/skills/database/mongodb.md'));
+  assert.equal(setup({ database: 'mongodb', frontend: 'no' }).exitCode, 0);
+  const second = readAll();
+
+  rmSync(project, { recursive: true });
+  copyKit(project);
+  startRepository();
+  assert.equal(setup({ database: 'mongodb', frontend: 'no' }).exitCode, 0);
+  assert.deepEqual(Object.keys(second), Object.keys(readAll()));
+  assert.deepEqual(second, readAll());
+});
+
+test('stops when another file was changed between the two runs', () => {
+  startRepository();
+  const repair = breakLastStep();
+  git('commit', '--quiet', '-am', 'feat: break it');
+  assert.equal(setup().exitCode, 1);
+  repair();
+  appendFileSync(inProject('scripts/start.mjs'), '// mine\n');
+  appendFileSync(inProject('AGENTS.md'), 'My own rule\n');
+  const { exitCode, output } = setup();
+  assert.equal(exitCode, 1, output);
+  assert.match(output, /scripts\/start\.mjs/);
+  assert.match(output, /AGENTS\.md/);
+  assert.doesNotMatch(output, /server\/|settings\.json/);
+  assert.match(read('AGENTS.md'), /My own rule/);
+});
+
+test('without Git, a file that was changed between the two runs is not lost either', () => {
+  const repair = breakLastStep();
+  assert.equal(setup({ git: 'none' }).exitCode, 1);
+  repair();
+  appendFileSync(inProject('AGENTS.md'), 'My own rule\n');
+  const { exitCode, output } = setup({ git: 'none' });
+  assert.equal(exitCode, 1, output);
+  assert.match(output, /AGENTS\.md/);
+  assert.match(read('AGENTS.md'), /My own rule/);
+});
+
+test('a ZIP without Git asks for --git start or none', () => {
+  const before = readAll();
+  const { exitCode, output } = setup();
+  assert.equal(exitCode, 2, output);
+  assert.match(output, /--git start/);
+  assert.match(output, /--git none/);
+  assert.deepEqual(readAll(), before);
+});
+
+test('--git start saves the untouched kit as the first commit', () => {
+  const { exitCode, output } = setup({ git: 'start' });
+  assert.equal(exitCode, 0, output);
+  assert.equal(git('rev-list', '--count', 'main').output.trim(), '1');
+  assert.match(git('show', 'HEAD:README.md').output, /kit/);
+  assert.equal(git('show', 'HEAD:.env').exitCode, 128);
+  assert.notEqual(git('status', '--porcelain').output, '');
+});
+
+test('--git start without a Git name and email stops before any change and shows the two commands', () => {
+  writeFileSync(gitSettings, '');
+  const before = readAll();
+  const { exitCode, output } = setup({ git: 'start' });
+  assert.equal(exitCode, 1, output);
+  assert.match(output, /git config --global user\.name/);
+  assert.match(output, /git config --global user\.email/);
+  assert.deepEqual(readAll(), before);
+  assert.ok(!has('.git'));
+});
+
+test('works on a computer without Git', () => {
+  const env = { PATH: root, Path: root };
+  assert.match(setup({ git: 'start' }, { env }).output, /Git is not installed/);
+  const { exitCode, output } = setup({ git: 'none' }, { env });
+  assert.equal(exitCode, 0, output);
+  assert.equal(output.match(/Git checks are off/g)?.length, 1);
+  assert.ok(has('server/src/main.ts') && !has('kit'));
+});
+
+test('a ZIP inside another Git repository counts as without Git', () => {
+  writeFileSync(path.join(root, '.gitignore'), '');
+  run('git', ['init', '--quiet', '-b', 'main'], { cwd: root });
+  run('git', ['add', '.gitignore'], { cwd: root });
+  run('git', ['commit', '--quiet', '-m', 'feat: outer'], { cwd: root });
+  const readOuter = () => run('git', ['log', '--all', '--format=%H %s'], { cwd: root }).output;
+  const listStaged = () => run('git', ['diff', '--cached', '--name-only'], { cwd: root }).output;
+  const before = readOuter();
+  assert.equal(setup().exitCode, 2);
+  assert.equal(setup({ git: 'start' }).exitCode, 0);
+  assert.equal(readOuter(), before);
+  assert.equal(listStaged(), '');
+  assert.ok(has('.git'));
+});
+
+test('keeps odd text as text', () => {
+  startRepository();
+  const odd = 'He said "hi" & $HOME `dir` %PATH% {{name}} 😀';
+  const about = `${odd}\n[mongodb] # not a title ${'ü'.repeat(500)}`;
+  const { exitCode, output } = setup({ about, due: 'soon & "late"', name: 'Asha & Co' });
+  assert.equal(exitCode, 0, output);
+  const expected = [...about.replace('\n', ' ')].slice(0, 300).join('');
+  for (const file of ['README.md', 'AGENTS.md']) {
+    assert.ok(read(file).split('\n').includes(expected), file);
+  }
+  assert.match(read('README.md'), /soon & "late"/);
+  assert.equal(JSON.parse(read('kit.config.json')).name, 'Asha & Co');
+});
+
+test('writes a LICENSE only with yes, and with the given names', () => {
+  startRepository();
+  const kitLicence = read('LICENSE');
+  assert.equal(setup().exitCode, 0);
+  assert.ok(!has('LICENSE'));
+
+  git('reset', '--quiet', '--hard');
+  git('clean', '--quiet', '-fd');
+  const { exitCode, output } = setup({ licence: 'yes', 'licence-names': 'Asha Rao,  Ben Müller ' });
+  assert.equal(exitCode, 0, output);
+  assert.match(read('LICENSE'), /^MIT License\n\nCopyright \(c\) 20\d\d Asha Rao, Ben Müller\n/);
+  assert.notEqual(read('LICENSE'), kitLicence);
+});
+
+test('removes what does not belong to the project', () => {
+  startRepository();
+  const { exitCode, output } = setup({ database: 'mongodb', frontend: 'no' });
+  assert.equal(exitCode, 0, output);
+  for (const file of [
+    ...['kit', '.agents/skills/setup', '.claude/skills/setup', '.github/workflows/kit.yml', 'LICENSE'],
+    ...['.agents/skills/ml-standards', '.claude/skills/ml-standards', '.agents/skills/database/sql.md'],
+    ...['.agents/skills/frontend-standards', '.claude/skills/frontend-standards', 'e2e', 'client'],
+  ]) {
+    assert.ok(!has(file), file);
+  }
+  assert.ok(has('.claude/skills/database/mongodb.md'));
+
+  git('reset', '--quiet', '--hard');
+  git('clean', '--quiet', '-fd');
+  assert.equal(setup({ ml: 'yes' }).exitCode, 0);
+  for (const file of ['.claude/skills/ml-standards/SKILL.md', '.claude/skills/frontend-standards/SKILL.md', 'e2e']) {
+    assert.ok(has(file), file);
+  }
+  assert.ok(!has('.claude/skills/database/mongodb.md'));
+});
+
+test('kit/ goes last, and stays when an earlier step failed', () => {
+  startRepository();
+  breakLastStep();
+  git('commit', '--quiet', '-am', 'feat: break it');
+  const { exitCode, output } = setup();
+  assert.equal(exitCode, 1, output);
+  assert.match(output, /settings\.json/);
+  assert.ok(has('kit/setup.mjs') && has('kit/base'));
+});
+
+test('the same answers give the same files, byte by byte', () => {
+  startRepository();
+  assert.equal(setup().exitCode, 0);
+  const first = readAll();
+  rmSync(project, { recursive: true });
+  copyKit(project);
+  startRepository();
+  assert.equal(setup().exitCode, 0);
+  assert.deepEqual(readAll(), first);
+});
+
+test('the first check after setup does not list the deleted files of the kit', () => {
+  startRepository();
+  assert.equal(setup().exitCode, 0);
+  const changes = openRepository(project).readChanges();
+  assert.deepEqual(
+    changes.files.filter(({ file, oldFile }) => /^kit\/|kit\.yml$/.test(`${file}\n${oldFile}`)),
+    [],
+  );
+  assert.ok(changes.files.some(({ file, status }) => file === 'server/src/main.ts' && status === 'new'));
+  assert.deepEqual(listNotices(changes), []);
+  // A folder of the student with the same name counts as every other one.
+  mkdirSync(inProject('kit'));
+  write('kit/own.ts', 'export const own = 1;\n');
+  assert.ok(
+    openRepository(project)
+      .readChanges()
+      .files.some(({ file }) => file === 'kit/own.ts'),
+  );
+});
+
+test('warns about a folder name that breaks npm', () => {
+  const odd = path.join(root, 'Work & 100%');
+  copyKit(odd);
+  project = odd;
+  const { exitCode, output } = setup({ git: 'none' });
+  assert.equal(exitCode, 1, output);
+  assert.match(output, /& or %/);
+  assert.ok(!has('server'));
+});

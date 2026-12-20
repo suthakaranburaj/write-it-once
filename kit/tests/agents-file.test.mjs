@@ -29,6 +29,18 @@ for (const choice of ALL_CHOICES) {
   });
 }
 
+for (const choice of ALL_CHOICES) {
+  test(`${describeChoice(choice)}: the README has at most 120 lines, and every path and command in it exists`, () => {
+    const project = projects.get(choice);
+    const text = readFileSync(path.join(project, 'README.md'), 'utf8');
+    assert.ok(countLines(text) <= 120, `${countLines(text)} lines`);
+    assert.doesNotMatch(text, /^\[|\{\{|\n\n\n/m);
+    const known = ['Ctrl+C', 'DATABASE_URL=', 'postgresql://', 'mongodb+srv://', 'mongodb.net/', 'mongodb.net/notes'];
+    const others = ['http://<address of your PC>:3000', 'feat: add study groups', 'LICENSE', 'server/data/'];
+    assert.deepEqual(createNameChecker(project).findUnknown(text, { known: [...known, ...others] }), []);
+  });
+}
+
 test('has the direct orders for each folder', () => {
   const text = readAgentsFile(projects.get(ALL_CHOICES[0]));
   for (const order of [

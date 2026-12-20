@@ -5,6 +5,8 @@ import path from 'node:path';
 const MAX_OUTPUT = 500_000_000;
 // In the order in which Git lists them.
 const MAIN_BRANCHES = ['HEAD', 'main', 'master'].map((name) => `refs/remotes/origin/${name}`);
+// Setup removes these. Without this, the first check would list them all, and name every new file as a moved one.
+const KIT_PLACES = ['kit', '.github/workflows/kit.yml'];
 const NOT_FOR_REVIEW = ['package-lock.json', 'docs/helpers.md', 'client/src/types/api.ts'];
 // What Git ignores. Only for a project without Git.
 const IGNORED = /(^|\/)(node_modules|\.next|\.run|\.git|generated|data|test-results|playwright-report)(\/|$)/;
@@ -69,9 +71,11 @@ function readChanges(root, git) {
   const withCopy = (args) => git(args, { env: { GIT_INDEX_FILE: copy } });
   withCopy(['add', '--all']);
   const compare = ['diff', '--cached', '--find-renames', '--no-ext-diff', '--no-color'];
+  const leaveOut = (files) => ['--', '.', ...files.map((file) => `:(exclude)${file}`)];
+  const removed = KIT_PLACES.filter((place) => !existsSync(path.join(root, place)));
   return {
-    files: readStatus(withCopy([...compare, '--name-status', '-z', base])),
-    readText: () => withCopy([...compare, base, '--', '.', ...NOT_FOR_REVIEW.map((file) => `:(exclude)${file}`)]),
+    files: readStatus(withCopy([...compare, '--name-status', '-z', base, ...leaveOut(removed)])),
+    readText: () => withCopy([...compare, base, ...leaveOut([...removed, ...NOT_FOR_REVIEW])]),
     readOld: (file) => git(['show', `${base}:${file}`]) ?? '',
     root,
   };
