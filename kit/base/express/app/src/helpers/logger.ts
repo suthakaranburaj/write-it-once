@@ -37,7 +37,8 @@ export function createLogger(destination?: DestinationStream): Logger {
  * Writes lines into the log, as JSON. Use it instead of console.log.
  * @words log, print, console, debug
  */
-export const logger = createLogger();
+// Each line is written at once. In the background, the reason of a crash could get lost when the process ends.
+export const logger = createLogger(pino.destination({ dest: 1, sync: true }));
 
 /**
  * Runs work so that every log line inside it gets the id of the request.
