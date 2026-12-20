@@ -24,7 +24,7 @@ for (const choice of ALL_CHOICES) {
 
   test(`${describeChoice(choice)}: every path, command and skill it names exists in that project`, () => {
     const { findUnknown } = createNameChecker(projects.get(choice));
-    const known = ['--no-verify', '.md', 'handoff']; // Task 5 writes handoff.
+    const known = ['--no-verify', '.md'];
     assert.deepEqual(findUnknown(readAgentsFile(projects.get(choice)), { known }), []);
   });
 }

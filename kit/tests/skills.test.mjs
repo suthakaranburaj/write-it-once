@@ -21,8 +21,19 @@ const DESCRIPTIONS = {
     'Starts the project, uses it in a browser like a person, and looks at pictures, errors and failed requests. Use for show me, does it work, why does this look wrong, and after a change to a page.',
   'check-my-work':
     'Runs all checks, looks at the running project and offers a review. Use when the user says check my work, review this, is it done, or before handing in, a commit or a pull request.',
+  'ml-standards':
+    'Rules for machine learning projects: folders, data sets, seeds, splits, honest scores, notebooks, and a model inside an app. Use when work touches training, data, notebooks or a model file.',
+  handoff:
+    'Writes docs/handoff.md so that a new chat or another AI tool can go on with the work. Use when the user stops in the middle, changes the AI tool, or asks for a handoff.',
+  'project-report':
+    'Writes the college report from the real code, with diagrams and the API list. Use when the user asks for a project report, college documentation or a synopsis.',
+  'quiz-me':
+    "Asks viva questions about the user's own code, one at a time, and waits for each answer. Use when the user says quiz me or viva, or wants to understand their project.",
 };
 const SKILLS = Object.keys(DESCRIPTIONS);
+// These also work in a folder without the kit, such as a Python project.
+const FOR_ANY_PROJECT = ['quiz-me', 'handoff', 'project-report', 'ml-standards', 'check-my-work', 'database'];
+const KIT_FILES = /scripts\/|kit\.config\.json|helpers\.md|server\/|client\/|npm (?:run|test)|\.agents\//;
 const MAX_LINES = 150;
 // Words that name nothing in the project: bad names, and words of HTML, SQL, Prisma, MongoDB and cookies.
 const OTHER_WORDS = {
@@ -43,6 +54,12 @@ const OTHER_WORDS = {
     ...['@playwright/cli', 'npx playwright-cli', 'curl', 'curl.exe'],
   ],
   'check-my-work': ['.skip', 'a.b().c().d()'],
+  'ml-standards': [...['data/', 'models/', 'notebooks/', 'src/', 'results/', 'DATA.md', '.pkl', '.pt', '.onnx']],
+  'project-report': [
+    ...['flowchart', 'sequenceDiagram', 'results/', 'src/models/user.py', '[TO DO: ...]'],
+    ...['[TO DO: name of the guide]', '[TO DO: run the evaluation]'],
+    '[TO DO: check the rule of the college about AI tools]',
+  ],
 };
 // A tool finds these by itself, so the words would only cost tokens.
 const CHECKED_BY_TOOLS = /50 lines|console\.log|unused (?:import|variable)|`any`|no-explicit-any|===|node:|export \*/;
@@ -156,6 +173,15 @@ test('the database skill has only the part that fits after setup', () => {
 
 test('the database skill also works in a project without the kit', () => {
   assert.doesNotMatch(readSkill('database'), /server\/|npm run|createBaseService|withTransaction|helpers\.md|Prisma/);
+});
+
+test('the skills for any project name no kit file without "if it is there"', () => {
+  for (const skill of FOR_ANY_PROJECT) {
+    // One part is a paragraph or one point of a list.
+    const parts = readSkill(skill).split(/\n\s*\n|\n(?=\s*(?:[-*]|\d+\.) )/);
+    const alone = parts.filter((part) => KIT_FILES.test(part) && !/if it is there/i.test(part));
+    assert.deepEqual(alone, [], skill);
+  }
 });
 
 test('every .md file beside a skill is named in it', () => {
