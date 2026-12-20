@@ -99,12 +99,16 @@ test("kit.yml runs the kit's own tests after each push", () => {
   assert.doesNotMatch(job, /event_name/);
 });
 
+test('kit.yml tries setup with Node.js versions that are not supported', () => {
+  assert.match(readKit(), /node: \[20, 23\][^]*This project needs Node\.js[^]*git status --porcelain/);
+});
+
 test("every job of kit.yml runs only in the kit's own repository", () => {
   const jobs = readKit()
     .split(/^jobs:$/m)[1]
     .split(/^ {2}(?=\w+:$)/m)
     .slice(1);
-  assert.equal(jobs.length, 4);
+  assert.equal(jobs.length, 5);
   for (const job of jobs) assert.match(job, /^ {4}if: github\.repository == '[\w-]+\/write-it-once'/m);
   for (const job of jobs.slice(2)) {
     assert.match(job, /\(github\.event_name == 'schedule' \|\| github\.event_name == 'workflow_dispatch'\)/);

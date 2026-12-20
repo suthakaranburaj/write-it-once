@@ -67,6 +67,30 @@ jobs:
       - run: npm ci
       - run: node kit/test-setup.mjs --case 5
 
+  versions:
+    name: setup stops with Node.js ${{ matrix.node }}
+    if: github.repository == 'suthakaranburaj/write-it-once' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 23]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      # One line that says what to install, and nothing is written.
+      - run: |
+          if node kit/setup.mjs 2> "$RUNNER_TEMP/answer.txt"; then exit 1; fi
+          cat "$RUNNER_TEMP/answer.txt"
+          grep -c "This project needs Node.js" "$RUNNER_TEMP/answer.txt"
+          test "$(wc -l < "$RUNNER_TEMP/answer.txt")" -eq 1
+          test -z "$(git status --porcelain)"
+
   outside:
     name: known holes and the commands of the packs
     if: github.repository == 'suthakaranburaj/write-it-once' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
