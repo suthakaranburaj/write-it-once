@@ -105,21 +105,30 @@ function describeHelper(checker, symbol, file) {
 function describeValue(checker, symbol) {
   const { name, valueDeclaration: declaration } = symbol;
   const type = checker.getTypeOfSymbol(symbol);
+  const parts = listFunctionsInside(checker, declaration);
+  if (parts.length > 0) return `${name}.{${parts.join(', ')}}`;
   if (declaration.type && ts.isVariableDeclaration(declaration)) {
     return `${name}: ${declaration.type.getText().replace(/\s+/g, ' ')}`;
   }
   const [signature] = type.getCallSignatures();
   if (signature) return name + checker.signatureToString(signature, declaration, NAME_FORMAT);
-
-  const parts = type
-    .getProperties()
-    .filter((part) => part.valueDeclaration?.parent === (declaration.initializer ?? declaration))
-    .filter((part) => checker.getTypeOfSymbol(part).getCallSignatures().length > 0)
-    .map((part) => part.name);
-  if (parts.length > 0) return `${name}.{${parts.join(', ')}}`;
   if (!ts.isClassDeclaration(declaration)) return name;
   const [making] = type.getConstructSignatures();
   return `new ${name}${checker.signatureToString(making, declaration, NAME_FORMAT).replace(/: \w+$/, '')}`;
+}
+
+/** Gives the functions of an object such as `api`, and the static ones of a class. */
+function listFunctionsInside(checker, declaration) {
+  const { initializer } = declaration;
+  const isObject = initializer && ts.isObjectLiteralExpression(initializer);
+  if (!isObject && !ts.isClassDeclaration(declaration)) return [];
+  const owner = isObject ? initializer : declaration;
+  const type = isObject ? checker.getTypeAtLocation(initializer) : checker.getTypeOfSymbol(declaration.symbol);
+  return type
+    .getProperties()
+    .filter((part) => part.valueDeclaration?.parent === owner)
+    .filter((part) => checker.getTypeOfSymbol(part).getCallSignatures().length > 0)
+    .map((part) => part.name);
 }
 
 async function listLibraryHelpers({ root, hasFrontend }) {
