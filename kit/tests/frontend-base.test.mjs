@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { createServer, request } from 'node:http';
+import { networkInterfaces } from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { setTimeout as wait } from 'node:timers/promises';
@@ -108,4 +109,35 @@ test('the first start of next dev changes no file', async () => {
   git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '--quiet', '-m', 'chore: start');
   await startNext('dev', CLIENT_PORT + 1);
   assert.equal(git('status', '--porcelain'), '');
+});
+
+const ownAddress = Object.values(networkInterfaces())
+  .flat()
+  .find(({ family, internal }) => family === 'IPv4' && !internal)?.address;
+
+/** Opens the line through which next dev sends changes. Without it, a page in development never gets ready. */
+async function openChangesLine(origin) {
+  const ask = request({
+    port: CLIENT_PORT + 1,
+    path: '/_next/hmr?id=test',
+    headers: {
+      origin,
+      connection: 'Upgrade',
+      upgrade: 'websocket',
+      'sec-websocket-version': 13,
+      'sec-websocket-key': Buffer.from('sixteen letters!').toString('base64'),
+    },
+  }).end();
+  return new Promise((resolve) => {
+    ask.once('upgrade', (_, socket) => {
+      socket.destroy();
+      resolve(true);
+    });
+    for (const event of ['response', 'error']) ask.once(event, () => resolve(false));
+  });
+}
+
+test('a phone in the same network can use the page while developing', { skip: !ownAddress }, async () => {
+  assert.equal(await openChangesLine(`http://${ownAddress}:${CLIENT_PORT + 1}`), true);
+  assert.equal(await openChangesLine('http://other.example.com'), false);
 });

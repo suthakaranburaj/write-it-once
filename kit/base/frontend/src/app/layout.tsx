@@ -6,6 +6,8 @@ import { messages } from '@/messages/messages';
 export const metadata: Metadata = {
   title: messages.common.projectName,
   description: messages.common.projectDescription,
+  // Says that there is no icon yet, because each visit would show an error. Delete this line when you add app/icon.png.
+  icons: { icon: 'data:,' },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

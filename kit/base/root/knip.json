@@ -1,5 +1,5 @@
 {
-  "ignoreDependencies": ["@playwright/cli", "@playwright/test", "jscpd", "secretlint"],
+  "ignoreDependencies": ["@playwright/cli", "jscpd", "secretlint"],
   "workspaces": {
     ".": {
       "entry": ["scripts/*.mjs", "scripts/lib/after-install.mjs"],

@@ -11,7 +11,6 @@ export const REPOSITORY = path.dirname(path.resolve(KIT_FOLDER));
 // What a student's project keeps from the repository itself, beside the parts.
 const OWN_FOLDERS = [
   'scripts',
-  'e2e',
   'docs/decisions',
   '.agents',
   '.claude',

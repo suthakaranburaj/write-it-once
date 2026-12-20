@@ -24,6 +24,7 @@ export function listAllChecks({ project, repository, settings, files, changes, r
       ? sides.map((side) => ({ name: `tests (${side})`, run: () => checkTests(project, side, settings) }))
       : []),
     ...sides.map((side) => ({ name: `types (${side})`, run: () => checkTypes(root, side) })),
+    ...(hasFrontend ? [{ name: 'types (e2e)', run: () => checkTypes(root, '.') }] : []),
     { name: 'format', run: () => checkFormat(root) },
     { name: 'secrets', run: () => checkAllSecrets({ root, repository, files }) },
     { name: 'list of helpers', run: () => checkUpToDate(root, 'helper-list') },

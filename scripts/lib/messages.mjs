@@ -50,7 +50,7 @@ export const messages = {
   notStopped: 'It did not stop within 30 seconds. Try it again.',
   checkUsage: (problem) =>
     `${problem}\nUse one of these: node scripts/check.mjs [--staged | --commit-message <file> | --changes | --unused]`,
-  checksPassed: (count) => `All ${count} checks passed.`,
+  checksPassed: (count) => (count === 1 ? 'The check passed.' : `All ${count} checks passed.`),
   checksFailed: (names) => `Not finished yet. Correct this first: ${names}`,
   needsGit: 'This needs Git, and this folder is not a Git repository of its own. Run: git init',
   withoutGit: 'Without Git, the checks of commits and changes are left out. To turn them on: git init',

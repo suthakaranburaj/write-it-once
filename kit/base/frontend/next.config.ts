@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { networkInterfaces } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
 import { DEFAULT_BACKEND_URL } from './src/constants/addresses';
@@ -18,9 +19,14 @@ const SAFE_HEADERS = [
   { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
 ];
 
+// The addresses of this computer in its network, such as 192.168.1.20.
+const ownAddresses = Object.values(networkInterfaces()).flatMap((all) => (all ?? []).map(({ address }) => address));
+
 const config: NextConfig = {
   poweredByHeader: false,
   experimental: { agentUpgrade: false },
+  // A phone opens the page through one of these. Without them, Next.js blocks it there while developing.
+  allowedDevOrigins: ownAddresses,
   // Without this, a lock file in the user's home folder can make Next.js take that folder for the project.
   turbopack: { root: PROJECT_FOLDER },
   headers: () => Promise.resolve([{ source: '/:path*', headers: SAFE_HEADERS }]),
