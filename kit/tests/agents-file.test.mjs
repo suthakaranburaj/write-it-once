@@ -37,7 +37,10 @@ for (const choice of ALL_CHOICES) {
     assert.doesNotMatch(text, /^\[|\{\{|\n\n\n/m);
     const known = ['Ctrl+C', 'DATABASE_URL=', 'postgresql://', 'mongodb+srv://', 'mongodb.net/', 'mongodb.net/notes'];
     const others = ['http://<address of your PC>:3000', 'feat: add study groups', 'LICENSE', 'server/data/'];
-    assert.deepEqual(createNameChecker(project).findUnknown(text, { known: [...known, ...others] }), []);
+    // The part about the skill packs has its own tests.
+    const ownText = text.replace(/^## Skill packs$[^]*?(?=^## )/m, '');
+    assert.notEqual(ownText, text);
+    assert.deepEqual(createNameChecker(project).findUnknown(ownText, { known: [...known, ...others] }), []);
   });
 }
 

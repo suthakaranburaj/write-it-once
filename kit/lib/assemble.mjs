@@ -1,5 +1,6 @@
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { explainAllTools, explainPacks, listFittingSkills } from './next-steps.mjs';
 import { fillTemplate } from './template.mjs';
 import { writeProjectFiles } from './write-project-files.mjs';
 
@@ -54,8 +55,13 @@ function describeAnswers({ name, about, dueDate, licenceNames, database, hasFron
   if (database !== 'mongodb') tags.push('sql');
   if (hasMlRules) tags.push('ml');
   if (licenceNames.length > 0) tags.push('licence');
-  const year = String(new Date().getFullYear());
-  return { tags, values: { name, about, dueDate, licenceNames: licenceNames.join(', '), year } };
+  const skills = listFittingSkills({ hasFrontend, database });
+  const values = {
+    ...{ name, about, dueDate, licenceNames: licenceNames.join(', ') },
+    year: String(new Date().getFullYear()),
+    packs: [...explainPacks(skills), '', ...explainAllTools(skills)].join('\n'),
+  };
+  return { tags, values };
 }
 
 /** Gives every file of the project with its content. Later parts win. */

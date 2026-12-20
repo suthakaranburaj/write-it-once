@@ -5,8 +5,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { EXIT_CODES } from '../../scripts/lib/exit-codes.mjs';
+import { readSettings } from '../../scripts/lib/settings-file.mjs';
 import { readProjectFiles } from './assemble.mjs';
 import { readGitState, startRepository } from './git-state.mjs';
+import { nextSteps } from './next-steps.mjs';
 import { readAnswers } from './read-answers.mjs';
 import { isRemovedBySetup, removeUnused } from './remove-unused.mjs';
 import { runSteps } from './run-steps.mjs';
@@ -25,7 +27,7 @@ const BREAKS_NPM = /[&%]/;
 
 /** Runs the whole setup and gives its exit code. */
 export async function runSetup(args) {
-  const { problems, git, hasInstall, answers } = readAnswers(args);
+  const { problems, git, tool, hasInstall, answers } = readAnswers(args);
   if (problems.length > 0) return stop(messages.wrongOptions(problems), EXIT_CODES.cannotStart);
   if (BREAKS_NPM.test(ROOT)) return stop(messages.folderName(ROOT));
 
@@ -49,7 +51,8 @@ export async function runSetup(args) {
     return stop(`${error.message}\n${messages.stepFailed}`.trimStart());
   }
   if (!gitState.hasCommit && !startsGit) console.log(messages.withoutGit);
-  console.log(messages.done(answers.name));
+  console.log(`\n${messages.done(answers.name)}\n`);
+  console.log(nextSteps({ answers, tool, emptySettings: readSettings(ROOT).missing }).join('\n'));
   return EXIT_CODES.done;
 }
 

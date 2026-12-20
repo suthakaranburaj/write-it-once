@@ -9,6 +9,8 @@ import { createNameChecker } from './support/named-things.mjs';
 
 // The words decide when a tool opens a skill. Change them only after a trial has shown the need.
 const DESCRIPTIONS = {
+  setup:
+    'Sets up a fresh copy of this kit: asks a few short questions, shows the plan, then runs the setup script. Use when the user says setup or set up, or wants to start and the folder kit/ still exists.',
   'backend-standards':
     'Read this before you change a file in server/. Where code goes, names, messages, API paths, status codes, errors and answers, with good and bad examples. Has the login rules in a separate file.',
   'frontend-standards':
@@ -37,6 +39,11 @@ const KIT_FILES = /scripts\/|kit\.config\.json|helpers\.md|server\/|client\/|npm
 const MAX_LINES = 150;
 // Words that name nothing in the project: bad names, and words of HTML, SQL, Prisma, MongoDB and cookies.
 const OTHER_WORDS = {
+  setup: [
+    ...['kit/', '/', 'node --version', 'server/data/', '--git', '--git start', 'grok-build', 'claude-code', 'opencode'],
+    ...['antigravity', '--licence yes --licence-names "Asha Rao, Ben Müller"', 'DATABASE_URL=', 'postgresql://'],
+    ...['mongodb+srv://', 'mongodb.net/', 'mongodb.net/notes', 'npx'],
+  ],
   'backend-standards': ['data', 'temp', 'result', '[]', 'httpOnly', 'sameSite', 'created_by'],
   'frontend-standards': [
     ...['<div>', 'aria-describedby', 'role="alert"', 'prefers-reduced-motion'],
@@ -80,16 +87,17 @@ before(async () => {
 const readSkill = (name, file = 'SKILL.md') =>
   readFileSync(path.join(REPOSITORY, '.agents/skills', name, file), 'utf8');
 
-/** Gives the files of a skill in each project that keeps it. */
+/** Gives the files of a skill in each project that keeps it. "setup" works in the kit itself. */
 function listTexts(name) {
-  return ALL_CHOICES.flatMap((choice) => {
-    const project = projects.get(choice);
-    const folder = `.agents/skills/${name}`;
-    if (!existsSync(path.join(project, folder))) return [];
-    return readdirSync(path.join(project, folder), { recursive: true })
+  const folder = `.agents/skills/${name}`;
+  const readIn = (project, choice) =>
+    readdirSync(path.join(project, folder), { recursive: true })
       .filter((file) => file.endsWith('.md'))
       .map((file) => ({ choice, project, folder, file, text: readFileSync(path.join(project, folder, file), 'utf8') }));
-  });
+  if (name === 'setup') return readIn(REPOSITORY, {});
+  return ALL_CHOICES.filter((choice) => existsSync(path.join(projects.get(choice), folder))).flatMap((choice) =>
+    readIn(projects.get(choice), choice),
+  );
 }
 
 /** Leaves out the lines that speak only to other projects. */

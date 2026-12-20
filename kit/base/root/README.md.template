@@ -70,6 +70,12 @@ Then run `node scripts/check.mjs`. It checks the format, the types, copied code,
 [mongodb] 
 [mongodb] The first run of the tests fetches a small MongoDB, about 800 MB on Windows. To use Atlas instead, run `node scripts/start.mjs --test-db` once.
 
+## Skill packs
+
+More help for your AI tool, made by other people. This project works without it. The numbers are estimates for each chat.
+
+{{packs}}
+
 ## Licence
 
 [licence] This project has the MIT licence, so anybody may use the code when they keep the names in `LICENSE`. To change the names, change them in that file. To take the licence away, delete the file. Copies that others already have keep it.
