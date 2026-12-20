@@ -22,4 +22,19 @@ All of them on 2026-12-20. PostgreSQL ran on the same computer, and so did Mongo
 
 The `npx` lines for the packs were tried on the same day, each one in an empty folder: all of them put their skills there.
 
-Not tried yet: Linux and a Mac, Node.js 22 and 24, the free databases of Neon and MongoDB Atlas, and "Use this template" on GitHub.
+## On GitHub
+
+The same day, on GitHub's computers, with Node.js 26 where nothing else is written:
+
+| Where   | What                                                                            | Result                                          |
+| ------- | ------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Linux   | All 13 cases                                                                    | passed                                          |
+| Linux   | Case 5 with Node.js 22.20.0 and with 24                                         | passed                                          |
+| Linux   | Setup with Node.js 20 and with 23                                               | stopped with one line that says what to install |
+| Linux   | The kit's own tests, the known holes of the packages, the commands of the packs | passed                                          |
+| Windows | Case 5                                                                          | passed                                          |
+| Mac     | Case 5                                                                          | passed                                          |
+
+The first run there found a real fault: when the server crashed while the computer was busy, the line with the reason could get lost. It is repaired and has a test.
+
+Not tried yet: the free databases of Neon and MongoDB Atlas.

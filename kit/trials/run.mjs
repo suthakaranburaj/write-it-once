@@ -1,6 +1,6 @@
 // Gives an AI tool fixed prompts in a project and notes what it did:
 // node kit/trials/run.mjs --tool claude|opencode|opencode-1 --folder <path> --prompts <file> --part <name> --name <name of the run>
-//   [--model <name>] [--home <empty folder>]
+//   [--model <name>] [--home <empty folder>] [--packs <folder with skill packs, only for claude>]
 // A run uses the limit of the person who starts it. The logs stay outside the repository, because they hold paths.
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
@@ -21,11 +21,12 @@ const runOpencode =
   ({ model, session }) =>
     [start, '--format json', `--model ${model}`, ...(session ? [`--session ${session}`] : [])].join(' ');
 const COMMANDS = {
-  claude: ({ model, session }) =>
+  claude: ({ model, session, packs }) =>
     [
       'npx --yes @anthropic-ai/claude-code@2.1.353 -p --output-format stream-json --verbose',
       '--strict-mcp-config --setting-sources project --permission-prompts none',
       `--allowedTools ${ALLOWED.map((rule) => `"${rule}"`).join(',')}`,
+      ...(packs ? [`--plugin-dir "${packs}"`] : []),
       ...(model ? [`--model ${model}`] : []),
       ...(session ? [`--resume ${session}`] : []),
     ].join(' '),
@@ -83,7 +84,7 @@ async function ask(prompt, { command, folder, home, log }) {
 
 const { values } = parseArgs({
   options: Object.fromEntries(
-    ['tool', 'folder', 'prompts', 'part', 'name', 'model', 'home'].map((name) => [name, { type: 'string' }]),
+    ['tool', 'folder', 'prompts', 'part', 'name', 'model', 'home', 'packs'].map((name) => [name, { type: 'string' }]),
   ),
 });
 mkdirSync(LOGS, { recursive: true });
@@ -93,7 +94,7 @@ const startedAt = Date.now();
 let session;
 let all = '';
 for (const prompt of readPrompts(values.prompts, values.part)) {
-  const command = COMMANDS[values.tool]({ model: values.model, session });
+  const command = COMMANDS[values.tool]({ model: values.model, packs: values.packs, session });
   const text = await ask(prompt, { command, folder: path.resolve(values.folder), home: values.home, log });
   all += text;
   session ??= /"(?:session_id|sessionID)":"([\w-]+)"/.exec(text)?.[1];
