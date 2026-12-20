@@ -5,6 +5,7 @@ import { copyFile, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assembleProject } from './assemble.mjs';
+import { removeUnused } from './remove-unused.mjs';
 
 const KIT_FOLDER = fileURLToPath(new URL('..', import.meta.url));
 export const REPOSITORY = path.dirname(path.resolve(KIT_FOLDER));
@@ -27,25 +28,27 @@ export function getTryFolder({ database, hasFrontend }) {
   return path.join(REPOSITORY, '.try', `${database}${hasFrontend ? '-frontend' : ''}`);
 }
 
-/** Puts a project together in a folder and installs it, the way setup does it for a student. Gives the exit code. */
-export async function buildTryProject({ targetFolder, hasFixtures = false, ...choices }) {
-  const { database } = choices;
-  await assembleProject({
-    kitFolder: KIT_FOLDER,
-    targetFolder,
-    answers: {
-      name: 'Try project',
-      backend: 'express',
-      hasMlRules: false,
-      licenceNames: [],
-      about: 'A project for trying the kit',
-      dueDate: 'never',
-      ...choices,
-    },
-    extraParts: listExtraParts({ database, hasFixtures }),
-  });
+/** Puts all files of a project into a folder, without installing anything. */
+export async function layOutTryProject({ targetFolder, hasFixtures = false, ...choices }) {
+  const answers = {
+    name: 'Try project',
+    backend: 'express',
+    hasMlRules: false,
+    licenceNames: [],
+    about: 'A project for trying the kit',
+    dueDate: 'never',
+    ...choices,
+  };
+  const extraParts = listExtraParts({ database: choices.database, hasFixtures });
+  await assembleProject({ kitFolder: KIT_FOLDER, targetFolder, answers, extraParts });
   for (const file of OWN_FILES) await copyFile(path.join(REPOSITORY, file), path.join(targetFolder, file));
-  await writeSettings(targetFolder, database);
+  await removeUnused(targetFolder, answers);
+}
+
+/** Puts a project together in a folder and installs it, the way setup does it for a student. Gives the exit code. */
+export async function buildTryProject({ targetFolder, ...choices }) {
+  await layOutTryProject({ targetFolder, ...choices });
+  await writeSettings(targetFolder, choices.database);
   const steps = [['npm', 'install', '--no-audit', '--no-fund', '--loglevel=error']];
   // The same files that setup writes at the end.
   steps.push(...['api-types', 'helper-list', 'sync-ai-files'].map((script) => ['node', `scripts/${script}.mjs`]));
