@@ -4,11 +4,20 @@ import { KIT_AGENTS, KIT_SKILLS } from '../../../scripts/lib/kit-ai-files.mjs';
 import { messages } from '../../../scripts/lib/messages.mjs';
 
 // Files that a script or a skill writes, so they aren't there at the start.
-const WRITTEN_LATER = ['docs/helpers.md', 'docs/review-input.md', 'docs/handoff.md', 'docs/report.md', '.env', '.run/'];
-// The student makes the folders of the components, and npm the packages.
-const MADE_LATER = /^(?:client\/src\/)?components\/|^node_modules\//;
-const PLACES = ['', 'server', 'server/src', 'client', 'client/src'];
+const WRITTEN_LATER = [
+  'client/src/types/api.ts',
+  'docs/helpers.md',
+  'docs/review-input.md',
+  'docs/handoff.md',
+  'docs/report.md',
+  '.env',
+];
+// The student makes the folders of the components. Programs make the others.
+const MADE_LATER = /^(?:client\/src\/)?components\/|^(?:node_modules|\.run|\.playwright-cli)\//;
+const PLACES = ['', 'server', 'server/src', 'server/src/modules/notes', 'client', 'client/src', 'client/src/api'];
 const SOURCES = ['server', 'client', 'scripts', 'package.json', 'kit.config.json', 'playwright.config.ts', 'e2e'];
+const frontendPackage = new URL('../../base/root-frontend/package.part.json', import.meta.url);
+const CLI_VERSION = JSON.parse(readFileSync(frontendPackage, 'utf8')).devDependencies['@playwright/cli'];
 const USAGES = { 'start.mjs': messages.startUsage(''), 'check.mjs': messages.checkUsage('') };
 const PLAYWRIGHT_COMMANDS =
   /^(?:open|goto|snapshot|click|fill|press|select|check|hover|reload|resize|screenshot|console|requests|eval|close)\b/;
@@ -40,11 +49,13 @@ export function createNameChecker(project) {
       const side = rest.includes('-w') ? rest[rest.indexOf('-w') + 1] : '.';
       return first === 'install' || (has(side) && hasScript(first === 'run' ? rest[0] : first, side));
     }
+    if (program === 'npx' && first.startsWith('@playwright/cli@')) return first.endsWith(`@${CLI_VERSION}`);
     if (program === 'npx' && first === 'playwright-cli') {
       return read('package.json').includes('"@playwright/cli"') && PLAYWRIGHT_COMMANDS.test(rest.join(' '));
     }
+    if (program === 'npx' && first === 'prisma') return read('server/package.json').includes('"prisma"');
     if (program === 'npx' && first === 'playwright') return read('package.json').includes('"@playwright/test"');
-    return ['git', 'grep'].includes(program);
+    return ['git', 'grep', 'curl'].includes(program);
   }
 
   function hasPath(name, folder) {
@@ -58,11 +69,11 @@ export function createNameChecker(project) {
   }
 
   function isKnown(name, folder) {
-    if (/^(?:node|npm|npx|git|grep) /.test(name)) return isKnownCommand(name);
+    if (/^(?:node|npm|npx|git|grep|curl) /.test(name)) return isKnownCommand(name);
     if ([...KIT_SKILLS, ...KIT_AGENTS].includes(name)) {
       return has(`.agents/skills/${name}/SKILL.md`) || has(`.agents/agents/${name}.md`);
     }
-    if (/^[\w.@{},<>-]*\/|^[\w-]*\.(?:md|tsx?|mjs|json|env|prisma)$|^\.\w+/.test(name)) return hasPath(name, folder);
+    if (/^[\w.@{},<>-]*\/|^[\w.-]*\.(?:md|tsx?|mjs|json|env|prisma)$|^\.\w+/.test(name)) return hasPath(name, folder);
     const words = name.match(/[\w$-]{2,}/g) ?? [];
     return words.length > 0 && words.every((word) => code.includes(word));
   }

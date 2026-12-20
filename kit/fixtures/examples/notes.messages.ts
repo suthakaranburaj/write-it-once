@@ -1,0 +1,16 @@
+export const notesMessages = {
+  title: 'Notes',
+  listTitle: 'All notes',
+  titleLabel: 'Title',
+  bodyLabel: 'Text',
+  save: 'Save note',
+  saving: 'Saving ...',
+  loading: 'Loading notes ...',
+  empty: 'There are no notes yet. Write the first one above.',
+  tryAgain: 'Try again',
+  loadMore: 'Show more notes',
+  delete: 'Delete',
+  deleteOne: (title: string) => `Delete the note ${title}`,
+  confirmDelete: 'Delete this note?',
+  keep: 'Keep it',
+} as const;

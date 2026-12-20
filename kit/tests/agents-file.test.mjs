@@ -9,17 +9,6 @@ import { createNameChecker } from './support/named-things.mjs';
 const readAgentsFile = (folder) => readFileSync(path.join(folder, 'AGENTS.md'), 'utf8');
 const countLines = (text) => text.trimEnd().split('\n').length;
 const projects = new Map();
-const WRITTEN_IN_THE_NEXT_TASKS = [
-  'backend-standards',
-  'frontend-standards',
-  'database',
-  '.agents/skills/backend-standards/login.md',
-  'run-and-see',
-  'new-feature',
-  'check-my-work',
-  'handoff',
-  '.agents/skills/new-feature/tests.md',
-];
 
 before(async () => {
   for (const choice of ALL_CHOICES) projects.set(choice, await layOut(choice));
@@ -35,7 +24,7 @@ for (const choice of ALL_CHOICES) {
 
   test(`${describeChoice(choice)}: every path, command and skill it names exists in that project`, () => {
     const { findUnknown } = createNameChecker(projects.get(choice));
-    const known = ['--no-verify', '.md', ...WRITTEN_IN_THE_NEXT_TASKS];
+    const known = ['--no-verify', '.md', 'handoff']; // Task 5 writes handoff.
     assert.deepEqual(findUnknown(readAgentsFile(projects.get(choice)), { known }), []);
   });
 }

@@ -1,0 +1,195 @@
+// Reads the skills as text. Whether an AI follows them is tried in kit/results/.
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { before, test } from 'node:test';
+import { REPOSITORY } from '../lib/try-project.mjs';
+import { ALL_CHOICES, describeChoice, layOut } from './support/all-choices.mjs';
+import { createNameChecker } from './support/named-things.mjs';
+
+// The words decide when a tool opens a skill. Change them only after a trial has shown the need.
+const DESCRIPTIONS = {
+  'backend-standards':
+    'Read this before you change a file in server/. Where code goes, names, messages, API paths, status codes, errors and answers, with good and bad examples. Has the login rules in a separate file.',
+  'frontend-standards':
+    'Read this before you change a file in client/. Where code goes, data hooks, messages, loading, empty and error states, forms, and use with a keyboard and a screen reader.',
+  database:
+    'Read this before you change a table, collection, index, query or migration. How to design links, deletes, times and money, and how to change a design that already holds data.',
+  'new-feature':
+    "Adds a feature from the database to the frontend's data hooks, in the same pattern as the others. Use when the user asks to add, create or build a module, page, list, form, total or endpoint.",
+  'run-and-see':
+    'Starts the project, uses it in a browser like a person, and looks at pictures, errors and failed requests. Use for show me, does it work, why does this look wrong, and after a change to a page.',
+  'check-my-work':
+    'Runs all checks, looks at the running project and offers a review. Use when the user says check my work, review this, is it done, or before handing in, a commit or a pull request.',
+};
+const SKILLS = Object.keys(DESCRIPTIONS);
+const MAX_LINES = 150;
+// Words that name nothing in the project: bad names, and words of HTML, SQL, Prisma, MongoDB and cookies.
+const OTHER_WORDS = {
+  'backend-standards': ['data', 'temp', 'result', '[]', 'httpOnly', 'sameSite', 'created_by'],
+  'frontend-standards': [
+    ...['<div>', 'aria-describedby', 'role="alert"', 'prefers-reduced-motion'],
+    ...['next/dynamic', 'error.tsx', 'loading.tsx'],
+  ],
+  database: [
+    ...['0.1 + 0.2', '0.3', 'EXPLAIN', 'created_by', 'updated_by', 'roles', 'read_at'],
+    ...['Restrict', 'SetNull', 'Cascade', 'onDelete', '@relation', 'BigInt', '--create-only'],
+    ...['@db.Uuid', '@db.VarChar(200)', 'DateTime @db.Timestamptz(3)', 'String @id @db.Uuid'],
+    ...['noteId String @map("note_id") @db.Uuid', '20260131120000_unique_title'],
+    'partialFilterExpression: { deletedAt: null }',
+  ],
+  'run-and-see': [
+    ...['e12', '--browser=msedge', '--full-page', 'net::ERR_ABORTED'],
+    ...['@playwright/cli', 'npx playwright-cli', 'curl', 'curl.exe'],
+  ],
+  'check-my-work': ['.skip', 'a.b().c().d()'],
+};
+// A tool finds these by itself, so the words would only cost tokens.
+const CHECKED_BY_TOOLS = /50 lines|console\.log|unused (?:import|variable)|`any`|no-explicit-any|===|node:|export \*/;
+const ONLY_WITH = [
+  [/^With the frontend/, ({ hasFrontend }) => hasFrontend],
+  [/^With tests on/, ({ hasTests }) => hasTests],
+  [/^With PostgreSQL or SQLite/, ({ database }) => database !== 'mongodb'],
+  [/^With PostgreSQL/, ({ database }) => database === 'postgresql'],
+  [/^With SQLite/, ({ database }) => database === 'sqlite'],
+  [/^With MongoDB/, ({ database }) => database === 'mongodb'],
+];
+
+const projects = new Map();
+before(async () => {
+  for (const choice of ALL_CHOICES) projects.set(choice, await layOut(choice));
+});
+
+const readSkill = (name, file = 'SKILL.md') =>
+  readFileSync(path.join(REPOSITORY, '.agents/skills', name, file), 'utf8');
+
+/** Gives the files of a skill in each project that keeps it. */
+function listTexts(name) {
+  return ALL_CHOICES.flatMap((choice) => {
+    const project = projects.get(choice);
+    const folder = `.agents/skills/${name}`;
+    if (!existsSync(path.join(project, folder))) return [];
+    return readdirSync(path.join(project, folder), { recursive: true })
+      .filter((file) => file.endsWith('.md'))
+      .map((file) => ({ choice, project, folder, file, text: readFileSync(path.join(project, folder, file), 'utf8') }));
+  });
+}
+
+/** Leaves out the lines that speak only to other projects. */
+function keepFittingLines(text, choice) {
+  const fits = (line) => {
+    const plain = line.replace(/^[\s|]*(?:[-*]|\d+\.)?\s*/, '');
+    const [, isFor] = ONLY_WITH.find(([start]) => start.test(plain)) ?? [];
+    return !isFor || isFor(choice);
+  };
+  return text.split('\n').filter(fits).join('\n');
+}
+
+const listBlocks = (text, kind) =>
+  [...text.matchAll(new RegExp(`^\`\`\`\\w+ ${kind}\\n([^]*?)^\`\`\`$`, 'gm'))].map(([, code]) => code);
+const withoutSpaces = (text) => text.replace(/\s+/g, '');
+
+function readCode(folder) {
+  const files = readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
+  return files.map((entry) => readFileSync(path.join(entry.parentPath, entry.name), 'utf8')).join('\n');
+}
+
+for (const skill of SKILLS) {
+  test(`${skill}: header has name and the exact description in double quotes, at most 150 lines`, () => {
+    const text = readSkill(skill);
+    assert.ok(
+      text.startsWith(`---\nname: ${skill}\ndescription: "${DESCRIPTIONS[skill]}"\n---\n\n# `),
+      text.slice(0, 400),
+    );
+    assert.ok(text.trimEnd().split('\n').length <= MAX_LINES, `${text.split('\n').length} lines`);
+  });
+
+  test(`${skill}: every path, command, helper and other skill it names exists in each project that keeps this skill`, () => {
+    const texts = listTexts(skill);
+    assert.ok(texts.length > 0);
+    const unknown = texts.flatMap(({ choice, project, folder, file, text }) =>
+      createNameChecker(project)
+        .findUnknown(keepFittingLines(text, choice), { folder, known: OTHER_WORDS[skill] })
+        .map((name) => `${file}: ${name} (${describeChoice(choice)})`),
+    );
+    assert.deepEqual(unknown, []);
+  });
+
+  test(`${skill}: does not repeat a rule that a tool checks`, () => {
+    for (const { file, text } of listTexts(skill)) {
+      assert.doesNotMatch(text.replace(/^```[^]*?^```$/gm, ''), CHECKED_BY_TOOLS, file);
+    }
+  });
+}
+
+test('each good example is real code', () => {
+  const examples = readCode(path.join(REPOSITORY, 'kit/fixtures/examples'));
+  const found = ['backend-standards', 'frontend-standards'].flatMap((skill) =>
+    listTexts(skill).flatMap(({ choice, project, file, text }) => {
+      const sides = ['server/src', 'client/src'].map((side) => path.join(project, side)).filter(existsSync);
+      const code = withoutSpaces([...sides.map(readCode), examples].join('\n'));
+      const good = listBlocks(text, 'good');
+      // "// ..." stands for lines that are left out.
+      const missing = good.flatMap((block) =>
+        block.split(/^\s*(?:\/\/|\{\/\*) \.\.\..*$/m).filter((part) => !code.includes(withoutSpaces(part))),
+      );
+      assert.deepEqual(missing, [], `${skill}/${file} (${describeChoice(choice)})`);
+      assert.equal(
+        listBlocks(text, 'bad').length,
+        good.length,
+        `${skill}/${file} has one bad example for each good one`,
+      );
+      return good;
+    }),
+  );
+  assert.ok(found.length >= 8 * ALL_CHOICES.length);
+});
+
+test('the database skill has only the part that fits after setup', () => {
+  for (const choice of ALL_CHOICES) {
+    const files = readdirSync(path.join(projects.get(choice), '.agents/skills/database')).sort();
+    const part = choice.database === 'mongodb' ? 'mongodb.md' : 'sql.md';
+    assert.deepEqual(files, ['SKILL.md', 'larger-designs.md', part].sort());
+  }
+  assert.match(readSkill('database'), /open the one that is here/i);
+});
+
+test('the database skill also works in a project without the kit', () => {
+  assert.doesNotMatch(readSkill('database'), /server\/|npm run|createBaseService|withTransaction|helpers\.md|Prisma/);
+});
+
+test('every .md file beside a skill is named in it', () => {
+  for (const skill of SKILLS) {
+    const text = readSkill(skill);
+    for (const file of readdirSync(path.join(REPOSITORY, '.agents/skills', skill))) {
+      const isNamed = text.includes(`\`${file}\``) || ['SKILL.md', 'sql.md', 'mongodb.md', 'agents'].includes(file);
+      assert.ok(isNamed, `${skill}: ${file}`);
+    }
+  }
+});
+
+test('new-feature opens the tests file only with tests on', () => {
+  const lines = readSkill('new-feature')
+    .split('\n')
+    .filter((line) => line.includes('tests.md'));
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /with `"tests": true`, open `tests\.md`/);
+  assert.match(lines[0], /With `"tests": false`, write none/);
+});
+
+test('run-and-see stops only what it started', () => {
+  const text = readSkill('run-and-see');
+  assert.match(text, /start\.mjs --background/);
+  assert.match(text, /You started the project yourself\? Then run `node scripts\/start\.mjs --stop`/);
+  assert.match(text, /Never stop one that was running before/);
+});
+
+test('check-my-work writes the request into docs/review-input.md before it offers the agents', () => {
+  const text = readSkill('check-my-work');
+  const places = ['check.mjs --changes', '"What was asked"', '`code-reviewer`', 'wait for a yes'].map((part) =>
+    text.indexOf(part),
+  );
+  assert.ok(places.every((place) => place > 0));
+  assert.ok(places[0] < places[1] && places[1] < places[2]);
+  assert.match(text, /tests are off/i);
+});
