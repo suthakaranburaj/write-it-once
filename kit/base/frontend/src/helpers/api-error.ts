@@ -40,6 +40,15 @@ export function getErrorMessage(error: unknown): string {
 }
 
 /**
+ * Like getErrorMessage. When the error is a bug, it also goes to the browser's console, where a developer finds it.
+ * @words bug, catch, console, message
+ */
+export function reportProblem(error: unknown): string {
+  if (!(error instanceof ApiError)) reportError(error);
+  return getErrorMessage(error);
+}
+
+/**
  * Gives the first problem of each field, for showing it beside the field. {} when the error is not about fields.
  * @words form, validation, 422, input
  */

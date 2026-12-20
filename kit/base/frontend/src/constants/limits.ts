@@ -4,3 +4,5 @@ export const REQUEST_WAIT_MS = 20_000;
 export const MAX_REPEATS = 2;
 /** The same input again within this time is a double click and not a second order. */
 export const DOUBLE_CLICK_MS = 500;
+/** How long a search waits after the last key. */
+export const SEARCH_WAIT_MS = 300;

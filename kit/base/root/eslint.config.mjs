@@ -281,5 +281,9 @@ export default defineConfig(
   },
   { files: ['scripts/**', 'server/scripts/**', ...TESTS], rules: { 'no-console': 'off' } },
   { files: CONFIG_FILES, rules: { 'import/no-default-export': 'off' } },
-  { files: TESTS, rules: { 'max-lines-per-function': 'off', 'no-restricted-globals': 'off' } },
+  {
+    files: TESTS,
+    // No user reads the text of a component in a test.
+    rules: { 'max-lines-per-function': 'off', 'no-restricted-globals': 'off', 'react/jsx-no-literals': 'off' },
+  },
 );

@@ -3,4 +3,5 @@ export const commonMessages = {
   projectDescription: 'The start page of {{name}}.',
   serverNotAnswering: 'The server is not answering. Please try again in a moment.',
   unexpected: 'Something went wrong. Please try again.',
+  checkField: 'Please check this.',
 } as const;

@@ -3,7 +3,7 @@ import { isEqual } from 'es-toolkit';
 import { useCallback, useRef } from 'react';
 import { DOUBLE_CLICK_MS } from '@/constants/limits';
 import type { ApiAnswer } from '@/helpers/api';
-import { type ApiError, mayWorkLater } from '@/helpers/api-error';
+import { type ApiError, mayWorkLater, reportProblem } from '@/helpers/api-error';
 import { createRequestKey } from '@/helpers/request-key';
 
 export type Send<TInput, TData> = (input: TInput, request: { requestKey: string }) => Promise<ApiAnswer<TData>>;
@@ -44,8 +44,8 @@ export function useApiMutation<TInput, TData>({ send, refresh = [], onSuccess, o
     onError: (_error, _save, undo) => undo?.(),
   });
   const save = useOneSavePerClick(mutateAsync);
-  /** Like mutateAsync, but a failure is only in `error`. */
-  const mutate = useCallback((input: TInput) => void save(input).catch(() => undefined), [save]);
+  /** Like mutateAsync, but it never throws. A failure is in `error`. */
+  const mutate = useCallback((input: TInput) => void save(input).catch(reportProblem), [save]);
   return { mutate, mutateAsync: save, isPending, error, reset };
 }
 
