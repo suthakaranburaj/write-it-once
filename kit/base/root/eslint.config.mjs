@@ -73,6 +73,13 @@ const ALWAYS = [
     message: 'Never build SQL from text. Use $queryRaw`...` or $executeRaw`...`, which keep values apart.',
   },
   {
+    // The database gets "?" for each value, so ${points}.0 arrives as "? .0" and '%${word}%' as the text "%?%".
+    selector:
+      'TaggedTemplateExpression[tag.property.name=/^(\\$(query|execute)Raw|sql)$/] > TemplateLiteral > TemplateElement:not(:first-child)[value.raw=/^[.\\w%\'"]/]',
+    message:
+      'In raw SQL nothing may touch a ${value}. Write CAST(${value} AS REAL), or put the whole text into the value.',
+  },
+  {
     selector: 'AssignmentExpression[left.property.name=/^(inner|outer)HTML$/]',
     message: 'Raw HTML can run foreign code. Use textContent or a React component.',
   },
