@@ -46,7 +46,16 @@ const OTHER_WORDS = {
     ...['antigravity', '--licence yes --licence-names "Asha Rao, Ben Müller"', 'DATABASE_URL=', 'postgresql://'],
     ...['mongodb+srv://', 'mongodb.net/', 'mongodb.net/notes', 'npx'],
   ],
-  'backend-standards': ['data', 'temp', 'result', '[]', 'httpOnly', 'sameSite', 'created_by'],
+  'backend-standards': [
+    'data',
+    'temp',
+    'result',
+    '[]',
+    'httpOnly',
+    'sameSite',
+    'created_by',
+    'npx tsx scripts/<name>.ts',
+  ],
   'frontend-standards': [
     ...['<div>', 'aria-describedby', 'role="alert"', 'prefers-reduced-motion'],
     ...['next/dynamic', 'error.tsx', 'loading.tsx'],
@@ -232,6 +241,14 @@ test('new-feature opens the tests file only with tests on', () => {
   assert.equal(lines.length, 1);
   assert.match(lines[0], /with `"tests": true`, open `tests\.md`/);
   assert.match(lines[0], /With `"tests": false`, write none/);
+});
+
+test('new-feature asks who may see something about a person', () => {
+  assert.match(readSkill('new-feature'), /stores something about a person[^.]*\? Then ask who may see it/);
+  assert.match(
+    readSkill('backend-standards'),
+    /about a person is never in an answer that everybody can open, unless the user wants that/,
+  );
 });
 
 test('run-and-see stops only what it started', () => {
