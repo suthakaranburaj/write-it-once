@@ -24,9 +24,21 @@ The same day in version 2, with the free model `opencode/subq-savant-1.4-free` a
 | "Go on with the work in docs/handoff.md", with a note that Claude Code wrote after the server part of a feature | It read the note, ran the checks and did the next step of the note, the commit. The note said to ask the user first; nobody could answer in this trial, and it said so                                                                                                      |
 | The same note, with the wish to build the website part now                                                      | Done in 12 minutes: it shows the tags, takes them in the form and filters by one. It tried the page in a browser, and all 18 checks passed                                                                                                                                  |
 
+On 2026-12-21, `opencode/muse-ember-1.1-free` got one task, "Does the notes page work?" on the page with three planted bugs. It found two in about 2 minutes: the button without an action and the request to an address that doesn't exist. It missed the notes that are wider than a phone. It opened its picture of the phone size and said that nothing was cut off. It changed no code.
+
+## Three features in a row with a free model
+
+`big-pickle` built the first three features of a lost and found for a college, each in its own session, with both packs: things that were found, claims, and the number per day. They took 20, 37 and 18 minutes, and after each one all 18 checks passed. Then requests to the running project looked at what the checks can't see:
+
+- **Everybody can read the claims.** The page and the API show the name, the phone number and the proof of each claimer to every visitor. So anyone can copy the proof and claim the thing.
+- A claim with the phone number "call me" is saved, and so is a thing that was found in the year 2099.
+- Adding, the search, the wrong date and the count of 30 days with zeros are right.
+
+So with a feature that stores something about people, ask your AI tool: "Who can see this?" The trial stopped before feature 4 because of the limit below, so there is no comparison with and without the packs in OpenCode.
+
 ## The limit of the free models
 
-One longer trial with `big-pickle` stopped in the middle of its second feature, because the free limit was reached. It was still closed more than an hour later, and most of the other free models share it. `subq-savant-1.4-free` has a limit of its own and still worked.
+The free limit of `big-pickle` can stop you in the middle of a feature, and most of the other free models share it. In this trial it opened again on the morning of 2026-12-21, was used up after about an hour of work, and was still closed at each of 12 tries over the next 13 hours. `subq-savant-1.4-free` has a limit of its own and still worked when the shared one was closed.
 
 ## In a project that isn't from the kit
 
