@@ -192,6 +192,17 @@ test('setup installs while it asks, asks two things, and shows the running proje
   assert.match(text, /in your own list of skills[^]*`brainstorming`[^]*`ponytail-review`[^]*only the missing one/);
 });
 
+test('setup ends with how to start the packs, and then asks what to build', () => {
+  const end = readSkill('setup').split('## 7. ')[1] ?? '';
+  const places = ['`/brainstorming`', '`/ponytail-review`', 'What shall we build first?'].map((words) =>
+    end.indexOf(words),
+  );
+  assert.ok(
+    places.every((place, i) => place > (places[i - 1] ?? 0)),
+    String(places),
+  );
+});
+
 test('finds a wrong command in a code block too', () => {
   const { findUnknown } = createNameChecker(projects.get(ALL_CHOICES.find(({ hasFrontend }) => hasFrontend)));
   const lines = ['npx playwright-cli open http://localhost:3000', 'node scripts/start.mjs', 'npm install'];
