@@ -88,7 +88,7 @@ test('every tool and test without a result says "not tested"', () => {
   const page = readText('kit/docs/ai-tools.md');
   const [, table] = /^## Which AI tools were tested$[^]*?\n((?:\|.*\n)+)/m.exec(page);
   const rows = table.trim().split('\n').slice(2);
-  assert.equal(rows.length, 6);
+  assert.equal(rows.length, 7);
   for (const row of rows) {
     const [, , , version, ...results] = row.split('|').map((cell) => cell.trim());
     for (const result of results.slice(0, -1)) {

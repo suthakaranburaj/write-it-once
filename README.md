@@ -91,7 +91,7 @@ You can also [add most of them to an existing project](kit/docs/skills.md).
 
 - There is no login, and nothing for uploads, payments, emails, live chat, LLM calls, Docker, MCP servers or phone apps. Design and deployment are up to you.
 - Passing checks don't prove that the app does what you want. Look at it yourself, or ask for `run-and-see`.
-- It has been tried with Claude Code and OpenCode on the command line, on Windows. In Antigravity only setup has been tried, and files for Grok Build are included but untested. See [the test results](kit/docs/ai-tools.md).
+- It has been tried on Windows, with the command line versions of Claude Code, OpenCode and Antigravity. In Antigravity that covers setup and one feature so far. Files for Grok Build are included but untested. See [the test results](kit/docs/ai-tools.md).
 
 ## Why I made this
 

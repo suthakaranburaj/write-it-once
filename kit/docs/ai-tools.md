@@ -11,11 +11,12 @@ Each entry is based on one or two runs on Windows, so treat it as a hint and not
 | Claude Code                      | command line | 2.1.353, Claude Opus 5.5                               | works, 2026-12-20 | works, 2026-12-20 | works, 2026-12-20            | works, 2026-12-20 | works, 2026-12-20            |
 | OpenCode                         | command line | 2.6.4, big-pickle and subq-savant-1.4-free (both free) | works, 2026-12-20 | works, 2026-12-20 | works, 2026-12-20            | works, 2026-12-20 | works, 2026-12-20            |
 | OpenCode                         | desktop app  | -                                                      | not tested        | not tested        | not tested                   | not tested        | not tested                   |
+| Antigravity                      | command line | 1.6.4, Gemini Helium (High)                            | works, 2026-12-24 | works, 2026-12-24 | not tested                   | not tested        | not tested                   |
 | Antigravity                      | IDE          | -                                                      | not tested        | not tested        | not tested                   | not tested        | not tested                   |
 | Grok Build (the former Cursor)   | desktop app  | -                                                      | not tested        | not tested        | not tested                   | not tested        | not tested                   |
 | Codex, GitHub Copilot and others | -            | -                                                      | not tested        | not tested        | not tested                   | not tested        | not tested                   |
 
-One newer run isn't in the table, because its version wasn't written down: on 2026-12-24, setup worked in Antigravity on Windows. The other columns haven't been tried there.
+In Antigravity, the feature was planned and built with the Superpowers pack. The checks stopped it several times, mostly for copied code, and it passed all of them at the end.
 
 GitHub runs setup and all checks on Linux, Windows and a Mac. Nobody has tried the AI tools themselves on a Mac.
 
