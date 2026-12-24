@@ -1,12 +1,12 @@
 {
-  "name": "write-it-once",
+  "name": "write-it-once-kit",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=22.20.0"
   },
   "scripts": {
-    "test": "node --test --test-concurrency=1 \"kit/tests/*.test.mjs\""
+    "test": "node --test --test-concurrency=1 \"tests/*.test.mjs\""
   },
   "devDependencies": {
     "embedded-postgres": "18.7.0-beta.19"
