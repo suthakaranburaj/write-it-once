@@ -12,9 +12,9 @@ You ask and explain. The scripts do all the work with files, so don't write, mov
 ## 1. Start the packages
 
 1. Run `node --version`. It has to be 22.20 or newer, and not 23 or 25. Otherwise, or when the command is unknown, show the part about Node.js in `README.md`, and wait until it is installed.
-2. Run `npm ci --no-audit --no-fund` in the background. Start it outside of the sandbox if you have one, because npm makes links, and on Windows a sandbox blocks them.
+2. Run `npm ci --no-audit --no-fund` in the background. On Windows, write `npm.cmd` instead of `npm`, because PowerShell blocks the short name. Start it outside of the sandbox if you have one, because npm makes links, and on Windows a sandbox blocks them.
 
-Go on at once, while it runs. Can't your tool run a command in the background? Then leave it out, because the script installs everything later. PowerShell blocks `npm`? Write `npm.cmd`.
+Go on at once, while it runs. Can't your tool run a command in the background? Then leave it out, because the script installs everything later.
 
 ## 2. Ask two things
 
@@ -70,8 +70,9 @@ Never work around a stop, and never delete `kit/` by hand.
 ## 5. Start it
 
 1. Does the script name empty lines in `.env`? Name them, and say where the steps are: `README.md`, under "Settings". The user types the values there, and never in the chat. Wait until it is done.
-2. Run `node scripts/start.mjs --background`, and show the addresses that it prints.
-3. Does the list of the script name `node scripts/start.mjs --test-db`? Run it, once the settings are filled in.
+2. Run `node scripts/start.mjs` in the background of your tool, like the packages in part 1. It goes on until somebody stops it. Read its output until it prints the addresses, and show them. Can't your tool do that? Then add `--background`.
+3. Say: "It runs while this chat is open. Later, start it yourself with `node scripts/start.mjs`."
+4. Does the list of the script name `node scripts/start.mjs --test-db`? Run it, once the settings are filled in.
 
 ## 6. Add the missing packs
 

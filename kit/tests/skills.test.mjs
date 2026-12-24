@@ -178,7 +178,7 @@ test('setup installs while it asks, asks two things, and shows the running proje
     'npm ci',
     'What are you building?',
     'node kit/setup.mjs',
-    '--background',
+    'node scripts/start.mjs',
     '## 6. Add',
   ];
   const places = order.map((words) => text.indexOf(words));
@@ -285,10 +285,19 @@ test('new-feature asks who may see something about a person', () => {
   );
 });
 
+test('the project runs as a background command of the AI tool, because some tools end what a command leaves behind', () => {
+  for (const name of ['setup', 'run-and-see']) {
+    assert.match(readSkill(name), /`node scripts\/start\.mjs` in the background of your tool/, name);
+    assert.match(readSkill(name), /Then add `--background`/, name);
+  }
+});
+
 test('run-and-see stops only what it started', () => {
   const text = readSkill('run-and-see');
-  assert.match(text, /start\.mjs --background/);
-  assert.match(text, /You started the project yourself\? Then run `node scripts\/start\.mjs --stop`/);
+  assert.match(
+    text,
+    /You started the project yourself\? Then end your command, or run `node scripts\/start\.mjs --stop`/,
+  );
   assert.match(text, /Never stop one that was running before/);
 });
 

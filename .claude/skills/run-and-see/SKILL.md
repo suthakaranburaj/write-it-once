@@ -9,7 +9,8 @@ The project has no website? Do step 1, and then go to "Without a website" at the
 
 ## 1. Start the project
 
-- Run `node scripts/start.mjs --background`. It prints the address of the website.
+- Run `node scripts/start.mjs` in the background of your tool. It goes on until somebody stops it, and its output shows the address of the website. Can't your tool do that? Then add `--background`.
+- Some tools end everything that a command leaves behind. So open the address before you say that it runs.
 - Does it say that the project is already running? Then use that one, and leave it running at the end. Somebody else started it.
 - Are the lists empty? Run `node scripts/start.mjs --seed` first. It adds example data.
 - There is no `scripts/start.mjs`? Use the start command of that project, and remember how to stop it.
@@ -66,7 +67,7 @@ A request with 400 or more, or one without an answer, is a problem, also when th
 npx playwright-cli close
 ```
 
-- You started the project yourself? Then run `node scripts/start.mjs --stop`. Never stop one that was running before.
+- You started the project yourself? Then end your command, or run `node scripts/start.mjs --stop` when it was started with `--background`. Never stop one that was running before.
 - Say what works and what doesn't, each with what you did and what you saw, and name the pictures.
 - Repair only what the user asked for. List the rest.
 

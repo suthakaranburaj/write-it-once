@@ -26,7 +26,7 @@
 
 ## Commands
 
-- `node scripts/start.mjs --background` starts everything, `--stop` ends it, and `--seed` adds example data.
+- `node scripts/start.mjs` starts everything and goes on until it is stopped, so run it in the background of your tool. Can't it do that? Then add `--background`, and `--stop` ends it. `--seed` adds example data.
 - `node scripts/check.mjs` runs every check. Don't say that something works before it passed.
 [frontend] - After a change to a page, also look at it with `run-and-see`.
 - `npm test -w server -- <feature>` runs the tests of one feature.
