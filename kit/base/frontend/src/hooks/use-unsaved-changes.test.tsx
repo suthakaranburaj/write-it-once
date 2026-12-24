@@ -55,7 +55,7 @@ it('also asks for a link to another page, which Next.js opens without leaving th
   ask.mockReturnValueOnce(true);
   click('Other page');
   expect(onLeave).toHaveBeenCalledTimes(1);
-  // The user has said yes, so the browser doesn't ask again.
+  // The user has already confirmed, so the browser doesn't ask again.
   expect(closeTab()).toBe(false);
 });
 

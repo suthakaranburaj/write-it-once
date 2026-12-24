@@ -3,7 +3,7 @@ import { getTable } from '@/database/models';
 import { getDatabase } from '@/database/transaction';
 
 /**
- * Deletes every row of every table of the test database.
+ * Deletes every row of the test database.
  * @words clean, reset, truncate
  */
 export async function emptyDatabase(): Promise<void> {

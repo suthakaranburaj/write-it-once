@@ -1,10 +1,10 @@
-# Changes of old data
+# Changes to existing data
 
-MongoDB doesn't change old documents when a schema changes. When a new version of the code needs something that old
-documents don't have, add one file here. `npm run database:update -w server` runs each file once, in the order of the
-names, and remembers it in the collection `database_changes`.
+MongoDB doesn't update existing documents when a schema changes. When new code needs something that old documents don't
+have, add a file here. `npm run database:update -w server` runs each file once, in the order of their names, and records
+it in the collection `database_changes`.
 
-The name starts with the date: `2026-01-31-fill-priority.ts`. The file exports one function with the name `change`:
+Start the file name with the date: `2026-01-31-fill-priority.ts`. The file exports one function named `change`:
 
 ```ts
 import { trusted } from 'mongoose';
@@ -16,5 +16,5 @@ export async function change(): Promise<void> {
 }
 ```
 
-- A change that stops halfway runs again next time. So write it in a way that a second run does no harm.
-- Never change a file that has already run somewhere. Add a new one.
+- A change that is interrupted runs again next time, so write it so that a second run does no harm.
+- Never edit a file that has already run somewhere. Add a new one.

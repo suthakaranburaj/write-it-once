@@ -2,14 +2,14 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import mongoose, { mongo } from 'mongoose';
 import { messages } from '@/messages';
 
-// The driver has one text for a single change and another one for many.
+// The driver words this differently for single and multiple writes.
 const NO_REPLICA_SET = /replica set|retryable writes/;
 const isInside = new AsyncLocalStorage<true>();
 
 /**
- * Saves several changes together, or none of them when one step fails. Every service that is called inside takes part
- * by itself, and so does another withTransaction. Do one step after the other, not with Promise.all. MongoDB runs the
- * work again when somebody else changes the same document at the same moment.
+ * Saves several changes together, or none of them if one step fails. Every service called inside joins the transaction
+ * automatically, and so does a nested withTransaction. Run the steps one after another, not with Promise.all. MongoDB
+ * repeats the work if someone else changes the same document at the same time.
  * @words atomic, together, rollback, commit
  */
 export async function withTransaction<T>(work: () => Promise<T>): Promise<T> {

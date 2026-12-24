@@ -5,8 +5,9 @@ import { messages } from '@/messages';
 const running = new Set<Promise<void>>();
 
 /**
- * Starts work that the visitor doesn't have to wait for, such as a report. A failure is logged with the name.
- * When the server stops, it waits for this work. Start it after a transaction and not inside: it only sees what is saved.
+ * Runs work that the visitor doesn't have to wait for, such as building a report. Failures are logged under the given
+ * name, and a stopping server waits for the work to finish. Start it after a transaction rather than inside one,
+ * because it only sees committed data.
  * @words after, answer, async, job, later
  */
 export function runInBackground(name: string, work: () => Promise<void>): void {
@@ -20,7 +21,7 @@ export function runInBackground(name: string, work: () => Promise<void>): void {
 }
 
 /**
- * Waits until all work in the background is done, but no longer than maxMs.
+ * Waits until all background work is done, but no longer than maxMs.
  * @words stop, finish, job
  */
 export async function waitForBackgroundWork(maxMs: number): Promise<void> {

@@ -16,7 +16,7 @@ afterEach(async () => {
   await Promise.all(services.splice(0).map((service) => service.stop()));
 });
 
-it('gives the checked answer, and sends method, headers and body', async () => {
+it('returns the validated response, and sends method, headers and body', async () => {
   const service = await startService({ body: { name: 'Asha', secret: 1 } });
   expect(await fetchJson(`${service.url}/users?page=1`, { schema })).toEqual({ name: 'Asha' });
   await fetchJson(new URL('/users', service.url), { schema, method: 'POST', body: { a_b: 1 } });
@@ -40,7 +40,7 @@ it.each([
   expect(String(error)).not.toContain('private-key');
 });
 
-it('throws an OutsideServiceError when nobody listens', async () => {
+it('throws an OutsideServiceError when nothing is listening', async () => {
   const service = await mockService({});
   await service.stop();
   const error = await readError(`${service.url}/users?key=private-key`);

@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { layOutTryProject, REPOSITORY } from '../../lib/try-project.mjs';
 
-/** Three databases, each with and without the frontend, and once without tests and with the rules for ML. */
+/** All three databases with and without the frontend, plus one variant without tests and with the ML rules. */
 export const ALL_CHOICES = [
   { database: 'postgresql', hasFrontend: true, hasTests: true },
   { database: 'postgresql', hasFrontend: false, hasTests: true },
@@ -17,7 +17,7 @@ export const describeChoice = ({ database, hasFrontend, hasTests }) =>
     ' ',
   );
 
-/** Puts the files of a project together, without installing it, and gives its folder. */
+/** Assembles a project without installing it, and returns its folder. */
 export async function layOut(choice) {
   const targetFolder = path.join(REPOSITORY, '.try/files', describeChoice(choice).replaceAll(' ', '-'));
   await layOutTryProject({ targetFolder, ...choice });

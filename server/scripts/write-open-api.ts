@@ -1,4 +1,4 @@
-// Prints the API docs as JSON: npm run --silent openapi -w server
+// Prints the OpenAPI document as JSON: npm run --silent openapi -w server
 import { buildOpenApi, describeMissingDocs } from '@/docs/open-api';
 import { healthFeature } from '@/health.routes';
 import { features } from '@/routes';

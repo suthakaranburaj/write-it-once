@@ -21,7 +21,7 @@ it('logs a failure with its name and does not throw', async () => {
   expect(logError).toHaveBeenCalledWith({ err: new Error('late'), work: 'send report' }, expect.any(String));
 });
 
-it('waits for running work, also when it starts more', async () => {
+it('waits for running work, including work that it starts', async () => {
   const done: string[] = [];
   runInBackground('first', async () => {
     await new Promise((resolve) => setTimeout(resolve, 20));

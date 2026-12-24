@@ -13,8 +13,8 @@ export type Input<S extends RequestSchemas> = {
 type Part = keyof RequestSchemas;
 
 /**
- * Checks a request and hands the controller only what the schemas name, in camelCase.
- * A wrong address gives 400, and a wrong body or query gives 422 with every wrong field.
+ * Validates a request and passes the controller only the fields named in the schemas, in camelCase. An invalid path
+ * parameter gives 400. An invalid body or query gives 422 and lists every invalid field.
  * @words check, body, query, params, 422
  */
 export function validateRequest<S extends RequestSchemas>(
@@ -48,7 +48,7 @@ function check(part: Part, schemas: RequestSchemas, sent: unknown): { input: obj
   return { input: {}, errors };
 }
 
-/** PostgreSQL can't save the character with the number 0. Gives the path of the first field that has it. */
+/** PostgreSQL can't store the null character (U+0000). Returns the path of the first field that contains it. */
 function findNullCharacter(value: unknown): string[] | null {
   if (typeof value === 'string') return value.includes('\0') ? [] : null;
   if (typeof value !== 'object' || value === null) return null;

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * Says whether the browser has a connection, for showing a note when it is gone.
+ * Tracks whether the browser is online, for example to show an offline notice.
  * @words offline, internet, connection, wifi
  */
 export function useOnlineStatus(): boolean {

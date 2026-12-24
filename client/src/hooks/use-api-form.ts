@@ -16,15 +16,15 @@ import { messages } from '@/messages/messages';
 
 type Options<TValues extends FieldValues, TData> = {
   defaultValues: DefaultValues<TValues>;
-  /** For example mutateAsync of useApiMutation. */
+  /** For example mutateAsync from useApiMutation. */
   save: (values: TValues) => Promise<ApiAnswer<TData>>;
-  /** Runs after saving, but not when the user has left the page in the meantime. */
+  /** Called after a successful save, unless the user has left the page in the meantime. */
   onSaved?: (answer: ApiAnswer<TData>) => void;
 };
 
 /**
- * Runs a form: what the user typed, saving it, and the errors of the server beside the right fields. Show formError
- * above the form, for what belongs to no field.
+ * Manages a form: its values, saving, and server errors next to the right fields. Show formError above the form, for
+ * errors that belong to no field.
  * @words form, input, validation, submit, field
  */
 export function useApiForm<TValues extends FieldValues, TData>(options: Options<TValues, TData>) {
@@ -63,7 +63,7 @@ export function useApiForm<TValues extends FieldValues, TData>(options: Options<
   };
 }
 
-/** The fields on the page, in their order. */
+/** The fields on the page, in the order they appear. */
 const listFields = <T extends FieldValues>(form: UseFormReturn<T>) => [...form.control._names.mount] as Path<T>[];
 
 function readErrors<T extends FieldValues>(form: UseFormReturn<T>): Record<string, string> {
@@ -75,7 +75,7 @@ function readErrors<T extends FieldValues>(form: UseFormReturn<T>): Record<strin
   return Object.fromEntries(entries) as Record<string, string>;
 }
 
-/** Puts each problem on its field, and gives back the text for what belongs to no field. */
+/** Attaches each problem to its field, and returns the message for problems that belong to no field. */
 function showProblems<T extends FieldValues>(form: UseFormReturn<T>, error: unknown): string | null {
   const problems = error instanceof ApiError ? error.errors : [];
   if (problems.length === 0) return getErrorMessage(error);

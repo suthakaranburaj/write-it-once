@@ -4,7 +4,7 @@ import { groupByDate } from '@/helpers/group-by-date';
 const now = new Date('2026-12-19T13:05:00Z');
 const group = (dates: string[]) => groupByDate(dates, (date) => date, now);
 
-it('puts items under Today, Yesterday and the date, in the order they come', () => {
+it('groups items under Today, Yesterday and the date, in their original order', () => {
   expect(
     group(['2026-12-19T12:00:00Z', '2026-12-18T19:00:00Z', '2026-12-18T10:00:00Z', '2026-12-17T10:00:00Z']),
   ).toEqual([

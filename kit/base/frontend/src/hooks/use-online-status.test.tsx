@@ -19,7 +19,7 @@ it('follows the connection', () => {
   expect(result.current).toBe(true);
 });
 
-it('starts with online on the server', () => {
+it('starts as online on the server', () => {
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
   const TestPage = () => (useOnlineStatus() ? 'online' : 'offline');
   expect(renderToString(<TestPage />)).toBe('online');

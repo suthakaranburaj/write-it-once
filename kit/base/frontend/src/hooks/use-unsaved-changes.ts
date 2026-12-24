@@ -2,8 +2,8 @@ import { useEffect } from 'react';
 import { messages } from '@/messages/messages';
 
 /**
- * Asks the user before they close the tab, reload or click a link while something is not saved. It does not see
- * router.push and the back button.
+ * Warns the user before they close the tab, reload or follow a link with unsaved changes. It doesn't catch router.push
+ * or the back button.
  * @words leave, warn, form, close, lose
  */
 export function useUnsavedChanges(hasChanges: boolean): void {
@@ -13,7 +13,7 @@ export function useUnsavedChanges(hasChanges: boolean): void {
     const askAtClose = (event: BeforeUnloadEvent) => {
       if (!isAllowed) event.preventDefault();
     };
-    // Next.js shows another page without leaving the tab, so the browser itself doesn't ask.
+    // Next.js switches pages without leaving the document, so the browser itself doesn't ask.
     const askAtLink = (event: MouseEvent) => {
       if (!opensOtherPage(event)) return;
       isAllowed = window.confirm(messages.common.leavePage);

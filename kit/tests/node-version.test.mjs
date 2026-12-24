@@ -8,7 +8,7 @@ test('accepts 22.20 and newer, 24, and 26 and newer', () => {
   }
 });
 
-test('refuses older versions, 23 and 25 with one line that says what to install', () => {
+test('rejects older versions, 23 and 25 with one line that says what to install', () => {
   for (const version of ['18.20.0', '22.19.9', '23.5.0', '25.9.0']) {
     assert.deepEqual(checkNodeVersion(version), {
       isSupported: false,

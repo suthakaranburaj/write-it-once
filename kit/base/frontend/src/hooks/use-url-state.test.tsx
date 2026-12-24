@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { useUrlState } from '@/hooks/use-url-state';
 
-// Next.js gives the query of the address to a component, and renders it again after replaceState.
+// Next.js passes the query string to components and renders them again after replaceState.
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(window.location.search) }));
 
 const renderFilters = () => renderHook(() => useUrlState({ search: '', status: 'open' }));
@@ -11,7 +11,7 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/notes?tab=mine#top');
 });
 
-it('useUrlState keeps the filters in the address and reads them back', () => {
+it('useUrlState keeps the filters in the URL and reads them back', () => {
   const { result, rerender } = renderFilters();
   expect(result.current[0]).toEqual({ search: '', status: 'open' });
   const [, change] = result.current;
@@ -23,7 +23,7 @@ it('useUrlState keeps the filters in the address and reads them back', () => {
   expect(renderFilters().result.current[0]).toEqual({ search: 'milk & bread', status: 'done' });
 });
 
-it('leaves a value out of the address that is equal to its default', () => {
+it('leaves a value out of the URL when it equals its default', () => {
   const { result, rerender } = renderFilters();
   result.current[1]({ search: 'milk', status: '' });
   rerender();

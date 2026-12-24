@@ -28,7 +28,7 @@ describe('an operator from a request', () => {
     await expect(notesService.exists(filters)).rejects.toMatchObject({ statusCode: 422 });
   });
 
-  it('is only a value for Mongoose too, when somebody forgets to check it', async () => {
+  it('is treated as a plain value by Mongoose too, if someone forgets to validate it', async () => {
     const { id } = await createTestNote();
     const title = { $ne: null } as unknown as string;
     await expect(NoteModel.findOne({ title })).rejects.toThrow(/Cast to string failed/);
@@ -36,7 +36,7 @@ describe('an operator from a request', () => {
   });
 });
 
-it('refuses a document with the wrong shape in the database itself', async () => {
+it('rejects a document with the wrong shape in the database itself', async () => {
   const { collection } = NoteModel;
   const now = new Date();
   const note = { _id: newId(), title: 'a', body: null, isPinned: false, createdAt: now, updatedAt: now };
@@ -46,7 +46,7 @@ it('refuses a document with the wrong shape in the database itself', async () =>
   expect(await notesService.find(note._id)).toMatchObject({ title: 'a' });
 });
 
-it('refuses a field that the model does not have', async () => {
+it('rejects a field that the model does not have', async () => {
   const wrong = { title: 'a', isDone: true };
   await expect(notesService.create(wrong)).rejects.toThrow(/isDone/);
   await expect(NoteModel.find({ isDone: true } as never)).rejects.toThrow(/isDone/);
@@ -64,7 +64,7 @@ it('sends id and never _id or __v', async () => {
   expect(Object.keys((await notesService.find(id)) ?? {})).not.toContain('_id');
 });
 
-it('runs each change of old data once', async () => {
+it('runs each data change once', async () => {
   const run = vi.fn(() => Promise.resolve());
   const changes = [{ name: `test-${newId()}`, run }];
   expect(await runChanges(changes)).toEqual([changes[0]?.name]);
@@ -72,14 +72,14 @@ it('runs each change of old data once', async () => {
   expect(run).toHaveBeenCalledOnce();
 });
 
-it('runs a change again that failed', async () => {
+it('runs a failed change again', async () => {
   const run = vi.fn(() => Promise.resolve()).mockRejectedValueOnce(new Error('stop'));
   const changes = [{ name: `test-${newId()}`, run }];
   await expect(runChanges(changes)).rejects.toThrow('stop');
   expect(await runChanges(changes)).toHaveLength(1);
 });
 
-it('two transactions that change the same note at the same moment both succeed', async () => {
+it('two simultaneous transactions on the same note both succeed', async () => {
   const { id } = await createTestNote();
   const change = (body: string) =>
     withTransaction(async () => {
@@ -100,14 +100,14 @@ it.each([
 });
 
 describe('the update', () => {
-  it('names an index that it takes away, because no model has it', async () => {
+  it('reports an index that it removes because no model has it', async () => {
     const writeLine = vi.spyOn(logger, 'info').mockReturnValue();
     await NoteModel.collection.createIndex({ body: 1 });
     await updateDatabase();
     expect(writeLine).toHaveBeenCalledExactlyOnceWith(messages.database.indexRemoved('notes', 'body_1'));
   });
 
-  it('says which role is missing when the user of the database may not change the shape rules', async () => {
+  it('names the missing role when the database user may not change the validation rules', async () => {
     await connectDatabase();
     const refused = new mongo.MongoServerError({ message: 'not authorized on notes', code: 13 });
     vi.spyOn(mongoose.connection.db as mongo.Db, 'command').mockRejectedValue(refused);
@@ -115,7 +115,7 @@ describe('the update', () => {
   });
 });
 
-it('the database deletes old request keys by itself', async () => {
+it('the database deletes old request keys automatically', async () => {
   await requestKeys.deleteExpired(new Date());
   const indexes = await mongoose.connection.collection('request_keys').indexes();
   expect(indexes).toContainEqual(expect.objectContaining({ key: { expiresAt: 1 }, expireAfterSeconds: 0 }));

@@ -24,7 +24,7 @@ it('counts things', () => {
   expect(pluralize(150_000, 'note')).toBe('1,50,000 notes');
 });
 
-describe('truncate, the same as in the server', () => {
+describe('truncate, same as on the server', () => {
   it.each(cases.filter(({ helper }) => helper === 'truncate'))('$name', ({ input, output }) => {
     const [text, maxLength] = input as [string, number];
     expect(truncate(text, maxLength)).toBe(output);

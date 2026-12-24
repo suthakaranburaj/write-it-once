@@ -10,7 +10,7 @@ const things = createBaseService<Thing, { name: string; seenAt?: Date }, object>
   messages: { notFound: 'no thing', alreadyExists: 'thing exists' },
 });
 
-it('counts for each day in the time zone, also when the column was made without one', async () => {
+it('counts per day in the time zone, even when the column was created without one', async () => {
   await things.create({ name: 'a', seenAt: new Date('2026-01-31T20:00:00Z') });
   const range = { from: new Date('2026-01-30T18:30:00Z'), to: new Date('2026-02-01T18:30:00Z') };
   const options = { model: 'TestThing', dateField: 'seenAt', ...range, timeZone: 'Asia/Kolkata' } as const;
@@ -20,7 +20,7 @@ it('counts for each day in the time zone, also when the column was made without 
   ]);
 });
 
-it('refuses to sort by an enum on the first page already', async () => {
+it('refuses to sort by an enum, already on the first page', async () => {
   const sort = { field: 'status', direction: 'asc' } as const;
   await expect(things.list({ limit: 1, sort })).rejects.toThrow(messages.database.sortByEnum('status'));
 });

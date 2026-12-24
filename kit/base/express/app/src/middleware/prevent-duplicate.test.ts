@@ -21,14 +21,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it('makes one note from two requests at the same moment, and both get it', async () => {
+it('creates one note from two simultaneous requests, and both receive it', async () => {
   const [first, second] = await Promise.all([send('key-1', milk), send('key-1', milk)]);
   expect([first.status, second.status]).toEqual([201, 201]);
   expect(readId(first)).toBe(readId(second));
   expect(await notesService.count()).toBe(1);
 });
 
-it('gives the first answer again later, with a header and a new request_id', async () => {
+it('replays the first response later, with a header and a new request_id', async () => {
   const first = await send('key-1', milk);
   const second = await send('key-1', milk);
   expect(first.headers).not.toHaveProperty('idempotent-replayed');
@@ -40,7 +40,7 @@ it('gives the first answer again later, with a header and a new request_id', asy
   expect(secondId).not.toBe(firstId);
 });
 
-it('also keeps the answers of PATCH and DELETE', async () => {
+it('also stores the responses of PATCH and DELETE', async () => {
   const { id } = await createTestNote();
   for (const method of ['patch', 'delete'] as const) {
     const repeat = () => app[method](`/notes/${id}`).set('idempotency-key', `key-${method}`).send({ body: 'x' });
@@ -50,7 +50,7 @@ it('also keeps the answers of PATCH and DELETE', async () => {
   }
 });
 
-it('does nothing without the header, and nothing for GET', async () => {
+it('does nothing without the header, or for GET', async () => {
   await app.post('/notes').send(milk);
   expect((await app.post('/notes').send(milk)).status).toBe(409);
   for (const total of [1, 2]) {
@@ -60,7 +60,7 @@ it('does nothing without the header, and nothing for GET', async () => {
   }
 });
 
-it('refuses the same key with other data', async () => {
+it('rejects the same key with different data', async () => {
   await send('key-1', milk);
   const conflict = { statusCode: 409, message: messages.common.otherData };
   expectError(await send('key-1', { title: 'Buy bread' }), conflict);
@@ -68,7 +68,7 @@ it('refuses the same key with other data', async () => {
   expect(await notesService.count()).toBe(1);
 });
 
-it('lets a corrected request use the key again after a 422', async () => {
+it('lets a corrected request reuse the key after a 422', async () => {
   expectError(await send('key-1', { title: '' }), { statusCode: 422 });
   expect((await send('key-1', milk)).status).toBe(201);
 });
@@ -91,7 +91,7 @@ it('deletes old keys', async () => {
   expect(await requestKeys.reserve({ key: 'new', requestHash, expiresAt: now })).toEqual({ requestHash, answer: null });
 });
 
-it('gives 409 with stillSaving when the first request has no answer after 5 seconds', async () => {
+it('returns 409 with stillSaving when the first request has no response after 5 seconds', async () => {
   const events = new EventTarget();
   const started = once(events, 'started');
   const router = Router().post('/', async (_request, response) => {
@@ -109,13 +109,13 @@ it('gives 409 with stillSaving when the first request has no answer after 5 seco
   expect((await sendSlow()).body).toMatchObject({ data: 'slow' });
 });
 
-it('still answers when the answer cannot be kept, and never runs the request again', async () => {
+it('still responds when the response cannot be stored, and never runs the request again', async () => {
   vi.spyOn(requestKeys, 'saveAnswer').mockRejectedValue(new Error('no connection'));
   expect((await send('key-1', milk)).status).toBe(201);
   expectError(await send('key-1', milk), { statusCode: 409, message: messages.common.stillSaving });
 });
 
-it('refuses a key over 100 characters with 400', async () => {
+it('rejects a key over 100 characters with 400', async () => {
   expect((await send('k'.repeat(100), milk)).status).toBe(201);
   expectError(await send('k'.repeat(101), milk), { statusCode: 400, message: messages.common.wrongRequestKey });
 });
@@ -145,7 +145,7 @@ describe('a bug in a request with a key does not stop the server', () => {
     }
   });
 
-  it('data that JSON does not know gives 500, like without a key', async () => {
+  it('returns 500 for data that JSON cannot represent, as it does without a key', async () => {
     for (let count = 0; count < 2; count += 1) {
       expectError(await sendBug('/no-json'), { statusCode: 500, message: messages.common.unexpected });
     }

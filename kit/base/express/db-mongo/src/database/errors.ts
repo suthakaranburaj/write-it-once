@@ -4,7 +4,7 @@ import { AppError } from '@/helpers/errors';
 const ALREADY_EXISTS = 11_000;
 
 /**
- * Turns "already exists" from the database into a 409 with your text. Every other error comes back as it is.
+ * Maps a duplicate key error from the database to a 409 with your message. Any other error is returned unchanged.
  * @words unique, duplicate, conflict, 409
  */
 export function toAppError(error: unknown, messages: { alreadyExists: string }): unknown {
@@ -12,7 +12,7 @@ export function toAppError(error: unknown, messages: { alreadyExists: string }):
 }
 
 /**
- * Says whether a value could not be saved because it exists already.
+ * Checks whether an error means that the value already exists.
  * @words unique, conflict, mongodb
  */
 export function isDuplicate(error: unknown): boolean {

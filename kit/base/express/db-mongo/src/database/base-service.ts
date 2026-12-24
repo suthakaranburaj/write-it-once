@@ -22,15 +22,15 @@ import { messages } from '@/messages';
 type ServiceOptions = {
   model: ModelName;
   messages: { notFound: string; alreadyExists: string };
-  /** The fields that `search` looks into. */
+  /** The fields that `search` covers. */
   searchFields?: string[];
-  /** Only for a collection with deletedAt: softDelete hides a document, and restore brings it back. */
+  /** Only for collections with deletedAt: softDelete hides a document, and restore brings it back. */
   canRestore?: boolean;
 };
 
 /**
- * Makes the usual database work for one collection: create, createMany, find, list, update, delete, count, exists,
- * upsert, softDelete and restore. Put your own methods beside it: { ...createBaseService(...), markAsPaid }.
+ * Creates the standard data access for a collection: create, createMany, find, list, update, delete, count, exists,
+ * upsert, softDelete and restore. Add your own methods next to it: { ...createBaseService(...), markAsPaid }.
  * @words crud, save, load, change, remove
  */
 export function createBaseService<TRecord extends { id: string }, TCreate extends object, TUpdate extends object>(
@@ -129,7 +129,7 @@ async function changeOne<TRecord>(
   return toRecord<TRecord>(changed);
 }
 
-/** Changes data, and turns "already exists" into the text of this collection. */
+/** Runs a write and maps duplicate key errors to this collection's message. */
 async function changeData<T>(texts: ServiceOptions['messages'], work: () => Promise<T>): Promise<T> {
   try {
     return await work();
@@ -138,7 +138,7 @@ async function changeData<T>(texts: ServiceOptions['messages'], work: () => Prom
   }
 }
 
-/** MongoDB calls the id of a document _id, and the rest of the code calls it id. */
+/** MongoDB calls a document's id _id, while the rest of the code uses id. */
 function toDocument(values: object): Record<string, unknown> {
   const { id, ...fields } = values as Record<string, unknown>;
   return { ...fields, ...(id !== undefined && { _id: id }) };
@@ -149,14 +149,14 @@ function toRecord<TRecord>({ _id, ...fields }: StoredDocument): TRecord {
   return { id: _id, ...fields } as TRecord;
 }
 
-/** Continues behind the last document of the page before. The id decides between documents with the same value. */
+/** Continues after the last document of the previous page. The id breaks ties between equal values. */
 function startAfter(cursor: string, sort: Sort, field: string): Condition {
   const { value, id } = readCursor(cursor, sort);
   const after = (border: unknown) => trusted(sort.direction === 'asc' ? { $gt: border } : { $lt: border });
   return { $or: [{ [field]: after(value) }, { [field]: value, _id: after(id) }] };
 }
 
-/** An empty value has no place in a sort order, and documents would get lost between two pages. */
+/** Documents without a value would get lost between two pages, so sorting by an optional field is refused. */
 function getSortField(model: ModelName, field: string): string {
   const name = getField(model, field);
   const { schema } = getModel(model);

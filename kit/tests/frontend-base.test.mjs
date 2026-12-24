@@ -1,4 +1,4 @@
-// Needs the internet for the install and for npm audit.
+// Needs an internet connection for the install and for npm audit.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
@@ -50,7 +50,7 @@ async function stop(program) {
   await once(program, 'exit');
 }
 
-/** Starts Next.js and waits until its start page answers. */
+/** Starts Next.js and waits until its start page responds. */
 async function startNext(command, port) {
   const program = spawn(process.execPath, [next, command, '-p', String(port)], { cwd: client, stdio: 'ignore' });
   started.push(program);
@@ -69,7 +69,7 @@ const git = (...options) => {
   return stdout;
 };
 
-test('a planted secret is in no file of the finished build', () => {
+test('a planted secret is not in any file of the finished build', () => {
   const { status, stdout, stderr } = spawnSync(process.execPath, [next, 'build'], { cwd: client, encoding: 'utf8' });
   assert.equal(status, 0, stdout + stderr);
   const files = readdirSync(path.join(client, '.next'), { recursive: true, withFileTypes: true });
@@ -81,7 +81,7 @@ test('a planted secret is in no file of the finished build', () => {
   assert.deepEqual(withSecret, []);
 });
 
-test('passes /api on, sends three safe headers and no x-powered-by', async () => {
+test('proxies /api, sends three security headers and no x-powered-by', async () => {
   await startNext('start', CLIENT_PORT);
   const address = `http://127.0.0.1:${CLIENT_PORT}`;
   const passedOn = await fetch(`${address}/api/v1/notes?search=a%20b`);
@@ -93,13 +93,13 @@ test('passes /api on, sends three safe headers and no x-powered-by', async () =>
   assert.equal(headers.get('x-powered-by'), null);
 });
 
-test('the start page says the name and the next step, because an empty page looks broken', async () => {
+test('the start page shows the name and the next step, because an empty page looks broken', async () => {
   const page = await (await fetch(`http://127.0.0.1:${CLIENT_PORT}`)).text();
   assert.match(page, /<h1[^>]*>Try project<\/h1>/);
   assert.match(page, /<p>It runs\. Tell your AI what to build first\.<\/p>/);
 });
 
-test('the install has no known serious security hole', () => {
+test('the install has no known high-severity vulnerability', () => {
   const { status, stdout, stderr } = spawnSync('npm audit --audit-level=high', {
     cwd: project,
     encoding: 'utf8',
@@ -108,7 +108,7 @@ test('the install has no known serious security hole', () => {
   assert.equal(status, 0, stdout + stderr);
 });
 
-test('the first start of next dev changes no file', async () => {
+test('the first start of next dev changes no files', async () => {
   rmSync(path.join(client, '.next/dev'), { recursive: true, force: true });
   git('init', '--quiet');
   git('add', '--all');
@@ -121,7 +121,9 @@ const ownAddress = Object.values(networkInterfaces())
   .flat()
   .find(({ family, internal }) => family === 'IPv4' && !internal)?.address;
 
-/** Opens the line through which next dev sends changes. Without it, a page in development never gets ready. */
+/**
+ * Opens the connection that next dev uses to push changes. Without it, a page never becomes interactive in development.
+ */
 async function openChangesLine(origin) {
   const ask = request({
     port: CLIENT_PORT + 1,
@@ -143,7 +145,7 @@ async function openChangesLine(origin) {
   });
 }
 
-test('a phone in the same network can use the page while developing', { skip: !ownAddress }, async () => {
+test('a phone on the same network can use the page in development', { skip: !ownAddress }, async () => {
   assert.equal(await openChangesLine(`http://${ownAddress}:${CLIENT_PORT + 1}`), true);
   assert.equal(await openChangesLine('http://other.example.com'), false);
 });

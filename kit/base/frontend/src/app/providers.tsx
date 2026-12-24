@@ -4,9 +4,9 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 import { createQueryClient } from '@/helpers/query-client';
 
-/** What every page needs around it. */
+/** The context every page needs. */
 export function Providers({ children }: { children: ReactNode }) {
-  // Not outside of the component: on the server, two visitors would share their data.
+  // Created inside the component, because a module-level client would be shared between visitors on the server.
   const [queryClient] = useState(createQueryClient);
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 }

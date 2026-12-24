@@ -6,8 +6,8 @@ import { reportProblem } from '@/helpers/api-error';
 type Click = { inputs: unknown[]; time: number };
 
 /**
- * Runs something that takes a while, such as a copy or a download, and says whether it runs and what went wrong. A
- * double click runs it once. After an error, and for a click that does not count, run gives undefined.
+ * Runs an action that takes a while, such as a copy or a download, and tracks whether it is running and what went
+ * wrong. A double click runs it once. After an error, and for an ignored click, run returns undefined.
  * @words loading, button, click, busy, error
  */
 export function useAsyncAction<TInputs extends unknown[], TResult>(action: (...inputs: TInputs) => Promise<TResult>) {

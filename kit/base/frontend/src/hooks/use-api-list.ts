@@ -9,7 +9,7 @@ export type ListPage = { cursor: string | undefined; signal: AbortSignal };
 type Options<T> = { queryKey: QueryKey; load: (page: ListPage) => Promise<ApiAnswer<T[]>> };
 
 /**
- * Loads a list page by page. loadMore gets the next page, or tries again after an error.
+ * Loads a list page by page. loadMore fetches the next page, or retries after an error.
  * @words pages, scroll, more, cursor
  */
 export function useApiList<T extends { id: string }>({ queryKey, load }: Options<T>) {
@@ -21,11 +21,11 @@ export function useApiList<T extends { id: string }>({ queryKey, load }: Options
   });
   const { data, isPending, hasNextPage, isFetchingNextPage, isRefetching, refetch, fetchNextPage } = list;
   const error = list.error as ApiError | null;
-  // An item can move to the next page while the user reads, and then both pages have it.
+  // An item can move to the next page while the user is reading, and then both pages contain it.
   const items = useMemo(() => uniqBy(data?.pages.flatMap((page) => page.data) ?? [], ({ id }) => id), [data]);
 
   const loadNext = async () => {
-    // The list loads again after a save. The next page waits for that, because one would stop the other.
+    // The list may be reloading after a save. Wait for that first, because one request would cancel the other.
     if (isRefetching) await refetch({ cancelRefetch: false });
     await fetchNextPage({ cancelRefetch: false });
   };

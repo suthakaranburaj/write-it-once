@@ -39,7 +39,7 @@ notesRouter.patch('/:id', changeNote);
 documentPath({
   method: 'patch',
   path: '/notes/:id',
-  summary: 'Change the fields that are sent',
+  summary: 'Update the fields that were sent',
   request: noteRequests.change,
   data: noteSchema,
 });

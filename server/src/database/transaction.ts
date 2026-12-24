@@ -6,7 +6,7 @@ import type { Prisma } from '@/database/generated/client';
 const runningTransaction = new AsyncLocalStorage<Prisma.TransactionClient>();
 
 /**
- * Gives the database for your own Prisma queries. Inside withTransaction it is the running transaction.
+ * Returns the database client for your own Prisma queries. Inside withTransaction it is the running transaction.
  * @words prisma, client, query
  */
 export function getDatabase(): Prisma.TransactionClient {
@@ -14,8 +14,8 @@ export function getDatabase(): Prisma.TransactionClient {
 }
 
 /**
- * Saves several changes together, or none of them when one step fails. Every service that is called inside takes part
- * by itself, and so does another withTransaction.
+ * Saves several changes together, or none of them if one step fails. Every service called inside joins the transaction
+ * automatically, and so does a nested withTransaction.
  * @words atomic, together, rollback, commit
  */
 export async function withTransaction<T>(work: () => Promise<T>): Promise<T> {

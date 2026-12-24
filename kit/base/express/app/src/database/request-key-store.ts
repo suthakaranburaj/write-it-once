@@ -1,17 +1,17 @@
-/** An answer as it was sent, ready to be sent again. */
+/** A response as it was sent, ready to be replayed. */
 export type StoredAnswer = { statusCode: number; body: unknown };
 
-/** The keys of requests that may arrive twice. Each database has its own version in request-keys.ts. */
+/** Stores idempotency keys. Each database has its own implementation in request-keys.ts. */
 export type RequestKeyStore = {
-  /** Takes the key for this request, or says what is known about the request that took it before. */
+  /** Claims the key for this request, or returns what is known about the request that claimed it earlier. */
   reserve(entry: {
     key: string;
     requestHash: string;
     expiresAt: Date;
   }): Promise<'reserved' | { requestHash: string; answer: StoredAnswer | null }>;
   saveAnswer(key: string, answer: StoredAnswer): Promise<void>;
-  /** Gives the key back, so that a corrected request can use it. */
+  /** Frees the key so that a corrected request can use it. */
   release(key: string): Promise<void>;
-  /** Deletes the keys that are too old, and gives their number. */
+  /** Deletes expired keys and returns how many were removed. */
   deleteExpired(now: Date): Promise<number>;
 };

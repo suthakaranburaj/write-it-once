@@ -1,4 +1,4 @@
-// A real server for server-life.test.ts. Shortly after the start something happens outside of any request.
+// A real server for server-life.test.ts. Shortly after it starts, an error occurs outside any request.
 import { pbkdf2 } from 'node:crypto';
 import express from 'express';
 import { logger } from '@/helpers/logger';

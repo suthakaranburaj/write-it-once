@@ -47,7 +47,7 @@ it('forgets a selected item that is no longer in the list', () => {
   expect(result.current.selected).toEqual(['b']);
 });
 
-it('has nothing selected in an empty list, and copes with an id that is there twice', () => {
+it('selects nothing in an empty list, and handles a duplicate id', () => {
   expect(renderSelection([]).result.current).toMatchObject({ selected: [], isAllSelected: false });
   const { result } = renderSelection(['a', 'a']);
   act(() => {

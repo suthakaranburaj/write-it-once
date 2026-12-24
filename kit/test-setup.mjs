@@ -1,4 +1,5 @@
-// Runs the real setup in a copy of the kit, and then what a student runs: node kit/test-setup.mjs [--case <1 to 13>]
+// Runs the real setup in a copy of the kit, followed by what a user would run: node kit/test-setup.mjs [--case <1 to
+// 13>]
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -7,21 +8,23 @@ import { runSteps } from './lib/run-steps.mjs';
 import { REPOSITORY } from './lib/try-project.mjs';
 
 const YES_NO = ['yes', 'no'];
-// 1 to 12 in this order: the database, then the frontend, then the tests. So 6 is SQLite with a frontend, without tests.
+// Cases 1 to 12 go through database, then frontend, then tests. Case 6, for example, is SQLite with a frontend and
+// without tests.
 const CASES = ['postgresql', 'sqlite', 'mongodb'].flatMap((database) =>
   YES_NO.flatMap((frontend) => YES_NO.map((tests) => ({ database, frontend, tests, ml: 'no', licence: 'no' }))),
 );
 CASES.push({ ...CASES[4], ml: 'yes', licence: 'yes', 'licence-names': 'Asha Rao, Ben Müller' });
 const CASE_WITH_BROWSER = 5;
-// Here the ready project runs before setup, as when a student has looked at it first. Setup has to stop and replace it.
+// In this case the ready project runs before setup, as if the user had tried it first. Setup has to stop and replace
+// it.
 const CASE_AFTER_START = 12;
 const OTHER_PORTS = { SERVER_PORT: '4876', CLIENT_PORT: '3876' };
-// An author for the commits, also on a computer without one.
+// A commit author, for machines without one.
 const AUTHOR = { 'user.name': 'Test', 'user.email': 'test@example.com' };
 
 async function runCase(number) {
   const { database, tests } = CASES[number - 1];
-  // A space and a letter that is not English, as many folders of students have.
+  // A space and a non-English letter, because many users have such folders.
   const folder = path.join(REPOSITORY, '.try/setups', `Prüfung ${number}`);
   await rm(folder, { recursive: true, force: true, maxRetries: 5 });
   copyKit(folder);
@@ -39,7 +42,7 @@ async function runCase(number) {
   const steps = [
     ...(tests === 'yes' && database !== 'mongodb' ? [['node', 'scripts/start.mjs', '--test-db']] : []),
     ['node', 'scripts/check.mjs'],
-    // With the Git checks, which setup has turned on.
+    // Runs the Git hooks that setup has installed.
     ['git', 'add', '--all'],
     ['git', 'commit', '--quiet', '-m', 'chore: set up the project'],
     ...(number === CASE_WITH_BROWSER ? [['npx', 'playwright', 'test']] : []),
@@ -55,7 +58,7 @@ async function startReadyProject(folder) {
   return exitCode === 0;
 }
 
-/** Writes the address into .env, as a student does by hand. */
+/** Writes the database URL to .env, as a user would by hand. */
 async function fillInDatabase(folder, name) {
   const { getDatabaseUrl, startPostgres } = await import('./local-postgres.mjs');
   await startPostgres([name]);
@@ -68,7 +71,8 @@ Object.entries(AUTHOR).forEach(([name, value], index) => {
   process.env[`GIT_CONFIG_KEY_${index}`] = name;
   process.env[`GIT_CONFIG_VALUE_${index}`] = value;
 });
-// GitHub sets this, and no student has it. With it, the browser tests look for a browser that setup doesn't bring.
+// GitHub sets this variable, but users don't have it. With it, the browser tests look for a browser that setup doesn't
+// install.
 delete process.env.CI;
 process.env.GIT_CONFIG_COUNT = String(Object.keys(AUTHOR).length);
 

@@ -1,4 +1,4 @@
-// Tries the commands for the skill packs on the internet. Only with KIT_ONLINE=1, because it takes minutes.
+// Tries the install commands of the skill packs online. Only runs with KIT_ONLINE=1, because it takes minutes.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -10,7 +10,7 @@ import packs from '../lib/packs.json' with { type: 'json' };
 
 const online = { skip: process.env.KIT_ONLINE !== '1' && 'needs KIT_ONLINE=1' };
 
-/** The commands are fixed texts from packs.json, so a shell can run them as a student does. */
+/** The commands are fixed strings from packs.json, so they can run in a shell, as they would for a user. */
 function run(command, cwd) {
   const env = { ...process.env, DISABLE_TELEMETRY: '1' };
   const { status, stdout, stderr } = spawnSync(command, { cwd, env, shell: true, encoding: 'utf8' });
@@ -34,7 +34,7 @@ function install(command) {
   }
 }
 
-test('every fixed version in packs.json still exists', online, () => {
+test('every pinned version in packs.json still exists', online, () => {
   assert.equal(run(`npm view ${packs.installer} version`).output.trim(), packs.installer.split('@')[1]);
   for (const { source, version, commands } of packs.packs) {
     const { output } = run(`git ls-remote --tags https://github.com/${source} refs/tags/${version}`);

@@ -1,7 +1,7 @@
 export type ListState = 'loading' | 'error' | 'empty' | 'ready';
 
 /**
- * Says which of its four states a list shows. A list with items stays visible, also when loading it again failed.
+ * Returns which of the four states a list is in. A list that has items stays visible even if reloading it failed.
  * @words loading, empty, error, show
  */
 export function getListState(list: { isPending: boolean; error: unknown; items: unknown[] }): ListState {

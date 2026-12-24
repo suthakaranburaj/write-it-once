@@ -1,5 +1,5 @@
 /**
- * Makes a promise that waits until the test calls `finish`, for example for an answer that takes a while.
+ * Creates a promise that stays pending until the test calls `finish`, for example to simulate a slow response.
  * @words wait, slow, later, promise
  */
 export function hold<T>() {

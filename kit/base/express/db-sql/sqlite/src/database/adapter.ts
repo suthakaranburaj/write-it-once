@@ -3,7 +3,7 @@ import { Mutex } from 'es-toolkit';
 import { prepareDatabaseFile } from '@/database/database-file';
 
 /**
- * Tells Prisma how to reach the SQLite file.
+ * Creates the Prisma driver adapter for SQLite.
  * @words prisma, sqlite, driver, file
  */
 export function createAdapter(databaseUrl: string): PrismaBetterSqlite3 {
@@ -11,13 +11,13 @@ export function createAdapter(databaseUrl: string): PrismaBetterSqlite3 {
 }
 
 /**
- * There is only one connection. Without an order, the change of one visitor could get into the open transaction of
- * another one, and would be undone together with it.
+ * There is only one connection. Without a queue, one visitor's write could end up in another visitor's open transaction
+ * and be rolled back with it.
  */
 class OrderedSqlite extends PrismaBetterSqlite3 {
   override async connect() {
     const connection = await super.connect();
-    // Not WAL: with it, a server that only waits would already stop every migration ("database is locked").
+    // Not WAL: an idle server would then block every migration ("database is locked").
     await connection.executeScript('PRAGMA journal_mode = DELETE');
 
     const turn = new Mutex();

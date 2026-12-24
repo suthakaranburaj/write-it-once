@@ -51,7 +51,7 @@ describe('the document', () => {
     expect(schemas.NoteUpdate).not.toHaveProperty('required');
   });
 
-  it('shows the one answer format, for a list, a record and an error', () => {
+  it('shows the standard response format for a list, a record and an error', () => {
     const { paths, components } = readDocument();
     const readAnswer = (method: string, path: string, status: string) =>
       JSON.stringify(paths[`${API_PREFIX}${path}`]?.[method]?.responses[status]);
@@ -73,14 +73,14 @@ describe('the script', () => {
     expect(JSON.parse(output)).toEqual(buildOpenApi());
   });
 
-  it('names a path without docs and ends with 1', async () => {
+  it('names a path without docs and exits with 1', async () => {
     expect(describeMissingDocs(features)).toBeNull();
     const showError = vi.spyOn(console, 'error').mockReturnValue();
     const showText = vi.spyOn(console, 'log').mockReturnValue();
     features.push(tags);
     await import('../../scripts/write-open-api').finally(() => features.pop());
     expect(showError).toHaveBeenCalledExactlyOnceWith(
-      'These addresses are not in the API docs: GET /api/v1/tags. Add documentPath(...) beside the route.',
+      'These endpoints are missing from the API docs: GET /api/v1/tags. Add documentPath(...) next to the route.',
     );
     expect(showText).not.toHaveBeenCalled();
     expect(process.exitCode).toBe(1);
@@ -88,7 +88,7 @@ describe('the script', () => {
 });
 
 describe('the page', () => {
-  it('is there while developing', async () => {
+  it('is available in development', async () => {
     const page = await createTestApp().get('/docs/');
     expect(page.status).toBe(200);
     expect(page.headers['content-type']).toContain('text/html');
@@ -96,7 +96,7 @@ describe('the page', () => {
     expect((await createTestApp().get('/docs.json')).body).toEqual(buildOpenApi());
   });
 
-  it('is not there in production', async () => {
+  it('is not available in production', async () => {
     const settings = getSettings();
     vi.mocked(getSettings).mockReturnValue({ ...settings, environment: 'production' });
     const app = createTestApp();
@@ -104,7 +104,7 @@ describe('the page', () => {
   });
 });
 
-it('names the address whose schema it cannot describe, takes a type from meta, and keeps names inside of free-form JSON', async () => {
+it('names the endpoint whose schema it cannot describe, takes a type from meta, and keeps names inside free-form JSON', async () => {
   vi.resetModules();
   const docs = await import('@/docs/open-api');
   const addPath = (path: string, extraJson: ZodType) => {

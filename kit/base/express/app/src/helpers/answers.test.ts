@@ -16,7 +16,7 @@ function getAnswer(send: (response: Response) => void) {
   return request(app).get('/');
 }
 
-it('sends data in the one format, with snake_case names', async () => {
+it('sends data in the standard format, with snake_case names', async () => {
   const answer = await getAnswer((response) => {
     sendSuccess(response, { data: { isPinned: true }, message: 'Loaded.' });
   });
@@ -31,7 +31,7 @@ it('sends data in the one format, with snake_case names', async () => {
   });
 });
 
-it('sendCreated answers 201, and data that is missing is null', async () => {
+it('sendCreated responds with 201, and missing data is null', async () => {
   const answer = await getAnswer((response) => {
     sendCreated(response, { data: undefined, message: 'Saved.' });
   });
@@ -39,14 +39,14 @@ it('sendCreated answers 201, and data that is missing is null', async () => {
   expect(answer.body).toMatchObject({ status_code: 201, data: null });
 });
 
-it('sendList gives an empty list as []', async () => {
+it('sendList returns an empty list as []', async () => {
   const answer = await getAnswer((response) => {
     sendList(response, { items: [], message: 'Loaded.', limit: 20, nextCursor: null });
   });
   expect(answer.body).toMatchObject({ data: [], meta: { limit: 20, next_cursor: null }, errors: [] });
 });
 
-it('sendFailure names the wrong fields in snake_case', async () => {
+it('sendFailure names the invalid fields in snake_case', async () => {
   const answer = await getAnswer((response) => {
     sendFailure(response, new AppError(422, 'Wrong.', [{ field: 'items.0.dueDate', message: 'Missing.' }]));
   });
@@ -70,7 +70,7 @@ it('sendFile sets the file name safely', async () => {
   expect(answer.text).toBe('a,b');
 });
 
-it('sendFile keeps a name in another language', async () => {
+it('sendFile keeps a file name in another language', async () => {
   const answer = await getAnswer((response) => {
     sendFile(response, { content: Buffer.from('x'), fileName: 'குறிப்பு.csv', contentType: 'text/csv' });
   });

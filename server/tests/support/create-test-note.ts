@@ -3,7 +3,7 @@ import { notesService } from '@/modules/notes/notes.service';
 import type { NoteCreate, NoteRecord } from '@/modules/notes/notes.types';
 
 /**
- * Saves a note for a test. Give only the values that the test is about, also a createdAt in the past.
+ * Saves a note for a test. Pass only the values the test is about, such as a createdAt in the past.
  * @words factory, example, data
  */
 export function createTestNote(values: Partial<NoteRecord> = {}): Promise<NoteRecord> {

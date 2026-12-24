@@ -16,14 +16,14 @@ test('reads what Claude Code loaded, opened, changed and used', () => {
     commands: ['node scripts/check.mjs'],
     denied: ['Bash'],
     startedAgents: 1,
-    // The total of the whole session, also what the reviewer and a smaller model used.
+    // The total for the whole session, including the reviewer and a smaller model.
     tokens: { input: 124, output: 33, cacheRead: 430 },
     isFinished: true,
     answer: 'Second answer.',
   });
 });
 
-test('a run that broke off is not finished', () => {
+test('an interrupted run does not count as finished', () => {
   const [start, ...rest] = readFixture('claude.jsonl').split('\n');
   const cutOff = [start, rest[0], rest[1].slice(0, 40)].join('\n');
   const { isFinished, openedSkills } = readLog(cutOff, 'claude');
@@ -31,14 +31,14 @@ test('a run that broke off is not finished', () => {
   assert.deepEqual(openedSkills, ['backend-standards']);
 });
 
-test('a run is not finished when its first answer was an error', () => {
+test('a run whose first answer was an error does not count as finished', () => {
   const log = readFixture('claude.jsonl').replace('"is_error":false', '"is_error":true');
   assert.equal(readLog(log, 'claude').isFinished, false);
 });
 
 test('reads the same from OpenCode 1', () => {
   assert.deepEqual(readLog(readFixture('opencode-1.jsonl'), 'opencode'), {
-    // OpenCode doesn't write down what it has loaded.
+    // OpenCode doesn't log what it has loaded.
     ...{ model: '', skills: [], plugins: [], agents: [] },
     openedSkills: ['database'],
     changedFiles: ['C:\\trial\\server\\src\\app.ts'],
@@ -51,7 +51,7 @@ test('reads the same from OpenCode 1', () => {
   });
 });
 
-test('reads other names from OpenCode 2, and sees that the last step is missing', () => {
+test('reads the different names in OpenCode 2, and notices that the last step is missing', () => {
   const { openedSkills, changedFiles, commands, denied, startedAgents, isFinished } = readLog(
     readFixture('opencode-2.jsonl'),
     'opencode',

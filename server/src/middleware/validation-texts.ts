@@ -4,7 +4,7 @@ import { messages } from '@/messages';
 const texts = messages.validation;
 
 /**
- * Puts our own short texts in the place of Zod's. createApp calls it once.
+ * Replaces Zod's error messages with our own shorter ones. createApp calls it once.
  * @words zod, message, text, wording
  */
 export function setValidationTexts(): void {

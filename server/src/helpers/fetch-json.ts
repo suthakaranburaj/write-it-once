@@ -17,14 +17,14 @@ type FetchOptions<T> = {
 const FIRST_REDIRECT_STATUS = 300;
 
 /**
- * Another service did not answer as expected. The reason says what happened.
+ * Another service didn't respond as expected. `reason` says what went wrong.
  * @words api, external, failure, status
  */
 export class OutsideServiceError extends Error {
   override readonly name = 'OutsideServiceError';
   readonly reason: OutsideServiceReason;
 
-  /** Only the start of the address is shown, because the part after ? often has a key in it. */
+  /** Only origin and path are shown, because query strings often contain API keys. */
   constructor(
     reason: OutsideServiceReason,
     address: URL,
@@ -36,8 +36,8 @@ export class OutsideServiceError extends Error {
 }
 
 /**
- * Asks another service for JSON, with a time limit, and checks the answer against a schema.
- * Never give it an address that a visitor typed: the host belongs into the code or the settings.
+ * Fetches JSON from another service, with a timeout, and validates the response against a schema. Never pass it a URL
+ * that a visitor typed: the host belongs in the code or in the settings.
  * @words api, request, external, http, get
  */
 export async function fetchJson<T>(url: string | URL, options: FetchOptions<T>): Promise<T> {

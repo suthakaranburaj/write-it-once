@@ -1,7 +1,7 @@
 import type { QueryKey } from '@tanstack/react-query';
 
 /**
- * Makes the names under which the data of one feature is stored. `all` stands for everything of the feature.
+ * Creates the query keys of one feature. `all` covers everything that belongs to it.
  * @words cache, name, refresh, list
  */
 export function createQueryKeys<const F extends string>(feature: F) {
@@ -13,7 +13,7 @@ export function createQueryKeys<const F extends string>(feature: F) {
 }
 
 /**
- * The names of all loaded data, one line for each feature. A save uses them to say what has to load again.
+ * The query keys of all features, one line each. Mutations use them to say what has to be reloaded.
  * @words cache, refresh, invalidate, reload
  */
 export const queryKeys = {

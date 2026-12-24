@@ -5,7 +5,7 @@ import { AppError } from '@/helpers/errors';
 import { messages } from '@/messages';
 
 /**
- * Refuses an address that sends too many requests in one minute.
+ * Rejects IP addresses that send too many requests per minute.
  * @words rate, limit, block, 429
  */
 export function limitRequests(requestsPerMinute: number): RequestHandler {

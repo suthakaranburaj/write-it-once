@@ -2,18 +2,18 @@ import { closeDatabase, connectDatabase } from '@/database/connection';
 import { StartError } from '@/helpers/errors';
 import { messages } from '@/messages';
 
-/** Prisma's code for a table that doesn't exist. MongoDB makes a collection by itself. */
+/** Prisma's error code for a missing table. MongoDB creates collections on demand, so it has no equivalent. */
 const NO_TABLE = 'P2021';
 
 /**
- * Opens the database, runs a script and closes the database again. A problem that the student can solve is shown as one
- * plain line.
+ * Opens the database, runs a script and closes the database again. Errors the user can fix are printed as a single line
+ * instead of a stack trace.
  */
 export async function runScript(work: () => Promise<void>): Promise<void> {
   try {
     await connectDatabase().catch((error: unknown) => {
       if (error instanceof StartError) throw error;
-      // Prisma writes the reason into the last line of its text.
+      // Prisma puts the actual reason on the last line of its error message.
       const reason = (error as Error).message.trim().split('\n').at(-1) ?? '';
       throw new StartError(messages.database.cannotConnect(reason));
     });

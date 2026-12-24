@@ -9,7 +9,7 @@ declare module 'vitest' {
 }
 
 /**
- * Vitest calls this once before all database tests: it finds the test database and brings it up to date.
+ * Vitest calls this once before all database tests. It finds the test database and brings it up to date.
  * @words setup, vitest, test, migrate
  */
 export async function setup(project: TestProject): Promise<() => Promise<void>> {
@@ -19,7 +19,7 @@ export async function setup(project: TestProject): Promise<() => Promise<void>> 
 }
 
 /**
- * Stops when a database is not made for tests, because the tests empty it.
+ * Stops if the database isn't meant for tests, because the tests empty it.
  * @words safety, name, test
  */
 export function checkTestDatabaseName(url: string): void {

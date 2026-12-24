@@ -15,7 +15,7 @@ import { setValidationTexts } from '@/middleware/validation-texts';
 import { type Feature, features as allFeatures } from '@/routes';
 import { getSettings } from '@/settings';
 
-/** Puts the server together. The order counts: each step only sees what the steps before it let through. */
+/** Builds the Express app. The order matters: each middleware only sees what the ones before it let through. */
 export function createApp({
   features = allFeatures,
   requestsPerMinute = REQUESTS_PER_MINUTE,

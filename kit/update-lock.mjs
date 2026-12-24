@@ -1,6 +1,6 @@
-// Writes the one lock file for all choices, for a new version of the kit: node kit/update-lock.mjs [--check]
-// With --check it only asks npm for known holes in the file that is stored.
-// Never beside a node_modules folder or with the old lock file, because then "overrides" changes nothing.
+// Regenerates the shared lockfile for all stacks: node kit/update-lock.mjs [--check]
+// With --check it only runs npm audit on the existing lockfile.
+// It works in an empty folder without node_modules or the old lockfile, because npm would otherwise ignore "overrides".
 import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,6 +36,6 @@ if (process.argv.includes('--check')) {
   const write = ['npm', 'install', '--package-lock-only', '--ignore-scripts', '--no-fund'];
   const exitCode = await runSteps([write, audit], FOLDER);
   if (exitCode === 0) await copyFile(path.join(FOLDER, 'package-lock.json'), LOCK_FILE);
-  else console.error('The lock file stays as it was. The reason is above.');
+  else console.error('The lockfile was not changed. The reason is above.');
   process.exitCode = exitCode;
 }

@@ -10,7 +10,7 @@ import { EXIT_CODES } from '@/server-life';
 const started: ChildProcess[] = [];
 let port = 0;
 
-/** Starts a program of the server as a real process of its own. */
+/** Starts a server script as a separate process. */
 function start(file: string, options: { words?: string[]; env?: Record<string, string> } = {}) {
   const child = fork(file, [String(port), ...(options.words ?? [])], {
     execArgv: ['--import', 'tsx'],
@@ -53,7 +53,7 @@ afterEach(() => {
   for (const child of started.splice(0)) child.kill('SIGKILL');
 });
 
-it('finishes an open request and work in the background, closes the database and ends with 0', async () => {
+it('finishes an open request and background work, closes the database and exits with 0', async () => {
   const { child, output, exitCode } = start('tests/support/slow-server.ts');
   await waitUntilItAnswers();
   const answer = ask();
@@ -66,7 +66,7 @@ it('finishes an open request and work in the background, closes the database and
   expect(await output).toMatch(/background work done.*database closed/s);
 });
 
-it('stops by itself when the program that started it is gone', async () => {
+it('stops when the program that started it is gone', async () => {
   const parent = spawn(
     process.execPath,
     [
@@ -94,20 +94,20 @@ it.each([
   ['a promise nobody handles', 'reject'],
   ['an error while the computer is busy', 'busy'],
 ])('logs %s outside a request, stops and ends with 1', async (_, event) => {
-  // With one thread, whatever writes in the background has to wait for the work of "busy".
+  // With a single thread, anything that writes asynchronously has to wait for the work of "busy".
   const env = { UV_THREADPOOL_SIZE: '1' };
   const { output, exitCode } = start('tests/support/crashing-server.ts', { words: [event], env });
   expect(await exitCode).toBe(EXIT_CODES.crashed);
   expect(await output).toMatch(/"level":"fatal".*planted error.*database closed/s);
 });
 
-it.each(['SIGINT', 'SIGTERM'])('ends with 0 on %s', async (signal) => {
+it.each(['SIGINT', 'SIGTERM'])('exits with 0 on %s', async (signal) => {
   const { output, exitCode } = start('tests/support/crashing-server.ts', { words: [signal] });
   expect(await exitCode).toBe(EXIT_CODES.stopped);
   expect(await output).toContain('database closed');
 });
 
-it('ends with 2 and one plain line when the port is used', async () => {
+it('exits with 2 and one plain line when the port is in use', async () => {
   const other = await listen(port);
   const { output, exitCode } = start('src/main.ts', {
     env: { SERVER_HOST: '127.0.0.1', SERVER_PORT: String(port), DATABASE_URL: 'postgresql://nobody@127.0.0.1:1/x' },
@@ -117,7 +117,7 @@ it('ends with 2 and one plain line when the port is used', async () => {
   other.close();
 });
 
-it('ends with 2 and the names when a setting is missing', async () => {
+it('exits with 2 and names the setting when one is missing', async () => {
   const { output, exitCode } = start('src/main.ts', { env: { DATABASE_URL: '', SERVER_PORT: 'secret-value' } });
   expect(await exitCode).toBe(EXIT_CODES.cannotStart);
   const line = await output;

@@ -5,7 +5,7 @@ import type { RequestKeyStore } from '@/database/request-key-store';
 
 const requestKeySchema = new Schema(
   {
-    /** The key itself. */
+    /** The idempotency key itself. */
     _id: { type: String, required: true },
     requestHash: { type: String, required: true },
     statusCode: { type: Number, default: null },
@@ -14,13 +14,13 @@ const requestKeySchema = new Schema(
   },
   { ...schemaOptions, collection: 'request_keys' },
 );
-// MongoDB deletes a document by itself when its time has come.
+// A TTL index: MongoDB deletes each document once it has expired.
 requestKeySchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 const RequestKeyModel = model('RequestKey', requestKeySchema);
 
 /**
- * Keeps the keys of requests that may arrive twice, with their answers.
+ * Stores idempotency keys together with their responses.
  * @words idempotency, repeat, double, twice
  */
 export const requestKeys: RequestKeyStore = {
@@ -33,7 +33,7 @@ export const requestKeys: RequestKeyStore = {
       if (!isDuplicate(error)) throw error;
     }
     const taken = await RequestKeyModel.findById(key).lean();
-    // Given back in this very moment: the next try gets it.
+    // Released at this very moment, so the next attempt gets it.
     if (!taken) return { requestHash, answer: null };
     const { statusCode, answerJson } = taken;
     if (typeof statusCode !== 'number' || typeof answerJson !== 'string')

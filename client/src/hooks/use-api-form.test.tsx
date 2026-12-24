@@ -59,8 +59,8 @@ it('saves what the user typed', async () => {
   expect(onSaved).toHaveBeenCalledExactlyOnceWith(answer);
 });
 
-it('puts the server error on its field and the focus on the first wrong field', async () => {
-  // The server names them in another order than the page shows them.
+it('shows the server error on its field and focuses the first invalid field', async () => {
+  // The server lists them in a different order than the page shows them.
   refuse([
     { field: 'address.line1', message: 'This is required.' },
     { field: 'title', message: 'This is taken.' },
@@ -78,7 +78,7 @@ it('puts the server error on its field and the focus on the first wrong field', 
   expect(document.activeElement).toBe(screen.getByLabelText('title'));
 });
 
-it('puts an error for a field the form does not have into formError', async () => {
+it('puts an error for an unknown field into formError', async () => {
   refuse([
     { field: 'dueDate', message: 'This is required.' },
     { field: 'title', message: 'This is taken.' },
@@ -136,7 +136,7 @@ it('keeps what the user types while it saves', async () => {
   expect(screen.getByLabelText<HTMLInputElement>('title').value).toBe('Bread');
 });
 
-it('also shows a problem that the form itself finds, and reset clears everything', async () => {
+it('also shows problems that the form itself finds, and reset clears everything', async () => {
   render(<TestForm />);
   type('title', 'Too long');
   click('Save');

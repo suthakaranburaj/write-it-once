@@ -12,7 +12,7 @@ type Answer = {
   errors?: FieldProblem[];
 };
 
-/** The one place that writes an answer, so every answer has the same form. */
+/** The only place that writes a response body, so every response has the same shape. */
 function send(response: Response, { statusCode, message, data, meta, errors = [] }: Answer): void {
   response.status(statusCode).json({
     success: statusCode < HTTP_STATUS.badRequest,
@@ -26,7 +26,7 @@ function send(response: Response, { statusCode, message, data, meta, errors = []
 }
 
 /**
- * Answers a request that worked.
+ * Sends a successful response.
  * @words reply, response, json, ok, 200
  */
 export function sendSuccess(
@@ -37,7 +37,7 @@ export function sendSuccess(
 }
 
 /**
- * Answers a request that made a new record.
+ * Sends the response for a newly created record.
  * @words reply, response, saved, 201
  */
 export function sendCreated(response: Response, options: { data: unknown; message: string }): void {
@@ -45,7 +45,7 @@ export function sendCreated(response: Response, options: { data: unknown; messag
 }
 
 /**
- * Answers with one page of a list. nextCursor is null on the last page.
+ * Sends one page of a list. nextCursor is null on the last page.
  * @words reply, response, page, cursor, items
  */
 export function sendList(
@@ -57,7 +57,7 @@ export function sendList(
 }
 
 /**
- * Answers with an error. Only the error handler uses it: everywhere else, throw an AppError.
+ * Sends an error response. Reserved for the error handler: everywhere else, throw an AppError.
  * @words reply, response, error
  */
 export function sendFailure(response: Response, error: AppError): void {
@@ -66,7 +66,7 @@ export function sendFailure(response: Response, error: AppError): void {
 }
 
 /**
- * Sends an answer that was saved before. Only preventDuplicate uses it.
+ * Replays a stored response. Reserved for preventDuplicate.
  * @words reply, response, repeat, replay
  */
 export function sendAgain(response: Response, { statusCode, body }: StoredAnswer): void {
@@ -75,21 +75,21 @@ export function sendAgain(response: Response, { statusCode, body }: StoredAnswer
 }
 
 /**
- * Sends a file that the browser saves under the given name. Use it in GET routes: preventDuplicate keeps only JSON
- * answers, so a repeated request with the same key would get a 409.
+ * Sends a file that the browser saves under the given name. Use it in GET routes only: preventDuplicate stores JSON
+ * responses, so repeating the request with the same key would end in a 409.
  * @words download, attachment, csv, export
  */
 export function sendFile(
   response: Response,
   { content, fileName, contentType }: { content: string | Buffer; fileName: string; contentType: string },
 ): void {
-  // Line breaks, quotes and slashes in a name could change the header or the folder.
+  // Line breaks, quotes and slashes in the name could change the header or the folder.
   response.attachment(fileName.replace(/[\p{Cc}"/\\]+/gu, '-'));
   response.type(contentType).send(content);
 }
 
 /**
- * Takes only the listed fields of a record, so that nothing else leaves the server. A field without a value is null.
+ * Picks the listed fields of a record, so that nothing else leaves the server. Missing values become null.
  * @words pick, fields, hide, safe, output
  */
 export function toPublic<T extends object, K extends keyof T>(

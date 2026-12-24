@@ -23,7 +23,7 @@ beforeEach(() => {
   fetchMock.mockImplementation((_address, options) => (options?.method === 'PATCH' ? answerChange() : answerLoad()));
 });
 
-/** Everything that was on the screen, in order. */
+/** Everything that was rendered, in order. */
 let shown: unknown[] = [];
 
 async function renderThing() {
@@ -46,7 +46,7 @@ function useThing() {
       send: (input: Thing, request) => api.patch<Thing>('/things/1', input, request),
       change: (old: Thing, input) => ({ ...old, ...input }),
     }),
-    // Another component that changes the same data, for example a second button.
+    // A second component that changes the same data, for example another button.
     pin: useOptimisticUpdate({
       queryKey,
       send: (input: { isPinned: boolean }, request) => api.patch<Thing>('/things/1', input, request),
@@ -55,7 +55,7 @@ function useThing() {
   };
 }
 
-/** Starts two changes right after each other, and gives a function for the answer of each. */
+/** Starts two changes in quick succession, and returns a function that resolves each one. */
 async function changeTwice(result: Awaited<ReturnType<typeof renderThing>>) {
   const answers = [hold<Response>(), hold<Response>()] as const;
   let count = 0;
@@ -76,7 +76,7 @@ async function changeTwice(result: Awaited<ReturnType<typeof renderThing>>) {
   return answers;
 }
 
-it('shows a change at once', async () => {
+it('shows a change immediately', async () => {
   const { promise, finish } = hold<Response>();
   answerChange = () => promise;
   const result = await renderThing();
@@ -96,10 +96,10 @@ it('shows a change at once', async () => {
   expect(result.current.thing.data).toEqual({ isDone: true });
 });
 
-it('shows a change at once and undoes it on an error', async () => {
+it('shows a change immediately and undoes it on an error', async () => {
   answerChange = () => Promise.resolve(createAnswer(null, { status: 503, message: 'No.' }));
   const result = await renderThing();
-  // Loading again doesn't work either, so only the undo can bring the old data back.
+  // Reloading fails as well, so only the rollback can restore the old data.
   answerLoad = () => Promise.resolve(createAnswer(null, { status: 404 }));
   act(() => {
     result.current.update.mutate({ isDone: true });
@@ -173,7 +173,7 @@ describe('two changes at once', () => {
   });
 });
 
-it('only saves when nothing is loaded yet', async () => {
+it('only saves when nothing has loaded yet', async () => {
   answerChange = () => Promise.resolve(createAnswer({ is_done: true }));
   const change = vi.fn((old: Thing) => old);
   const { result } = renderHookWithData(() =>

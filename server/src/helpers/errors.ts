@@ -4,7 +4,7 @@ import { messages } from '@/messages';
 export type FieldProblem = { field: string; message: string };
 
 /**
- * An expected error. The user sees its text and its status. Every other error is a bug and is answered with 500.
+ * An expected error. The user sees its message and status code. Any other error counts as a bug and results in a 500.
  * @words throw, status, problem, refuse
  */
 export class AppError extends Error {
@@ -40,7 +40,7 @@ export class AppError extends Error {
 }
 
 /**
- * The server can't start until somebody changes something, such as a setting. The message says what.
+ * The server can't start until someone changes something, such as a setting. The message says what.
  * @words start, setting, port
  */
 export class StartError extends Error {
@@ -48,7 +48,7 @@ export class StartError extends Error {
 }
 
 /**
- * Gives the record back, or answers "not found" when there is none.
+ * Returns the record, or responds with 404 if there is none.
  * @words exists, missing, null, 404
  */
 export function mustExist<T>(record: T | null | undefined, message: string): T {
@@ -57,7 +57,7 @@ export function mustExist<T>(record: T | null | undefined, message: string): T {
 }
 
 /**
- * Put it into the last branch of a switch: TypeScript then shows every case that was forgotten.
+ * Goes in the last branch of a switch, so that TypeScript reports every case you forgot.
  * @words switch, exhaustive, default
  */
 export function assertNever(value: never): never {

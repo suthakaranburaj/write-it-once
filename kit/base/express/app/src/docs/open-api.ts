@@ -10,11 +10,11 @@ import type { Feature } from '@/routes';
 
 type PathDefinition = {
   method: 'get' | 'post' | 'patch' | 'put' | 'delete';
-  /** The address as in the route, with the path of the feature in front: /notes/:id */
+  /** The route including the path of its feature: /notes/:id */
   path: string;
   summary: string;
   request?: RequestSchemas;
-  /** What `data` holds in the answer, or null. With isList it is one item of the list. */
+  /** The schema of `data` in the response, or null. With isList, the schema of a single item. */
   data: ZodType | null;
   isList?: boolean;
   statusCode?: number;
@@ -36,7 +36,7 @@ const answerSchema = z.object({
 const metaSchema = z.object({ limit: z.int(), nextCursor: z.string().nullable() });
 const errorSchema = answerSchema.meta({ id: 'ErrorAnswer' });
 
-/** Puts an address into the API docs. It stands right beside the route. */
+/** Adds an endpoint to the API docs. Call it right below the route. */
 export function documentPath(definition: PathDefinition): void {
   const { method, path, summary, request = {}, data, isList = false, statusCode = HTTP_STATUS.ok } = definition;
   const shown = data ?? z.null();
@@ -58,7 +58,7 @@ export function documentPath(definition: PathDefinition): void {
   } satisfies RouteConfig);
 }
 
-/** Writes the API docs of every address that documentPath named, in the OpenAPI format. */
+/** Builds the OpenAPI document from every endpoint registered with documentPath. */
 export function buildOpenApi(): OpenApiDocument {
   try {
     return toSnakeDocument(generate(registry.definitions)) as OpenApiDocument;
@@ -89,8 +89,8 @@ function getAddress(definition: Definition): string[] {
   return definition.type === 'route' ? [`${definition.route.method.toUpperCase()} ${definition.route.path}`] : [];
 }
 
-/** Lists the addresses of features, such as GET /api/v1/notes/{id}. */
-// shortcut: a router inside the router of a feature is not seen, give it a feature of its own.
+/** Lists the endpoints of all features, such as GET /api/v1/notes/{id}. */
+// shortcut: routers nested inside a feature's router are not found, give them a feature of their own.
 export function listRoutes(features: Feature[]): string[] {
   return features.flatMap(({ path, router }) =>
     router.stack.flatMap(({ route }) => {
@@ -102,7 +102,7 @@ export function listRoutes(features: Feature[]): string[] {
   );
 }
 
-/** Says which addresses have no docs, or gives null when none is missing. */
+/** Returns a message that names the undocumented endpoints, or null if there are none. */
 export function describeMissingDocs(features: Feature[]): string | null {
   const documented = registry.definitions.flatMap(getAddress);
   const missing = listRoutes(features).filter((address) => !documented.includes(address));
@@ -117,7 +117,7 @@ function toDocsPath(path: string): string {
   return `${API_PREFIX}${path.replace(/:(\w+)/g, '{$1}')}`;
 }
 
-/** The schemas have camelCase names, and the JSON of the API has snake_case ones. */
+/** Schemas use camelCase names, while the JSON of the API uses snake_case. */
 function toSnakeDocument(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(toSnakeDocument);
   if (typeof value !== 'object' || value === null) return value;

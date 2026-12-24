@@ -6,7 +6,7 @@ import { useApiQuery } from '@/hooks/use-api-query';
 
 const refresh = [queryKeys.notes.all];
 
-/** The notes that fit a search and a filter, page by page. */
+/** The notes that match a search and a filter, page by page. */
 export function useNotes(query: NotesQuery = {}) {
   return useApiList({ queryKey: queryKeys.notes.list(query), load: (page) => listNotes(query, page) });
 }

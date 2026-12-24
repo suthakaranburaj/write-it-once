@@ -3,8 +3,8 @@ import { type DayOptions, type DayTotal, fillDays } from '@/database/days';
 import { getField, getModel, matchAll, type ModelName, toConditions } from '@/database/models';
 
 /**
- * Counts the records of each day, or adds up valueField. Days without a record have 0, and `to` is not part of the
- * range. In a collection whose documents can come back, add the filter { deletedAt: null }.
+ * Counts the records per day, or sums up valueField. Days without records get 0, and `to` is exclusive. For collections
+ * with soft delete, add the filter { deletedAt: null }.
  * @words sum, chart, report, statistics, daily
  */
 export async function getTotalsByDay(options: DayOptions<ModelName>): Promise<DayTotal[]> {

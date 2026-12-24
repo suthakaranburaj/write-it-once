@@ -13,7 +13,7 @@ const useThings = () =>
     queryKey: ['things'],
     load: ({ cursor, signal }) => api.get<{ id: string }[]>('/things', { query: { cursor }, signal }),
   });
-/** The next request waits until the test calls the function that this gives back. */
+/** Holds back the next response until the test calls the returned function. */
 function answerLater(answer: Response) {
   const { promise, finish } = hold<Response>();
   fetchMock.mockReturnValueOnce(promise);
@@ -27,9 +27,9 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
 });
 
-it('loads more, and shows an item once that is on two pages', async () => {
+it('loads more, and shows an item only once when it is on two pages', async () => {
   fetchMock.mockResolvedValueOnce(createAnswer([{ id: 'a' }, { id: 'b' }], { nextCursor: 'next' }));
-  // Somebody added an item in the meantime, so b moved to the second page.
+  // Someone added an item in the meantime, so b moved to the second page.
   const showSecondPage = answerLater(createAnswer([{ id: 'b' }, { id: 'c' }], { nextCursor: null }));
   const { result } = renderList();
   expect(result.current).toMatchObject({ state: 'loading', items: [], hasMore: false });
@@ -78,7 +78,7 @@ it('loads the next page after a reload that is still running, and loses neither'
   expect(fetchMock.mock.lastCall?.[0]).toBe('/api/v1/things?cursor=new');
 });
 
-it('keeps the items when loading more fails, and loadMore tries again', async () => {
+it('keeps the items when loading more fails, and loadMore retries', async () => {
   fetchMock.mockResolvedValueOnce(createAnswer([{ id: 'a' }], { nextCursor: 'next' }));
   fetchMock.mockResolvedValueOnce(createAnswer(null, { status: 400 }));
   fetchMock.mockResolvedValueOnce(createAnswer([{ id: 'b' }], { nextCursor: null }));
@@ -101,7 +101,7 @@ it('keeps the items when loading more fails, and loadMore tries again', async ()
   });
 });
 
-it('loadMore also tries again when the first page failed', async () => {
+it('loadMore also retries when the first page failed', async () => {
   fetchMock.mockResolvedValueOnce(createAnswer(null, { status: 400, message: 'No.' }));
   fetchMock.mockResolvedValueOnce(createAnswer([], { nextCursor: null }));
   const { result } = renderList();

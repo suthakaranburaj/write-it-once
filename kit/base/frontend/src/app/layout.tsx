@@ -6,7 +6,7 @@ import { messages } from '@/messages/messages';
 export const metadata: Metadata = {
   title: messages.common.projectName,
   description: messages.common.projectDescription,
-  // Says that there is no icon yet, because each visit would show an error. Delete this line when you add app/icon.png.
+  // An empty icon, because browsers log a 404 for a missing one. Delete this line when you add app/icon.png.
   icons: { icon: 'data:,' },
 };
 

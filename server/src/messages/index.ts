@@ -6,7 +6,7 @@ import { notesMessages } from '@/messages/notes.messages';
 import { serverMessages } from '@/messages/server.messages';
 import { validationMessages } from '@/messages/validation.messages';
 
-/** Every text that a user or the log shows. One file for each feature. */
+/** Every text that users or the log get to see, with one file per feature. */
 export const messages = {
   common: commonMessages,
   database: databaseMessages,

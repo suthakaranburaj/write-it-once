@@ -3,7 +3,7 @@ import { isDuplicate } from '@/database/errors';
 import type { RequestKeyStore, StoredAnswer } from '@/database/request-key-store';
 
 /**
- * Keeps the keys of requests that may arrive twice, with their answers.
+ * Stores idempotency keys together with their responses.
  * @words idempotency, repeat, double, twice
  */
 export const requestKeys: RequestKeyStore = {
@@ -17,7 +17,7 @@ export const requestKeys: RequestKeyStore = {
       if (!isDuplicate(error)) throw error;
     }
     const taken = await requestKey.findUnique({ where: { key } });
-    // Given back in this very moment: the next try gets it.
+    // Released at this very moment, so the next attempt gets it.
     if (!taken) return { requestHash, answer: null };
     const { statusCode, answerJson } = taken;
     const answer: StoredAnswer | null =

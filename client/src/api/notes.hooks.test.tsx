@@ -27,7 +27,7 @@ it('lists notes with a search and a filter', async () => {
   expect(fetchMock.mock.lastCall?.[0]).toBe('/api/v1/notes?search=milk&is_pinned=true&sort=-created_at');
 });
 
-it('creates, changes and deletes a note, and loads what is shown again each time', async () => {
+it('creates, changes and deletes a note, and reloads the visible data each time', async () => {
   fetchMock.mockImplementation(() => Promise.resolve(createAnswer(note)));
   const { result } = renderHookWithData(() => ({
     note: useNote(note.id),

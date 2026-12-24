@@ -6,7 +6,7 @@ const runningRequest = new AsyncLocalStorage<string>();
 const runOutside = AsyncLocalStorage.snapshot();
 
 /**
- * Makes a logger that hides secrets and adds the request id. Tests use it to read the lines.
+ * Creates a logger that masks secrets and adds the request id. Tests pass a destination to read the lines.
  * @words log, pino, test
  */
 export function createLogger(destination?: DestinationStream): Logger {
@@ -34,14 +34,14 @@ export function createLogger(destination?: DestinationStream): Logger {
 }
 
 /**
- * Writes lines into the log, as JSON. Use it instead of console.log.
+ * Writes structured log lines as JSON. Use it instead of console.log.
  * @words log, print, console, debug
  */
-// Each line is written at once. In the background, the reason of a crash could get lost when the process ends.
+// Synchronous, because buffered lines would be lost when the process crashes, and they hold the reason.
 export const logger = createLogger(pino.destination({ dest: 1, sync: true }));
 
 /**
- * Runs work so that every log line inside it gets the id of the request.
+ * Runs work so that every log line inside it carries the request id.
  * @words log, trace, context
  */
 export function runWithRequestId<T>(requestId: string, work: () => T): T {
@@ -49,8 +49,8 @@ export function runWithRequestId<T>(requestId: string, work: () => T): T {
 }
 
 /**
- * Runs work that lives longer than its request. It keeps the id of the request, but it is not part of a transaction that
- * is running, because that one may be over before the work is done.
+ * Runs work that outlives its request. It keeps the request id but leaves the current transaction, which may be over
+ * before the work is done.
  * @words background, context, transaction
  */
 export function runDetached<T>(work: () => T): T {

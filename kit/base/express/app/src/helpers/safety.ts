@@ -3,12 +3,12 @@ import { LOG_DEPTH, RANDOM_TOKEN_BYTES } from '@/constants/limits';
 
 const HIDDEN = '[hidden]';
 const HIDDEN_NAMES = ['password', 'token', 'secret', 'authorization', 'cookie', 'apikey', 'phone'];
-// Both patterns have an upper length, so that a very long text can't hold up the server.
+// Both patterns have an upper length limit, so that a very long input can't stall the server.
 const LOGIN_IN_ADDRESS = /\b([a-z][a-z\d+.-]{0,20}:\/\/)\S{0,500}@/gi;
 const EMAIL = /([\p{L}\p{N}])[\p{L}\p{N}._%+-]{0,63}@([\p{L}\p{N}-]{1,63}\.[\p{L}\p{N}.-]{1,190})/gu;
 
 /**
- * Makes a random text that nobody can guess, for links and codes. It fits into an address.
+ * Creates an unguessable, URL-safe random string for links and codes.
  * @words secret, invite, link, code
  */
 export function createRandomToken(bytes = RANDOM_TOKEN_BYTES): string {
@@ -16,7 +16,7 @@ export function createRandomToken(bytes = RANDOM_TOKEN_BYTES): string {
 }
 
 /**
- * Gives a copy for the log, without passwords, keys, phone numbers and full email addresses.
+ * Returns a copy that is safe to log, without passwords, keys, phone numbers or full email addresses.
  * @words hide, log, private, redact
  */
 export function maskSensitive(value: unknown): unknown {
@@ -30,7 +30,7 @@ function mask(value: unknown, parents: object[]): unknown {
   const path = [...parents, value];
   if (Array.isArray(value)) return value.map((item) => mask(item, path));
   if (ArrayBuffer.isView(value)) return `[${String(value.byteLength)} bytes]`;
-  // The text and the place of an error are not listed among its own fields.
+  // The name, message and stack of an error are not enumerable, so a spread alone would miss them.
   const { name, message, stack, cause } = value as Partial<Error>;
   // eslint-disable-next-line @typescript-eslint/no-misused-spread -- only the fields count here, for a log line
   const fields = value instanceof Error ? { ...value, name, message, stack, cause } : value;

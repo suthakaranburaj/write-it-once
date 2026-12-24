@@ -1,6 +1,6 @@
 /**
- * Opens the share window of the phone or computer. Where there is none, it copies the link. Without https a browser
- * allows neither, and then it gives failed, so show the link itself.
+ * Opens the system's share dialog, or copies the link where there is none. Without https browsers allow neither, and
+ * the result is "failed": show the link itself in that case.
  * @words share, copy, whatsapp, clipboard, link
  */
 export async function shareLink({ title, url = '' }: { title: string; url?: string }) {

@@ -16,7 +16,7 @@ try {
   });
 } catch (error) {
   if (!(error instanceof StartError)) throw error;
-  // Written at once, because the process ends in the next line.
+  // Synchronous, because the process exits on the next line.
   writeSync(process.stderr.fd, `${error.message}\n`);
   process.exit(EXIT_CODES.cannotStart);
 }

@@ -5,14 +5,14 @@ beforeEach(() => {
   window.localStorage.clear();
 });
 
-it('keeps a value and takes it away', () => {
+it('stores and removes a value', () => {
   expect(safeStorage.set('draft', { title: 'Milk' })).toBe(true);
   expect(safeStorage.get('draft', null)).toEqual({ title: 'Milk' });
   safeStorage.remove('draft');
   expect(safeStorage.get('draft', 'nothing')).toBe('nothing');
 });
 
-it('gives the fallback when storage is blocked or holds broken text', () => {
+it('returns the fallback when storage is blocked or contains broken data', () => {
   window.localStorage.setItem('draft', '{"title":');
   expect(safeStorage.get('draft', 'nothing')).toBe('nothing');
   vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
@@ -25,7 +25,7 @@ it('gives the fallback when storage is blocked or holds broken text', () => {
   }).not.toThrow();
 });
 
-it('gives the fallback on the server, where there is no browser', () => {
+it('returns the fallback on the server, where there is no browser', () => {
   vi.stubGlobal('window', undefined);
   expect(safeStorage.get('draft', 'nothing')).toBe('nothing');
   expect(safeStorage.set('draft', 1)).toBe(false);

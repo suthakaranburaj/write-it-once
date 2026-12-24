@@ -7,7 +7,7 @@ export const commonMessages = {
   tooManyRequests: 'Too many requests. Please wait a minute and try again.',
   tooLarge: 'This request is too large.',
   stillSaving: 'This is still being saved. Please wait a moment and check the list.',
-  wrongRequestKey: 'The header Idempotency-Key can have at most 100 characters.',
-  otherData: 'This request was already sent with other data.',
+  wrongRequestKey: 'The Idempotency-Key header can have at most 100 characters.',
+  otherData: 'This request was already sent with different data.',
   linkedRecord: 'This belongs to something that does not exist, or something else still needs it.',
 } as const;

@@ -1,7 +1,7 @@
 import { isPlainObject } from 'es-toolkit';
 
 /**
- * Changes one name to snake_case: createdAt becomes created_at.
+ * Converts a name to snake_case: createdAt becomes created_at.
  * @words camel, rename, field
  */
 export function toSnakeName(name: string): string {
@@ -9,7 +9,8 @@ export function toSnakeName(name: string): string {
 }
 
 /**
- * Changes one name to camelCase: created_at becomes createdAt. A digit after _ stays, so line_2 is the same in both.
+ * Converts a name to camelCase: created_at becomes createdAt. An underscore before a digit stays, so line_2 is the same
+ * in both.
  * @words snake, rename, field
  */
 export function toCamelName(name: string): string {
@@ -17,7 +18,7 @@ export function toCamelName(name: string): string {
 }
 
 /**
- * Changes every name inside a value to snake_case, for JSON. The inside of a field that ends in _json stays as it is.
+ * Converts all keys of a value to snake_case, for JSON. The content of fields that end in _json is left alone.
  * @words camel, rename, request, convert
  */
 export function toSnakeKeys(value: unknown): unknown {
@@ -25,7 +26,7 @@ export function toSnakeKeys(value: unknown): unknown {
 }
 
 /**
- * Changes every name inside a value to camelCase, for TypeScript. The inside of a field that ends in _json stays as it is.
+ * Converts all keys of a value to camelCase, for TypeScript. The content of fields that end in _json is left alone.
  * @words snake, rename, answer, convert
  */
 export function toCamelKeys(value: unknown): unknown {

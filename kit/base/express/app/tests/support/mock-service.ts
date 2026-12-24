@@ -9,7 +9,7 @@ type Answer = { status?: number; body?: unknown; text?: string; delayMs?: number
 type Call = { method: string; path: string; body: unknown };
 
 /**
- * Starts a small real server on this computer that stands in for another service, and remembers every call.
+ * Starts a small local server that stands in for an external service and records every call.
  * @words fake, external, api, stub
  */
 export async function mockService(answer: Answer): Promise<{ url: string; calls: Call[]; stop(): Promise<void> }> {

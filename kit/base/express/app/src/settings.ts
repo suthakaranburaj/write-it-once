@@ -30,7 +30,7 @@ const settingsSchema = z.object({
 let loadedSettings: Settings | undefined;
 
 /**
- * Checks the settings and gives them their types. An error names every wrong setting, but never its value.
+ * Validates and types the settings. An error names every invalid setting, but never its value.
  * @words environment, env, check
  */
 export function readSettings(source: Record<string, string | undefined>): Settings {
@@ -47,7 +47,7 @@ export function readSettings(source: Record<string, string | undefined>): Settin
     serverHost: settings.SERVER_HOST,
     serverPort: settings.SERVER_PORT,
     databaseUrl: settings.DATABASE_URL,
-    // A browser never sends a slash at the end.
+    // Browsers send the origin without a trailing slash.
     allowedOrigins: settings.ALLOWED_ORIGINS.split(',')
       .map((origin) => origin.trim().replace(/\/$/, ''))
       .filter((origin) => origin !== ''),
@@ -57,8 +57,8 @@ export function readSettings(source: Record<string, string | undefined>): Settin
 }
 
 /**
- * Gives the settings of the project. The first call reads the .env file in the project's root.
- * A setting that the computer itself already has wins over the file.
+ * Returns the settings of the project. The first call reads the .env file in the project root. Existing environment
+ * variables take precedence over the file.
  * @words environment, env, config
  */
 export function getSettings(): Settings {

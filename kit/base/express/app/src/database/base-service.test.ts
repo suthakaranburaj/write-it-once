@@ -43,13 +43,13 @@ describe('create, find, update and delete', () => {
     expect(await notesService.find(note.id)).toEqual(note);
   });
 
-  it('gives null for an unknown id, and 404 when changing or deleting one', async () => {
+  it('returns null for an unknown id, and 404 when changing or deleting one', async () => {
     expect(await notesService.find(newId())).toBeNull();
     await expect(notesService.update(newId(), { title: 'x' })).rejects.toThrow(notFound);
     await expect(notesService.delete(newId())).rejects.toThrow(notFound);
   });
 
-  it('gives 409 for a title that exists', async () => {
+  it('returns 409 for a title that already exists', async () => {
     await createTestNote({ title: 'milk' });
     const other = await createTestNote({ title: 'bread' });
     await expect(createTestNote({ title: 'milk' })).rejects.toThrow(alreadyExists);
@@ -72,7 +72,7 @@ describe('create, find, update and delete', () => {
     expect(await notesService.count()).toBe(0);
   });
 
-  it('says that notes cannot come back', async () => {
+  it('says that notes cannot be restored', async () => {
     const { id } = await createTestNote();
     await expect(notesService.softDelete(id)).rejects.toThrow(/canRestore/);
     await expect(notesService.restore(id)).rejects.toThrow(/canRestore/);
@@ -81,7 +81,7 @@ describe('create, find, update and delete', () => {
 });
 
 describe('lists', () => {
-  it('pages through rows with the same time without losing or repeating one', async () => {
+  it('pages through rows with the same time without skipping or repeating one', async () => {
     const sameTime = new Date('2026-01-31T10:00:00.123Z');
     for (const title of ['a', 'b', 'c', 'd', 'e']) await createTestNote({ title, createdAt: sameTime });
     for (const direction of ['asc', 'desc'] as const) {
@@ -154,7 +154,7 @@ describe('lists', () => {
     );
   });
 
-  it('refuses the cursor of another order', async () => {
+  it('rejects a cursor from another sort order', async () => {
     for (const title of ['a', 'b']) await createTestNote({ title });
     const { nextCursor } = await list({ limit: 1, sort: { field: 'title', direction: 'asc' } });
     await expect(list({ cursor: nextCursor ?? '' })).rejects.toThrow(
@@ -163,14 +163,14 @@ describe('lists', () => {
   });
 });
 
-describe('several changes that belong together', () => {
+describe('transactions', () => {
   const otherService = createBaseService<NoteRecord, NoteCreate, NoteUpdate>({
     model: noteModel,
     messages: messages.notes,
   });
   const fail = () => Promise.reject(new Error('third step'));
 
-  it('saves nothing when one step of a transaction fails', async () => {
+  it('saves nothing when one step fails', async () => {
     const work = withTransaction(async () => {
       const { id } = await createTestNote({ title: 'a' });
       await otherService.create({ title: 'b' });
@@ -181,7 +181,7 @@ describe('several changes that belong together', () => {
     expect(await notesService.count()).toBe(0);
   });
 
-  it('a failed transaction does not undo what somebody else saved in the meantime', async () => {
+  it('a failed transaction does not undo what someone else saved in the meantime', async () => {
     let showStarted = () => {};
     const started = new Promise<void>((resolve) => (showStarted = resolve));
     const failing = withTransaction(async () => {
@@ -198,7 +198,7 @@ describe('several changes that belong together', () => {
     expect(await listTitles({})).toEqual(['kept']);
   });
 
-  it('a transaction inside another one belongs to the outer one', async () => {
+  it('a nested transaction joins the outer one', async () => {
     const work = withTransaction(async () => {
       await withTransaction(() => otherService.create({ title: 'a' }));
       await fail();
@@ -207,7 +207,7 @@ describe('several changes that belong together', () => {
     expect(await notesService.count()).toBe(0);
   });
 
-  it('saves everything and gives the result when all steps work', async () => {
+  it('saves everything and returns the result when all steps succeed', async () => {
     expect(await withTransaction(async () => (await createTestNote({ title: 'a' })).title)).toBe('a');
     expect(await notesService.count()).toBe(1);
   });
@@ -219,7 +219,7 @@ describe('several changes that belong together', () => {
     expect(await notesService.createMany([])).toBe(0);
   });
 
-  it('upsert creates, then changes the same row', async () => {
+  it('upsert creates a row, then updates the same one', async () => {
     const save = (body: string) =>
       notesService.upsert({ match: { title: 'a' }, create: { title: 'a', body }, update: { body } });
     const first = await save('one');
@@ -240,7 +240,7 @@ describe('several changes that belong together', () => {
     expect(await notesService.count()).toBe(1);
   });
 
-  it('work in the background is not part of the transaction that started it', async () => {
+  it('background work is not part of the transaction that started it', async () => {
     await withTransaction(async () => {
       await createTestNote({ title: 'a' });
       runInBackground('make b', async () => {
@@ -251,7 +251,7 @@ describe('several changes that belong together', () => {
     expect(await listTitles({})).toEqual(['a', 'b']);
   });
 
-  it('upsert makes one row when many ask at the same moment', async () => {
+  it('upsert creates one row when many requests arrive at once', async () => {
     const save = () => notesService.upsert({ match: { title: 'a' }, create: { title: 'a' }, update: { body: 'x' } });
     const notes = await Promise.all(Array.from({ length: 5 }, save));
     expect(new Set(notes.map((note) => note.id)).size).toBe(1);
@@ -274,7 +274,7 @@ describe('counts and totals', () => {
     ]);
   });
 
-  describe('for each day', () => {
+  describe('per day', () => {
     const range = { from: new Date('2026-01-30T18:30:00Z'), to: new Date('2026-02-02T18:30:00Z') };
     const read = (filters?: Filters) =>
       getTotalsByDay({ model: noteModel, dateField: 'createdAt', ...range, timeZone: 'Asia/Kolkata', filters });
@@ -301,7 +301,7 @@ describe('counts and totals', () => {
       expect((await read(filters)).map(({ total }) => total)).toEqual([0, 1, 0]);
     });
 
-    it('takes only fields that the model has', async () => {
+    it('accepts only fields that the model has', async () => {
       const wrong = getTotalsByDay({ model: noteModel, dateField: 'created_at; DROP TABLE notes', ...range });
       await expect(wrong).rejects.toThrow(/no field/);
       await expect(read({ body: null, 'x" OR 1=1': 1 })).rejects.toThrow(/no field/);
@@ -309,7 +309,7 @@ describe('counts and totals', () => {
   });
 });
 
-it('refuses a test database whose name does not end in _test', () => {
+it('rejects a test database whose name does not end in _test', () => {
   for (const url of ['postgresql://u:secret@h/notes', 'mongodb+srv://u:secret@h/notes?x=_test', 'file:./data/app.db']) {
     expect(() => {
       checkTestDatabaseName(url);

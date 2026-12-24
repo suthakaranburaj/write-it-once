@@ -30,7 +30,7 @@ it.each(cases)('$name', async ({ method, path, body, status, fields }) => {
 });
 
 describe('saving', () => {
-  it('gives exactly the listed fields, and the same ones again when loading', async () => {
+  it('returns exactly the listed fields, and the same ones when loading', async () => {
     const saved = await app.post('/notes').send({ title: ' Buy milk ', is_pinned: true, is_admin: true });
     const note = readNote(saved);
     expect(Object.keys(note).sort()).toEqual(['body', 'created_at', 'id', 'is_pinned', 'title', 'updated_at']);
@@ -39,7 +39,7 @@ describe('saving', () => {
     expect(readNote(await app.get(`/notes/${note.id}`))).toEqual(note);
   });
 
-  it('gives 409 for a title that exists, on create and on change', async () => {
+  it('returns 409 for a title that already exists, on create and on update', async () => {
     await createTestNote({ title: 'Buy milk' });
     const { id } = await createTestNote({ title: 'Buy bread' });
     const conflict = { statusCode: 409, message: messages.notes.alreadyExists };
@@ -55,14 +55,14 @@ describe('saving', () => {
     await expectSaved(note.id, { title });
   });
 
-  it('takes a title of 200 characters and refuses a longer one', async () => {
+  it('accepts a title of 200 characters and rejects a longer one', async () => {
     expect((await app.post('/notes').send({ title: 'x'.repeat(200) })).status).toBe(201);
     expectError(await app.post('/notes').send({ title: 'x'.repeat(201) }), { statusCode: 422, field: 'title' });
   });
 });
 
 describe('changing and deleting', () => {
-  it('changes only what was sent, and null empties the text', async () => {
+  it('changes only what was sent, and null clears the text', async () => {
     const { id } = await createTestNote({ title: 'Buy milk', body: '2 litres', isPinned: true });
     const answer = await app.patch(`/notes/${id}`).send({ body: null });
     expect(answer.status).toBe(200);
@@ -86,7 +86,7 @@ describe('the list', () => {
     expect(answer.body).toMatchObject({ data: [], meta: { limit: 20, next_cursor: null } });
   });
 
-  it('has the newest first, and leads to the next page', async () => {
+  it('lists the newest first, and links to the next page', async () => {
     for (const day of [1, 2, 3]) await createTestNote({ title: `${day}`, createdAt: new Date(`2026-01-0${day}`) });
     const first = await app.get('/notes?limit=2');
     expect(readTitles(first)).toEqual(['3', '2']);
@@ -105,7 +105,7 @@ describe('the list', () => {
   });
 });
 
-it('gives 500 without details when the database fails', async () => {
+it('returns 500 without details when the database fails', async () => {
   vi.spyOn(notesService, 'find').mockRejectedValue(new Error('password=abc'));
   const { id } = await createTestNote();
   const answer = await app.get(`/notes/${id}`);

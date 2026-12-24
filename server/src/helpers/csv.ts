@@ -8,8 +8,8 @@ const FORMULA_START = /^[=+\-@\t\r\n＝＋－＠]/;
 const CELL = /(?:"([^"]*(?:""[^"]*)*)"|([^",\r\n]*))(,|\r\n|\n|\r|$)/y;
 
 /**
- * Writes rows as a CSV file that opens correctly in Excel. A text that starts like a formula gets ' in front,
- * so that Excel doesn't run it.
+ * Writes rows as a CSV file that opens correctly in Excel. Text that looks like a formula is prefixed with ' so that
+ * Excel doesn't execute it.
  * @words excel, export, table, download
  */
 export function toCsv(rows: Record<string, unknown>[], columns: { key: string; title: string }[]): string {
@@ -18,7 +18,7 @@ export function toCsv(rows: Record<string, unknown>[], columns: { key: string; t
 }
 
 /**
- * Reads a CSV file into one object for each row, with the titles of the first line as names.
+ * Parses a CSV file into one object per row, with the header line as keys.
  * @words excel, import, table, upload
  */
 export function parseCsv(text: string): Record<string, string>[] {
@@ -61,9 +61,9 @@ function readRows(text: string): Row[] {
       row = { line, cells: [] };
     }
   }
-  if (row.cells.length > 0) rows.push({ ...row, cells: [...row.cells, ''] }); // the text ended with a comma
+  if (row.cells.length > 0) rows.push({ ...row, cells: [...row.cells, ''] }); // the file ended with a comma
   const lastFull = rows.findLastIndex(({ cells }) => cells.join(',') !== '');
-  return rows.slice(0, lastFull + 1); // empty lines at the end are no rows
+  return rows.slice(0, lastFull + 1); // drops empty lines at the end
 }
 
 function refuse(message: string): AppError {

@@ -3,11 +3,11 @@ import { formatNumber } from '@/helpers/format-number';
 import { messages } from '@/messages/messages';
 
 const listFormat = new Intl.ListFormat(LOCALE);
-// It knows which signs belong together, such as the parts of a Tamil letter or of an emoji.
+// Keeps combined characters together, such as the parts of a Tamil letter or an emoji.
 const letters = new Intl.Segmenter(LOCALE);
 
 /**
- * Joins words as in a sentence: A, B and C.
+ * Joins words the way a sentence does: A, B and C.
  * @words join, and, comma, names
  */
 export function formatList(items: string[]): string {
@@ -15,7 +15,7 @@ export function formatList(items: string[]): string {
 }
 
 /**
- * Gives the first letters of the first and the last name, for a picture that is missing.
+ * Returns the initials of the first and last name, as a stand-in for a missing picture.
  * @words avatar, name, letters, profile
  */
 export function getInitials(name: string): string {
@@ -30,7 +30,7 @@ function getFirstLetter(word = ''): string {
 }
 
 /**
- * Counts things with the right word: 1 note, 2 notes. Give the word for many when it doesn't just end with s.
+ * Formats a count with the right noun form: 1 note, 2 notes. Pass the plural if it isn't formed with an s.
  * @words count, plural, many, items
  */
 export function pluralize(count: number, one: string, many = `${one}s`): string {
@@ -38,7 +38,7 @@ export function pluralize(count: number, one: string, many = `${one}s`): string 
 }
 
 /**
- * Shortens a text without cutting a letter or an emoji in half. The dots count as one letter.
+ * Shortens text without splitting a character or an emoji. The ellipsis counts as one character.
  * @words shorten, cut, preview
  */
 export function truncate(text: string, maxLength: number): string {

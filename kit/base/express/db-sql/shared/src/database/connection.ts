@@ -9,7 +9,8 @@ import { getSettings } from '@/settings';
 let client: PrismaClient | undefined;
 
 /**
- * Gives the one Prisma client of the server, made on first use. Services use getDatabase from transaction.ts instead.
+ * Returns the server's single Prisma client, created on first use. Services use getDatabase from transaction.ts
+ * instead.
  * @words prisma, client, connect
  */
 export function getDatabaseClient(): PrismaClient {
@@ -19,16 +20,16 @@ export function getDatabaseClient(): PrismaClient {
 }
 
 /**
- * Opens the connection before the first request needs it. A lost connection is opened again by itself.
+ * Opens the connection before the first request needs it. A lost connection is restored automatically.
  * @words database, open, start
  */
 export async function connectDatabase(): Promise<void> {
-  // A query, because Prisma's own $connect doesn't talk to the database yet.
+  // Runs a query, because Prisma's $connect doesn't contact the database yet.
   await getDatabaseClient().$queryRaw`SELECT 1`;
 }
 
 /**
- * Closes every connection to the database.
+ * Closes all connections to the database.
  * @words database, stop, end
  */
 export async function closeDatabase(): Promise<void> {
@@ -37,7 +38,7 @@ export async function closeDatabase(): Promise<void> {
 }
 
 /**
- * Says whether the database answers.
+ * Checks whether the database responds.
  * @words database, health, alive
  */
 export async function pingDatabase(): Promise<boolean> {

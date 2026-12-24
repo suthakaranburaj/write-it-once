@@ -5,12 +5,12 @@ import { AppError } from '@/helpers/errors';
 import { logger } from '@/helpers/logger';
 import { messages } from '@/messages';
 
-/** How the body parser of Express names its errors, for example entity.parse.failed. */
+/** Prefixes that Express's body parser uses for its error types, such as entity.parse.failed. */
 const BODY_PROBLEM = /^(charset|encoding|entity|request)\./;
 
 /**
- * The one place that answers errors. An AppError is shown to the user. Everything else is a bug: the details go into
- * the log, and the user only sees that something went wrong.
+ * The only place that turns errors into responses. The user sees the message of an AppError. Everything else is a bug:
+ * the details go to the log, and the user only learns that something went wrong.
  * @words catch, failure, bug, 500
  */
 export const errorHandler: ErrorRequestHandler = (error: unknown, _request, response, _next) => {
@@ -21,8 +21,8 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, _request, resp
 };
 
 /**
- * Express itself refuses some requests before a feature sees them, with a status from 400 to 499. The errors of other
- * services often have a status too, but that is their answer to us and not our answer to the visitor.
+ * Express rejects some requests itself, with a status from 400 to 499, before a feature sees them. Errors from other
+ * services often carry a status as well, but that is their response to us and not ours to the visitor.
  */
 function readRequestError(error: unknown): AppError | null {
   const { status, type } = (error ?? {}) as { status?: unknown; type?: unknown };

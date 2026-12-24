@@ -1,4 +1,4 @@
-// Runs the browser test of a project. This computer needs an installed Chrome or Edge for it.
+// Runs a project's browser test. Needs Chrome or Edge on this machine.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { once } from 'node:events';
@@ -32,7 +32,7 @@ function runBrowserTests() {
   const { status, stdout, stderr } = spawnSync(process.execPath, ['node_modules/@playwright/test/cli.js', 'test'], {
     cwd: targetFolder,
     encoding: 'utf8',
-    // Also on GitHub with the Chrome of the computer, as a student runs it.
+    // Uses the installed Chrome on GitHub too, as it would on a user's machine.
     env: { ...process.env, CI: '' },
   });
   return { status, output: stdout + stderr };
@@ -43,7 +43,7 @@ const getWebsiteStatus = () =>
     () => null,
   );
 
-test('finds Chrome first, then Edge, and nothing when there is neither', () => {
+test('finds Chrome first, then Edge, and nothing if neither is installed', () => {
   const find = (pattern) => findBrowser((file) => pattern.test(file));
   assert.equal(find(/chrome|edge/i), 'chrome');
   assert.equal(find(/edge/i), 'msedge');
@@ -51,14 +51,14 @@ test('finds Chrome first, then Edge, and nothing when there is neither', () => {
   assert.notEqual(findBrowser(), null);
 });
 
-test('starts the project, opens its page in a browser and stops it again', async () => {
+test('starts the project, opens its page in a browser and stops it', async () => {
   const { status, output } = runBrowserTests();
   assert.equal(status, 0, output);
   assert.match(output, /1 passed/);
   assert.equal(await getWebsiteStatus(), null);
 });
 
-test('uses the project that runs already, and leaves it on', async () => {
+test('uses a project that is already running, and leaves it running', async () => {
   const start = run('start', '--background');
   assert.equal(start.status, 0, start.output);
   const { status, output } = runBrowserTests();
@@ -73,5 +73,5 @@ test('never tests the website of another project, and says whose port it is', as
   const { status, output } = runBrowserTests();
   other.close();
   assert.notEqual(status, 0, output);
-  assert.match(output, new RegExp(`Port ${CLIENT_PORT} is used .*CLIENT_PORT in \\.env`));
+  assert.match(output, new RegExp(`Port ${CLIENT_PORT} is already in use .*CLIENT_PORT in \\.env`));
 });

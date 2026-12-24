@@ -6,7 +6,7 @@ const DAY_MS = 24 * HOUR_MS;
 const DAYS_IN_WEEK = 7;
 
 /**
- * Gives the day of a moment in a time zone, such as 2026-02-01.
+ * Returns the calendar day of a moment in a time zone, such as 2026-02-01.
  * @words date, day, format, zone
  */
 export function toIsoDate(date: Date, timeZone = TIME_ZONE): string {
@@ -14,7 +14,7 @@ export function toIsoDate(date: Date, timeZone = TIME_ZONE): string {
 }
 
 /**
- * Says whether a time has come. null never ends.
+ * Checks whether a point in time has passed. null never expires.
  * @words deadline, over, past, valid
  */
 export function isExpired(expiresAt: Date | null, now = new Date()): boolean {
@@ -22,7 +22,7 @@ export function isExpired(expiresAt: Date | null, now = new Date()): boolean {
 }
 
 /**
- * Adds days, hours and minutes to a moment. A day always has 24 hours here.
+ * Adds days, hours and minutes to a moment. A day is always 24 hours here.
  * @words plus, later, deadline, minus
  */
 export function addDuration(date: Date, duration: { days?: number; hours?: number; minutes?: number }): Date {
@@ -31,8 +31,8 @@ export function addDuration(date: Date, duration: { days?: number; hours?: numbe
 }
 
 /**
- * Gives the start and the end of today, this week (from Monday) or this month in a time zone.
- * The end is not part of the range: use from <= time and time < to.
+ * Returns the start and end of today, this week (from Monday) or this month in a time zone. The end is exclusive: use
+ * from <= time and time < to.
  * @words period, filter, report, between
  */
 export function getDateRange(
@@ -50,7 +50,7 @@ export function getDateRange(
   return { from: toDate(month, monday), to: toDate(month, monday + DAYS_IN_WEEK) };
 }
 
-/** Gives a Date whose UTC parts are what a clock in the time zone shows. */
+/** Returns a Date whose UTC fields hold the local time of the time zone. */
 function readLocalTime(date: Date, timeZone: string): Date {
   const parts = new Intl.DateTimeFormat('en', {
     timeZone,
@@ -66,12 +66,12 @@ function readLocalTime(date: Date, timeZone: string): Date {
   return new Date(Date.UTC(read('year'), read('month') - 1, read('day'), read('hour'), read('minute'), read('second')));
 }
 
-/** Gives the moment at which a day starts in the time zone. `day` is midnight of that day in UTC. */
+/** Returns the moment at which a day starts in the time zone. `day` is midnight UTC of that day. */
 function startOfDay(day: number, timeZone: string): Date {
   const getOffset = (time: number) => readLocalTime(new Date(time), timeZone).getTime() - time;
   const guess = day - getOffset(day);
-  // The second look is for days on which the clocks change.
+  // A second pass for days on which the clocks change.
   const start = day - getOffset(guess);
-  // When they change at midnight, 0 o'clock doesn't exist, and the second look can end up in the day before.
+  // If they change at midnight, 00:00 doesn't exist, and the second pass can land on the previous day.
   return new Date(start + getOffset(start) < day ? guess : start);
 }

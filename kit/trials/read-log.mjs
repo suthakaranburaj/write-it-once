@@ -9,7 +9,7 @@ export function readLog(text, tool) {
   return READERS[tool](events);
 }
 
-/** A run that broke off can end in the middle of a line. */
+/** An interrupted run can end in the middle of a line. */
 function parseLine(line) {
   try {
     return [JSON.parse(line)];
@@ -31,7 +31,7 @@ function readClaudeLog(events) {
     .filter(({ type }) => type === 'assistant')
     .flatMap(({ message }) => message.content.filter(({ type }) => type === 'tool_use'));
   const inputsOf = (...names) => calls.filter(({ name }) => names.includes(name)).map(({ input }) => input);
-  // Each result has the total of the whole session so far, with the agents that it started. `usage` leaves those out.
+  // Each result holds the running total of the session, including any agents it started. `usage` leaves those out.
   const models = Object.values(results.at(-1)?.modelUsage ?? {});
   const sum = (field) => models.reduce((total, used) => total + used[field], 0);
   return {
@@ -61,8 +61,8 @@ function readClaudeLog(events) {
 }
 
 /**
- * Versions 1 and 2 give some tools and inputs other names. Neither writes down the model or what it has loaded.
- * An agent works in a session of its own that isn't in this log, so its tokens, commands and files are missing.
+ * Versions 1 and 2 use different names for some tools and inputs. Neither logs the model or what it has loaded. Agents
+ * run in sessions of their own that don't appear in this log, so their tokens, commands and files are missing.
  */
 function readOpencodeLog(events) {
   const calls = events.filter(({ type }) => type === 'tool_use').map(({ part }) => part);

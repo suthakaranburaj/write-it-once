@@ -13,7 +13,7 @@ let running;
 
 export const MONGODB_URL = `mongodb://${HOST}/notes`;
 
-/** Starts a real MongoDB that can be stopped and started again with the same data. Needs the project in .try/mongodb. */
+/** Starts a real MongoDB that can be stopped and restarted with the same data. Needs the project in .try/mongodb. */
 export async function startMongodb({ hasReplicaSet }) {
   const load = createRequire(path.join(REPOSITORY, '.try/mongodb/server/package.json'));
   const program = await load('mongodb-memory-server-core').MongoBinary.getPath();

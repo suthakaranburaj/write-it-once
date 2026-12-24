@@ -6,22 +6,22 @@ const CODE_SIGNS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const RANDOM_ENDING_BYTES = 4;
 
 /**
- * Makes a text fit for an address: "Hello, World!" becomes "hello-world". Letters of other languages stay.
+ * Turns text into a URL slug: "Hello, World!" becomes "hello-world". Letters of other scripts are kept.
  * @words url, address, name, link
  */
 export function slugify(text: string): string {
   const slug = deburr(text)
     .normalize('NFC')
     .toLowerCase()
-    .replace(/[\u200c\u200d\ufe0f]/g, '') // invisible joiners, for example inside of Hindi words and emoji
+    .replace(/[\u200c\u200d\ufe0f]/g, '') // zero-width joiners, for example inside Hindi words and emoji
     .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
     .replace(/^-|-$/g, '');
   return slug || 'item';
 }
 
 /**
- * Makes a slug that is not taken yet: notes, then notes-2, notes-3 and so on.
- * Two requests at the same moment can still get the same one, so the column needs a unique rule too.
+ * Creates a slug that isn't taken yet: notes, then notes-2, notes-3 and so on. Two simultaneous requests can still get
+ * the same one, so the column needs a unique constraint too.
  * @words url, address, unique, name
  */
 export async function makeUniqueSlug(text: string, isTaken: (slug: string) => Promise<boolean>): Promise<string> {
@@ -34,8 +34,8 @@ export async function makeUniqueSlug(text: string, isTaken: (slug: string) => Pr
 }
 
 /**
- * Makes a short code to read out, such as ORD-4F7K, without letters that look like another one.
- * It is easy to guess and can come twice, so give its column a unique rule.
+ * Creates a short code that is easy to read out, such as ORD-4F7K, without characters that look alike. It is guessable
+ * and may repeat, so give its column a unique constraint.
  * @words order, number, random, ticket
  */
 export function generateCode(prefix: string, length = CODE_LENGTH): string {
@@ -44,7 +44,7 @@ export function generateCode(prefix: string, length = CODE_LENGTH): string {
 }
 
 /**
- * Gives an email address in the one form that is saved and compared.
+ * Normalizes an email address to the form in which it is stored and compared.
  * @words mail, lower, trim
  */
 export function normalizeEmail(email: string): string {
@@ -52,7 +52,7 @@ export function normalizeEmail(email: string): string {
 }
 
 /**
- * Shortens a text without cutting a letter or an emoji in half. The dots count as one letter.
+ * Shortens text without splitting a character or an emoji. The ellipsis counts as one character.
  * @words shorten, cut, preview
  */
 export function truncate(text: string, maxLength: number): string {

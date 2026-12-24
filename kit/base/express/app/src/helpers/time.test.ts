@@ -6,7 +6,7 @@ import { runSharedCases } from '@tests/support/run-shared-cases';
 
 runSharedCases(cases, { toIsoDate, isExpired, addDuration, getDateRange });
 
-it('uses the time zone of the project and the time now when nothing else is given', () => {
+it("defaults to the project's time zone and the current time", () => {
   const now = new Date();
   expect(toIsoDate(now)).toBe(toIsoDate(now, TIME_ZONE));
   expect(isExpired(addDuration(now, { days: -1 }))).toBe(true);

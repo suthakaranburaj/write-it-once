@@ -1,4 +1,4 @@
-// Puts a project together in .try/ and runs a command in it, for building the kit:
+// Assembles a project in .try/ and runs a command in it, for working on the kit:
 // node kit/try.mjs <postgresql|sqlite|mongodb> [--frontend] [--no-tests] [--fixtures] [-- <command>]
 import { runSteps } from './lib/run-steps.mjs';
 import { buildTryProject, getTryFolder } from './lib/try-project.mjs';

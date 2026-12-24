@@ -3,7 +3,7 @@ import { type DateValue, formatDate, getDayNumber, readDate } from '@/helpers/fo
 import { messages } from '@/messages/messages';
 
 /**
- * Puts the items of a list under Today, Yesterday and the date. The items stay in their order.
+ * Groups the items of a list under Today, Yesterday or their date. The order of the items is kept.
  * @words today, yesterday, section, history, day
  */
 export function groupByDate<T>(items: T[], getDate: (item: T) => DateValue, now = new Date()) {

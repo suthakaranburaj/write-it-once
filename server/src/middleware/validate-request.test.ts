@@ -43,12 +43,12 @@ async function readErrors(data: object) {
   return (answer.body as { errors: unknown[] }).errors;
 }
 
-it('gives the controller checked camelCase input', async () => {
+it('passes validated camelCase input to the controller', async () => {
   expect((await send({ title: ' Milk ', is_pinned: true, email: ' A@B.in ' }, '?is_done=true')).status).toBe(200);
   expect(received).toEqual({ body: { title: 'Milk', isPinned: true, email: 'a@b.in' }, query: { isDone: true } });
 });
 
-it('gives 422 with snake_case field names for wrong input', async () => {
+it('returns 422 with snake_case field names for invalid input', async () => {
   expect(await readErrors({ title: 'a', address: {}, items: [{ due_date: 5 }] })).toEqual([
     { field: 'address.line1', message: messages.validation.required },
     { field: 'items.0.due_date', message: messages.validation.wrongType.string },
@@ -69,17 +69,17 @@ it.each([
   expect(await readErrors(data)).toEqual([{ field, message }]);
 });
 
-it('names wrong fields of the body and of the query together', async () => {
+it('reports invalid fields of the body and the query together', async () => {
   const answer = await send({}, '?is_done=maybe');
   expectError(answer, { statusCode: 422, field: 'title' });
   expectError(answer, { statusCode: 422, field: 'is_done' });
 });
 
-it('treats a request without a body like an empty one', async () => {
+it('treats a missing body as an empty one', async () => {
   expectError(await app.post('/things'), { statusCode: 422, field: 'title' });
 });
 
-it('gives 400 for an id that is not a UUID v7', async () => {
+it('returns 400 for an id that is not a UUID v7', async () => {
   for (const id of ['abc', '9b2f1c1e-6f0a-4d2b-9a53-0c7c1f6b2e11']) {
     expectError(await app.get(`/things/${id}`), { statusCode: 400, field: 'id', message: messages.common.wrongId });
   }
@@ -87,11 +87,11 @@ it('gives 400 for an id that is not a UUID v7', async () => {
   expect((await app.get(`/things/${id.toUpperCase()}`)).body).toMatchObject({ data: { id } });
 });
 
-it('drops fields that the schema does not name', async () => {
+it('drops fields that are not in the schema', async () => {
   await send({ title: 'a', is_admin: true });
   expect(received).toEqual({ body: { title: 'a' }, query: {} });
 });
 
-it('refuses an operator object in place of a text', async () => {
+it('rejects an operator object in place of a string', async () => {
   expectError(await send({ title: { $ne: null } }), { statusCode: 422, field: 'title' });
 });

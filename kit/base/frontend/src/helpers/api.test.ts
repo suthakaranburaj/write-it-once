@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 const sendBack = (body: object, status = 200) => fetchMock.mockResolvedValue(Response.json(body, { status }));
-/** Gives the error of a request that fails. */
+/** Returns the error of a failing request. */
 const getError = (request: Promise<unknown>) =>
   request.then(
     () => expect.fail('The request worked.'),
@@ -25,7 +25,7 @@ const readCall = () => {
 };
 
 describe('a request', () => {
-  it('sends snake_case and gives camelCase', async () => {
+  it('sends snake_case and returns camelCase', async () => {
     const meta = { limit: 20, next_cursor: 'abc' };
     sendBack({ success: true, message: 'Note saved.', data: { created_at: '2026-12-19T13:05:00Z' }, meta });
     const answer = await api.post('/notes', { isPinned: true }, { requestKey: 'key-1' });
@@ -40,7 +40,7 @@ describe('a request', () => {
     expect(headers.get('idempotency-key')).toBe('key-1');
   });
 
-  it('sends no body and no key when there is none, and gives null for a missing meta', async () => {
+  it('sends no body and no key when there is none, and returns null for a missing meta', async () => {
     sendBack({ success: true, message: 'Note deleted.', data: null });
     expect(await api.delete('/notes/1')).toEqual({ data: null, message: 'Note deleted.', meta: null });
     const { method, body, headers } = readCall();
@@ -58,7 +58,7 @@ describe('a request', () => {
 });
 
 describe('buildUrl', () => {
-  it('builds an address', () => {
+  it('builds a URL', () => {
     const query = { search: 'a b&c', isPinned: true, tags: ['x', 'y'], cursor: undefined, sort: '-createdAt' };
     expect(buildUrl('/notes', query)).toBe(
       '/api/v1/notes?search=a+b%26c&is_pinned=true&tags=x&tags=y&sort=-created_at',
@@ -74,7 +74,7 @@ describe('buildUrl', () => {
 });
 
 describe('a request that fails', () => {
-  it('throws an ApiError with the text, the fields in camelCase and the request id', async () => {
+  it('throws an ApiError with the message, the fields in camelCase and the request id', async () => {
     const errors = [{ field: 'home_address.postal_code', message: 'This is required.' }];
     sendBack({ success: false, message: 'Please check the marked fields.', data: null, errors, request_id: 'r1' }, 422);
     const error = await getError(api.post('/notes', {}));
@@ -104,7 +104,7 @@ describe('a request that fails', () => {
     expect(await getError(api.get('/notes'))).toMatchObject({ message: messages.common.unexpected, statusCode: 503 });
   });
 
-  it('gives the same sentence without a connection, with isNetworkError true', async () => {
+  it('shows the same message without a connection, with isNetworkError true', async () => {
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
     const error = await getError(api.get('/notes'));
     expect(error).toMatchObject({
@@ -134,7 +134,7 @@ describe('a request that fails', () => {
   });
 
   it('works on a phone that is a few years old', async () => {
-    // Safari has it since 17.4, and some iPhones stay at 16.
+    // Safari has it since 17.4, and some iPhones are stuck on 16.
     vi.spyOn(AbortSignal, 'any').mockImplementation(() => {
       throw new TypeError('AbortSignal.any is not a function');
     });
@@ -153,7 +153,7 @@ describe('a request that fails', () => {
     expect(fetchMock.mock.lastCall?.[1]?.signal?.aborted).toBe(true);
   });
 
-  it('is cancelled from the start when the page left before', async () => {
+  it('is cancelled from the start when the page has already gone', async () => {
     fetchMock.mockImplementation((_address, options) => {
       options?.signal?.throwIfAborted();
       return Promise.resolve(Response.json({}));
@@ -162,7 +162,7 @@ describe('a request that fails', () => {
   });
 });
 
-/** Behaves like the real fetch: it ends only when its signal says so. */
+/** Behaves like the real fetch and only ends when its signal is aborted. */
 function waitForAbort(_address: unknown, options?: RequestInit): Promise<Response> {
   return new Promise((_resolve, reject) => {
     options?.signal?.addEventListener('abort', () => {

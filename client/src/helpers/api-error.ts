@@ -2,21 +2,21 @@ import { messages } from '@/messages/messages';
 
 const FIRST_SERVER_ERROR = 500;
 
-/** A wrong field and what is wrong with it. `field` is in camelCase, with dots for a field inside another one. */
+/** An invalid field and what is wrong with it. `field` is in camelCase, with dots for nested fields. */
 export type FieldProblem = { field: string; message: string };
 
 type Details = { statusCode?: number | null; errors?: FieldProblem[]; requestId?: string | null; cause?: unknown };
 
 /**
- * A request that did not work. Its message can be shown to the user.
+ * A failed request. Its message is safe to show to the user.
  * @words failure, status, problem, request
  */
 export class ApiError extends Error {
   override readonly name = 'ApiError';
-  /** null when no answer came. */
+  /** null if there was no response. */
   readonly statusCode: number | null;
   readonly errors: FieldProblem[];
-  /** The same id is in the log of the server. */
+  /** The same id appears in the server log. */
   readonly requestId: string | null;
 
   constructor(message: string, { statusCode = null, errors = [], requestId = null, cause }: Details = {}) {
@@ -32,7 +32,7 @@ export class ApiError extends Error {
 }
 
 /**
- * Gives a text for the user. The text of a bug is never shown.
+ * Returns an error message for the user. The text of a bug is never shown.
  * @words message, show, failure
  */
 export function getErrorMessage(error: unknown): string {
@@ -40,7 +40,7 @@ export function getErrorMessage(error: unknown): string {
 }
 
 /**
- * Like getErrorMessage. When the error is a bug, it also goes to the browser's console, where a developer finds it.
+ * Like getErrorMessage, but also logs bugs to the browser console, where a developer can find them.
  * @words bug, catch, console, message
  */
 export function reportProblem(error: unknown): string {
@@ -49,12 +49,12 @@ export function reportProblem(error: unknown): string {
 }
 
 /**
- * Gives the first problem of each field, for showing it beside the field. {} when the error is not about fields.
+ * Returns the first problem of each field, to show next to that field. Returns {} if the error isn't about fields.
  * @words form, validation, 422, input
  */
 export function getFieldErrors(error: unknown): Record<string, string> {
   if (!(error instanceof ApiError)) return {};
-  // The last one wins in fromEntries, so the first problem of a field has to come last.
+  // fromEntries keeps the last entry of a key, so reversing the list keeps the first problem.
   return Object.fromEntries(error.errors.map(({ field, message }) => [field, message]).reverse()) as Record<
     string,
     string
@@ -62,7 +62,8 @@ export function getFieldErrors(error: unknown): Record<string, string> {
 }
 
 /**
- * Says whether the same request can work a moment later: no answer came, or the server had a problem.
+ * Checks whether the same request could succeed a moment later, because there was no response or the server had a
+ * problem.
  * @words retry, repeat, offline, 503
  */
 export function mayWorkLater(error: unknown): boolean {

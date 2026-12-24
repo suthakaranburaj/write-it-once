@@ -10,7 +10,7 @@ const noteSchema = new Schema(
   },
   { ...schemaOptions, collection: 'notes' },
 );
-// For the list, which shows the newest notes first.
+// For the default list, newest notes first.
 noteSchema.index({ createdAt: 1, _id: 1 });
 
 export const NoteModel = model('Note', noteSchema);

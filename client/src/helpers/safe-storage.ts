@@ -1,10 +1,10 @@
 /**
- * Keeps small things in the browser, such as a draft, and never throws. Storage can be full, blocked or changed by the
- * user, and on the server there is none. Never keep a password or a token here.
+ * Wraps localStorage for small values, such as a draft, and never throws. Storage can be full, blocked or edited by the
+ * user, and it doesn't exist on the server. Never keep a password or a token here.
  * @words localstorage, draft, remember, save
  */
 export const safeStorage = {
-  /** Gives the fallback when nothing is there or it can't be read. */
+  /** Returns the fallback if nothing is stored or the value can't be read. */
   get<T>(key: string, fallback: T): T {
     try {
       const text = window.localStorage.getItem(key);
@@ -13,7 +13,7 @@ export const safeStorage = {
       return fallback;
     }
   },
-  /** Gives false when the browser did not keep it. */
+  /** Returns false if the browser didn't store the value. */
   set(key: string, value: unknown): boolean {
     try {
       window.localStorage.setItem(key, JSON.stringify(value));
@@ -26,7 +26,7 @@ export const safeStorage = {
     try {
       window.localStorage.removeItem(key);
     } catch {
-      // What was never kept doesn't have to go.
+      // If storage isn't available, there is nothing to remove.
     }
   },
 };

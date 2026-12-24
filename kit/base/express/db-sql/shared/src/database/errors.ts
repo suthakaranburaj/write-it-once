@@ -7,8 +7,8 @@ const BROKEN_LINK = 'P2003';
 const NOT_FOUND = 'P2025';
 
 /**
- * Turns "already exists" from the database into a 409 with your text, and a link to a row that is missing, or that
- * still needs this one, into a 409 too. Every other error comes back as it is.
+ * Maps unique and foreign key violations from the database to a 409, with your message for duplicates. Any other error
+ * is returned unchanged.
  * @words unique, duplicate, conflict, foreign, 409
  */
 export function toAppError(error: unknown, texts: { alreadyExists: string }): unknown {
@@ -17,7 +17,7 @@ export function toAppError(error: unknown, texts: { alreadyExists: string }): un
 }
 
 /**
- * Says whether a value could not be saved because it exists already.
+ * Checks whether an error means that the value already exists.
  * @words unique, conflict, prisma
  */
 export function isDuplicate(error: unknown): boolean {
@@ -25,7 +25,7 @@ export function isDuplicate(error: unknown): boolean {
 }
 
 /**
- * Says whether a change failed because its row does not exist.
+ * Checks whether an error means that the row to change doesn't exist.
  * @words missing, 404, prisma
  */
 export function isMissingRow(error: unknown): boolean {

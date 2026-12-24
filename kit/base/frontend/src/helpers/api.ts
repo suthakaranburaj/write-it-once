@@ -9,13 +9,13 @@ export type QueryValue = string | number | boolean | Date | null | undefined | (
 export type ApiOptions = {
   query?: Record<string, QueryValue>;
   signal?: AbortSignal;
-  /** The server runs two requests with the same key only once. useApiMutation sends it by itself. */
+  /** The server runs requests with the same key only once. useApiMutation sets it automatically. */
   requestKey?: string;
 };
 export type ApiAnswer<T> = {
   data: T;
   message: string;
-  /** Only a list has it. */
+  /** Only present for lists. */
   meta: { limit: number; nextCursor: string | null } | null;
 };
 
@@ -30,8 +30,9 @@ type AnswerBody = {
 };
 
 /**
- * Sends every request of the frontend. It changes the names between camelCase and snake_case, gives up after 20 seconds
- * and throws an ApiError when something goes wrong. Say with <T> what `data` holds, with a type from src/types/api.ts.
+ * Sends all API requests of the website. It converts names between camelCase and snake_case, gives up after 20 seconds
+ * and throws an ApiError when something goes wrong. Use <T> to say what `data` holds, with a type from
+ * src/types/api.ts.
  * @words fetch, http, request, load, save
  */
 export const api = {
@@ -43,7 +44,7 @@ export const api = {
 };
 
 /**
- * Builds the address of a request. Empty values are left out, and the names in the query become snake_case.
+ * Builds a request URL. Empty values are left out, and query parameter names are converted to snake_case.
  * @words url, query, path, link
  */
 export function buildUrl(path: string, query: Record<string, QueryValue> = {}): string {
@@ -59,7 +60,7 @@ export function buildUrl(path: string, query: Record<string, QueryValue> = {}): 
 
 function writeQueryValue(name: string, value: string | number | boolean | Date): string {
   if (value instanceof Date) return value.toISOString();
-  // The value of sort is the name of a field.
+  // The value of sort is itself a field name.
   return name === 'sort' ? toSnakeName(String(value)) : String(value);
 }
 
@@ -80,7 +81,7 @@ async function send<T>(path: string, call: Call): Promise<ApiAnswer<T>> {
     });
     return await readAnswer<T>(response);
   } catch (error) {
-    // The page doesn't need this request any more, so there is nothing to tell the user.
+    // The page no longer needs this request, so there is nothing to tell the user.
     if (error instanceof ApiError || signal?.aborted) throw error;
     throw new ApiError(messages.common.serverNotAnswering, { cause: error });
   } finally {
@@ -88,7 +89,7 @@ async function send<T>(path: string, call: Call): Promise<ApiAnswer<T>> {
   }
 }
 
-/** Ends a request when the page leaves or the time is up. AbortSignal.any is missing on an iPhone with iOS 16. */
+/** Aborts a request when the user leaves the page or the time is up. AbortSignal.any doesn't exist in iOS 16. */
 function startLimit(page: AbortSignal | undefined) {
   const controller = new AbortController();
   const leave = () => {
@@ -110,12 +111,12 @@ const isInBrowser = () => typeof window !== 'undefined';
 
 async function readAnswer<T>(response: Response): Promise<ApiAnswer<T>> {
   const { status: statusCode, headers } = response;
-  // When the server is off, Next.js answers with plain text, and a host in between often with a page.
+  // When the server is down, Next.js answers in plain text, and a proxy in between often sends an HTML page.
   if (!headers.get('content-type')?.includes('json')) {
     throw new ApiError(messages.common.serverNotAnswering, { statusCode });
   }
   const json: unknown = await response.json().catch((cause: unknown) => {
-    // The time limit or the page can also end a request while its answer arrives.
+    // The time limit or the page can also abort a request while its response is arriving.
     if (!(cause instanceof SyntaxError)) throw cause;
     throw new ApiError(messages.common.serverNotAnswering, { statusCode, cause });
   });

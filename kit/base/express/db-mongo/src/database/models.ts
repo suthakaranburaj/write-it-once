@@ -4,20 +4,20 @@ import { newId } from '@/helpers/ids';
 import type { Filters } from '@/helpers/input';
 import { messages } from '@/messages';
 
-/** A Mongoose model. Its full type is different for each collection, and the database layer needs only its name. */
+/** A Mongoose model. Its full type differs per collection, and the database layer only needs the name. */
 export type ModelName = { modelName: string };
 export type StoredDocument = { _id: string } & Record<string, unknown>;
 export type Condition = Record<string, unknown>;
 
 /**
- * The id of every document is a text that newId makes.
+ * Every document's id is a string created by newId.
  * @words _id, uuid, schema, model
  */
 export const idField = { type: String, required: true, default: newId } as const;
 
 /**
- * The options of every schema. A field that the schema doesn't have is an error, and update-database.ts makes the
- * collection and its indexes.
+ * Options shared by all schemas. Unknown fields are an error, and update-database.ts creates the collection and its
+ * indexes.
  * @words mongoose, model, collection
  */
 export const schemaOptions = {
@@ -30,7 +30,7 @@ export const schemaOptions = {
 } as const satisfies SchemaOptions;
 
 /**
- * Gives a model with the types that the database layer works with.
+ * Returns a model with the types the database layer works with.
  * @words mongoose, collection
  */
 export function getModel(model: ModelName): Model<StoredDocument> {
@@ -38,7 +38,7 @@ export function getModel(model: ModelName): Model<StoredDocument> {
 }
 
 /**
- * Gives the name of a field in the database. It refuses a field that the model doesn't have.
+ * Returns the database name of a field. Rejects fields the model doesn't have.
  * @words column, path, safe
  */
 export function getField(model: ModelName, field: string): string {
@@ -49,7 +49,7 @@ export function getField(model: ModelName, field: string): string {
 }
 
 /**
- * Turns filters into conditions for MongoDB.
+ * Converts filters to MongoDB conditions.
  * @words filter, condition, where
  */
 export function toConditions(model: ModelName, filters?: Filters): Condition[] {
@@ -63,7 +63,7 @@ export function toConditions(model: ModelName, filters?: Filters): Condition[] {
 }
 
 /**
- * Joins conditions that all have to be true. MongoDB doesn't take an empty list.
+ * Combines conditions that must all hold. MongoDB rejects an empty $and.
  * @words and, every, filter
  */
 export function matchAll(conditions: Condition[]): Condition {

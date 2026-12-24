@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { isValidId, newId } from '@/helpers/ids';
 
-it('makes valid ids that sort in the order they were made', () => {
+it('creates valid ids that sort in the order they were created', () => {
   const ids = Array.from({ length: 1000 }, newId);
   expect(ids.every(isValidId)).toBe(true);
   expect(new Set(ids).size).toBe(1000);

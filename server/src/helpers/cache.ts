@@ -7,8 +7,8 @@ export type Cache<T> = {
 };
 
 /**
- * Keeps values in memory for a short time. They are gone after a restart, and every server has its own.
- * getOrLoad loads a missing value, only once when many ask at the same time.
+ * Creates a short-lived in-memory cache. It is lost on restart, and each server process has its own. getOrLoad loads a
+ * missing value once, even if several callers ask at the same time.
  * @words memory, remember, speed, ttl
  */
 export function createCache<T>({ maxAgeMs, maxEntries }: { maxAgeMs: number; maxEntries: number }): Cache<T> {
@@ -22,7 +22,7 @@ export function createCache<T>({ maxAgeMs, maxEntries }: { maxAgeMs: number; max
     return undefined;
   };
   const set = (key: string, value: T): void => {
-    entries.delete(key); // so that a new value also counts as the newest one
+    entries.delete(key); // so that an updated value also moves to the end of the eviction order
     entries.set(key, { value, expiresAt: Date.now() + maxAgeMs });
     const [oldest] = entries.keys();
     if (entries.size > maxEntries && oldest !== undefined) entries.delete(oldest);
@@ -32,7 +32,7 @@ export function createCache<T>({ maxAgeMs, maxEntries }: { maxAgeMs: number; max
     loading.set(key, job);
     try {
       const value = await job;
-      // When the key was deleted in the meantime, this value is already old.
+      // If the key was deleted while loading, this value is already stale.
       if (loading.get(key) === job) set(key, value);
       return value;
     } finally {

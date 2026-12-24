@@ -9,7 +9,7 @@ describe.each(cases)('$snake and $camel', ({ snake, camel }) => {
   });
 });
 
-it('changes names at every depth, and leaves dates and the inside of free-form fields alone', () => {
+it('converts names at every depth, and leaves dates and free-form fields alone', () => {
   const date = new Date(0);
   const camel = {
     dueAt: date,

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { readSettings } from '@/settings';
 
-it('names every wrong setting at once and never shows a value', () => {
+it('names every invalid setting at once and never shows a value', () => {
   expect(() => readSettings({ SERVER_PORT: 'abc', DATABASE_URL: '', LOG_LEVEL: 'secret-value' })).toThrow(
     /SERVER_PORT.*DATABASE_URL.*LOG_LEVEL/s,
   );
@@ -10,7 +10,7 @@ it('names every wrong setting at once and never shows a value', () => {
   );
 });
 
-it('fills in what is missing or empty', () => {
+it('fills in defaults for missing or empty settings', () => {
   expect(readSettings({ DATABASE_URL: 'x', SERVER_PORT: '' })).toEqual({
     environment: 'development',
     serverHost: '127.0.0.1',
@@ -22,7 +22,7 @@ it('fills in what is missing or empty', () => {
   });
 });
 
-it('splits the allowed origins, and takes off what a browser never sends', () => {
+it('splits the allowed origins, and strips what a browser never sends', () => {
   const settings = readSettings({ DATABASE_URL: 'x', ALLOWED_ORIGINS: 'http://a.in/, http://b.in,' });
   expect(settings.allowedOrigins).toEqual(['http://a.in', 'http://b.in']);
 });

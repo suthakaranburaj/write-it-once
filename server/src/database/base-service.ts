@@ -14,15 +14,15 @@ import { messages } from '@/messages';
 type ServiceOptions = {
   model: ModelName;
   messages: { notFound: string; alreadyExists: string };
-  /** The fields that `search` looks into. */
+  /** The fields that `search` covers. */
   searchFields?: string[];
-  /** Only for a table with deleted_at: softDelete hides a row, and restore brings it back. */
+  /** Only for tables with deleted_at: softDelete hides a row, and restore brings it back. */
   canRestore?: boolean;
 };
 
 /**
- * Makes the usual database work for one table: create, createMany, find, list, update, delete, count, exists, upsert,
- * softDelete and restore. Put your own methods beside it: { ...createBaseService(...), markAsPaid }.
+ * Creates the standard data access for a table: create, createMany, find, list, update, delete, count, exists, upsert,
+ * softDelete and restore. Add your own methods next to it: { ...createBaseService(...), markAsPaid }.
  * @words crud, save, load, change, remove
  */
 export function createBaseService<TRecord extends { id: string }, TCreate extends object, TUpdate extends object>(
@@ -99,7 +99,7 @@ function createRestoring<TRecord>({ model, messages: texts, canRestore = false }
   };
 }
 
-/** Changes rows, and turns "not found" and "already exists" into the texts of this table. */
+/** Runs a write and maps "not found" and "already exists" to this table's messages. */
 async function changeRow<T>(texts: ServiceOptions['messages'], work: () => Promise<T>): Promise<T> {
   try {
     return await work();
@@ -108,24 +108,26 @@ async function changeRow<T>(texts: ServiceOptions['messages'], work: () => Promi
   }
 }
 
-/** Continues behind the last row of the page before. The id decides between rows with the same value. */
+/** Continues after the last row of the previous page. The id breaks ties between equal values. */
 function startAfter(cursor: string, sort: Sort): object {
   const { value, id } = readCursor(cursor, sort);
   const isAfter = sort.direction === 'asc' ? 'gt' : 'lt';
   const sameValue = { [sort.field]: value, id: { [isAfter]: id } };
   if (typeof value !== 'boolean') return { OR: [{ [sort.field]: { [isAfter]: value } }, sameValue] };
-  // false comes before true, and Prisma can't compare the two.
+  // false sorts before true, and Prisma can't compare booleans with gt or lt.
   const hasMore = value === (sort.direction === 'desc');
   return hasMore ? { OR: [{ [sort.field]: !value }, sameValue] } : sameValue;
 }
 
-/** An empty value has no place in a sort order, and rows would get lost between two pages. Prisma can't compare enums. */
+/**
+ * Rows without a value would get lost between two pages, and Prisma can't compare enums, so neither can be sorted by.
+ */
 async function checkSortField(model: ModelName, field: string): Promise<void> {
   if (isEnum(model, field)) throw new Error(messages.database.sortByEnum(field));
   try {
     await getModel(model).findFirst({ where: { [field]: null }, select: { id: true } });
   } catch (error) {
-    // Prisma refuses to look for an empty value in a field that is never empty, without asking the database.
+    // Prisma rejects a null filter on a required field without querying the database, so this field is fine.
     if (error instanceof Prisma.PrismaClientValidationError) return;
     throw error;
   }

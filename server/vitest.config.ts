@@ -6,7 +6,7 @@ const databaseTests = [
   'src/middleware/prevent-duplicate.test.ts',
 ];
 
-// Tests don't depend on what a student writes into .env, and can't reach the real database by accident.
+// Tests are independent of the user's .env and can't reach the real database by accident.
 const testSettings = {
   DATABASE_URL: 'not-used-without-a-database',
   ALLOWED_ORIGINS: 'http://localhost:3000',
@@ -18,7 +18,7 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {
     env: testSettings,
-    // Some tests start a whole program, and that takes a while on a slow or busy computer.
+    // Some tests start a whole process, which takes a while on a slow or busy machine.
     testTimeout: 60_000,
     hookTimeout: 60_000,
     projects: [

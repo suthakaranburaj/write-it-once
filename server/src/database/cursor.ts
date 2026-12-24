@@ -8,7 +8,7 @@ import { messages } from '@/messages';
 const cursorSchema = z.tuple([z.string(), z.union([z.string(), z.number(), z.boolean()]), idSchema]);
 
 /**
- * Cuts one page out of the rows and adds the cursor for the next one. Read one row more than the limit before.
+ * Cuts one page out of the rows and adds the cursor for the next page. Query one row more than the limit first.
  * @words list, pagination, next, page
  */
 export function buildCursorPage<T extends { id: string }>(
@@ -24,7 +24,8 @@ export function buildCursorPage<T extends { id: string }>(
 }
 
 /**
- * Reads where the last page ended. A broken cursor, or one of another sort order, is refused with 422.
+ * Reads the position where the previous page ended. A malformed cursor, or one from a different sort order, is rejected
+ * with 422.
  * @words list, pagination, next, page
  */
 export function readCursor(text: string, sort: Sort): { value: string | number | boolean; id: string } {

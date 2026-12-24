@@ -29,6 +29,6 @@ healthRouter.get('/', async (_request, response) => {
 documentPath({
   method: 'get',
   path: '/health',
-  summary: 'Say whether the server and its database work',
+  summary: 'Check whether the server and its database work',
   data: healthSchema,
 });

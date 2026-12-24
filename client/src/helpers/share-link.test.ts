@@ -9,14 +9,14 @@ beforeEach(() => {
   writeText.mockResolvedValue();
 });
 
-it('opens the share window of the phone, with the whole address', async () => {
+it("opens the phone's share sheet with the full URL", async () => {
   vi.stubGlobal('navigator', { share, clipboard: { writeText } });
   expect(await shareLink({ title: 'Notes', url: '/notes/1' })).toBe('shared');
   expect(share).toHaveBeenCalledWith({ title: 'Notes', url: new URL('/notes/1', window.location.href).href });
   expect(writeText).not.toHaveBeenCalled();
 });
 
-it('shareLink copies when the browser cannot share, and gives failed when it can do neither', async () => {
+it('shareLink copies when the browser cannot share, and returns failed when it can do neither', async () => {
   vi.stubGlobal('navigator', { clipboard: { writeText } });
   expect(await shareLink({ title: 'Notes' })).toBe('copied');
   expect(writeText).toHaveBeenCalledWith(window.location.href);
@@ -30,7 +30,7 @@ it('copies when the browser refuses to share this', async () => {
   expect(await shareLink({ title: 'Notes' })).toBe('copied');
 });
 
-it('gives failed and no error when the user closes the share window', async () => {
+it('returns failed without an error when the user closes the share sheet', async () => {
   share.mockRejectedValue(new DOMException('Closed.', 'AbortError'));
   vi.stubGlobal('navigator', { share, clipboard: { writeText } });
   expect(await shareLink({ title: 'Notes' })).toBe('failed');

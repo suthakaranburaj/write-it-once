@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 export const REPOSITORY = fileURLToPath(new URL('../../..', import.meta.url));
 
-/** Puts a project with this database together in .try/, and runs its scripts and its server. */
+/** Assembles a project with this database in .try/, and runs its scripts and server. */
 export function createProjectServer(database, { port, env = {} }) {
   const folder = path.join(REPOSITORY, '.try', database, 'server');
   const settings = { cwd: folder, env: { ...process.env, SERVER_PORT: String(port), ...env } };
@@ -40,7 +40,7 @@ export function createProjectServer(database, { port, env = {} }) {
       await once(server, 'exit');
     },
     isRunning: () => server.exitCode === null,
-    /** Asks again until the answer has this status. */
+    /** Repeats a request until it returns this status. */
     async waitForStatus(address, status, seconds) {
       const start = performance.now();
       for (;;) {
@@ -51,7 +51,7 @@ export function createProjectServer(database, { port, env = {} }) {
         await wait(250);
       }
     },
-    /** The database is gone: a request gets the one clean error in time, and the server keeps running. */
+    /** With the database down, a request has to fail cleanly and in time, and the server has to keep running. */
     async checkOutage() {
       const start = performance.now();
       const { status, body } = await ask('/notes');

@@ -8,7 +8,7 @@ function readLines(write: (logger: ReturnType<typeof createLogger>) => void) {
   return lines;
 }
 
-it('createRandomToken gives long texts that fit into an address', () => {
+it('createRandomToken returns long strings that are safe in a URL', () => {
   expect(createRandomToken()).toMatch(/^[\w-]{43}$/);
   expect(createRandomToken(16)).toMatch(/^[\w-]{22}$/);
   expect(createRandomToken()).not.toBe(createRandomToken());
@@ -28,14 +28,14 @@ it('hides secrets and personal data', () => {
   });
 });
 
-it('hides the login in an address, also inside a longer text', () => {
+it('hides credentials in a URL, even inside a longer text', () => {
   expect(maskSensitive('no answer from postgresql://u:p@h/d today')).toBe(
     'no answer from postgresql://[hidden]@h/d today',
   );
   expect(maskSensitive('mongodb+srv://u:p@ss/word@h')).toBe('mongodb+srv://[hidden]@h');
 });
 
-it('does not crash for an object that contains itself', () => {
+it('does not crash on a circular object', () => {
   const loop: Record<string, unknown> = { name: 'a' };
   loop.self = loop;
   expect(maskSensitive(loop)).toMatchObject({ name: 'a', self: expect.any(String) as string });
@@ -46,14 +46,14 @@ it('keeps lists, dates and empty values', () => {
   expect(maskSensitive([day, null, undefined, 5, { a: [true] }])).toEqual([day, null, undefined, 5, { a: [true] }]);
 });
 
-it('is quick for a very long text', () => {
+it('handles a very long text quickly', () => {
   const start = performance.now();
   maskSensitive('a'.repeat(200_000) + '://'.repeat(20_000));
   expect(performance.now() - start).toBeLessThan(1000);
 });
 
-it('the logger hides the same names, also in an error and in the text', () => {
-  // Put together here, because the check of the project stops at a complete address with a password.
+it('the logger hides the same names, including in errors and messages', () => {
+  // Assembled here, because the secrets check rejects a complete connection string with a password.
   const address = ['postgresql', '//u:secret-2@h/d'].join(':');
   const lines = readLines((logger) => {
     logger.info({ password: 'secret-1' }, 'for asha@example.com');
@@ -73,7 +73,7 @@ it('the logger hides the same names, also in an error and in the text', () => {
   });
 });
 
-it('every line gets the id of the running request', async () => {
+it('every line has the id of the current request', async () => {
   const lines: string[] = [];
   const logger = createLogger({ write: (line) => lines.push(line) });
   await runWithRequestId('request-1', async () => {

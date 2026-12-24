@@ -1,4 +1,4 @@
-// Needs the internet for the first install, and starts the local PostgreSQL.
+// Needs an internet connection for the first install, and starts the local PostgreSQL.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -33,7 +33,7 @@ before(() => {
 });
 after(stopPostgres);
 
-test('makes the test database and writes its address into .env without showing it', async () => {
+test('creates the test database and writes its URL to .env without showing it', async () => {
   await reset({ databaseUrl: getDatabaseUrl('shop') });
   for (const round of ['the database is new', 'the database exists already']) {
     const { status, stdout, stderr } = runScript();
@@ -47,16 +47,16 @@ test('makes the test database and writes its address into .env without showing i
   assert.equal(rows.length, 1);
 });
 
-test('says what to do when the server does not allow a second database', async () => {
+test('explains what to do when the server does not allow a second database', async () => {
   await reset({ databaseUrl: getDatabaseUrl('shop').replace('postgres:', 'student:') });
   const { status, stdout, stderr } = runScript();
   assert.equal(status, 1);
-  assert.match(stderr, /Make one called shop_test/);
+  assert.match(stderr, /Create one called shop_test/);
   assert.doesNotMatch(stdout + stderr, /local-only|\n\s+at /);
   assert.match(await readFile(ENV_FILE, 'utf8'), /^TEST_DATABASE_URL=\r$/m);
 });
 
-test('says it in one line and shows no password when the address is wrong', async () => {
+test('prints one line and no password when the URL is wrong', async () => {
   const address = getDatabaseUrl('shop');
   const wrongOnes = [
     'postgres:local-only@nowhere',
@@ -74,7 +74,7 @@ test('says it in one line and shows no password when the address is wrong', asyn
   }
 });
 
-test('with SQLite the tests get a file beside the real one', async () => {
+test('with SQLite, the tests get a file next to the real one', async () => {
   const { status, stderr } = run(REPOSITORY, 'kit/try.mjs', 'sqlite');
   assert.equal(status, 0, stderr);
   const file = path.join(REPOSITORY, '.try/sqlite/.env');

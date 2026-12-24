@@ -3,7 +3,7 @@ import { AppError } from '@/helpers/errors';
 import { messages } from '@/messages';
 
 /**
- * Answers every address that no feature has with 404.
+ * Responds with 404 to every path that no feature handles.
  * @words route, missing, 404
  */
 export const unknownPath: RequestHandler = () => {

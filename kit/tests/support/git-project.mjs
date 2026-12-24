@@ -4,10 +4,10 @@ import path from 'node:path';
 
 const AUTHOR = ['-c', 'user.name=Test', '-c', 'user.email=test@example.com'];
 
-/** Makes a Git repository out of a project, for as long as the tests need it. */
+/** Turns a project into a Git repository for the duration of the tests. */
 export function createRepository(project) {
   const added = new Set();
-  // Without this, Git would take the repository of the kit itself when the project has none, and reset that one.
+  // Otherwise Git would fall back to the kit's own repository when the project has none, and reset that one.
   const env = { ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(project) };
   const git = (...options) => {
     const { status, stdout, stderr } = spawnSync('git', [...AUTHOR, ...options], {
@@ -28,7 +28,7 @@ export function createRepository(project) {
       git('add', '--all');
       return git('commit', '--quiet', '--no-verify', '--message=feat: start');
     },
-    /** Writes a new file, which removeAdded takes away again. */
+    /** Writes a new file, which removeAdded deletes again. */
     add(file, text) {
       added.add(file);
       mkdirSync(path.dirname(path.join(project, file)), { recursive: true });

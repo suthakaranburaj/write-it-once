@@ -3,7 +3,7 @@ import { trusted } from 'mongoose';
 import { getField, type ModelName } from '@/database/models';
 
 /**
- * Builds the condition that finds a text in any of the fields, in small or capital letters.
+ * Builds the condition for a case-insensitive text search across several fields.
  * @words find, text, contains, regex
  */
 export function buildSearch(options: { model: ModelName; text: string; fields: string[] }): Promise<unknown> {

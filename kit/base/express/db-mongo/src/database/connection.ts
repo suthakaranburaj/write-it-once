@@ -5,22 +5,22 @@ import { logger } from '@/helpers/logger';
 import { messages } from '@/messages';
 import { getSettings } from '@/settings';
 
-/** The pause before the next try when the first connection fails. */
+/** The pause between attempts while the first connection fails. */
 const DATABASE_RETRY_MS = 1000;
 
 let nextTry: NodeJS.Timeout | undefined;
 
 /**
- * Opens the connection to MongoDB. When it can't, it tries again in the background, so the server works as soon as the
- * database does. A connection that is lost later is opened again by Mongoose itself.
+ * Opens the connection to MongoDB. If that fails, it keeps trying in the background, so the server works as soon as the
+ * database does. Mongoose itself restores a connection that is lost later.
  * @words database, mongoose, open, start
  */
 export async function connectDatabase(): Promise<void> {
   clearTimeout(nextTry);
   mongoose.set({
-    // An object such as { $ne: null } from a request is only a value and never an operator.
+    // Objects such as { $ne: null } from a request are treated as values, never as operators.
     sanitizeFilter: true,
-    // Everything inside withTransaction takes part in the transaction by itself.
+    // Everything inside withTransaction joins the transaction automatically.
     transactionAsyncLocalStorage: true,
   });
   try {
@@ -28,7 +28,7 @@ export async function connectDatabase(): Promise<void> {
   } catch (error) {
     nextTry = setTimeout(() => {
       connectDatabase().catch(() => {
-        // The first try wrote the reason into the log.
+        // The first attempt has already logged the reason.
       });
     }, DATABASE_RETRY_MS).unref();
     throw error;
@@ -36,7 +36,7 @@ export async function connectDatabase(): Promise<void> {
 }
 
 /**
- * Closes every connection to the database.
+ * Closes all connections to the database.
  * @words database, mongoose, stop, end
  */
 export async function closeDatabase(): Promise<void> {
@@ -45,7 +45,7 @@ export async function closeDatabase(): Promise<void> {
 }
 
 /**
- * Says whether the database answers.
+ * Checks whether the database responds.
  * @words database, health, alive
  */
 export async function pingDatabase(): Promise<boolean> {

@@ -1,4 +1,4 @@
-// Every code rule has an example that breaks it. Line 1 of each names what has to find it.
+// Every code rule has an example that violates it. The first line of each file names the rule that has to report it.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { cpSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -35,7 +35,7 @@ before(async () => {
 });
 after(removeExamples);
 
-/** Runs a tool of the project and gives what it prints. */
+/** Runs a tool of the project and returns its output. */
 function run(file, ...options) {
   const { stdout, stderr } = spawnSync(process.execPath, [path.join(project, 'node_modules', file), ...options], {
     cwd: project,
@@ -46,7 +46,7 @@ function run(file, ...options) {
   return stdout;
 }
 
-test('ESLint finds every bad example, and nothing else in it', () => {
+test('ESLint reports every bad example, and nothing else in it', () => {
   const forEslint = files.filter((file) => !isForCompiler(file));
   const found = JSON.parse(run('eslint/bin/eslint.js', '-f', 'json', ...forEslint)).map(({ filePath, messages }) => [
     path.relative(project, filePath).replaceAll(path.sep, '/'),
@@ -63,7 +63,7 @@ test('ESLint finds every bad example, and nothing else in it', () => {
   assert.deepEqual(Object.fromEntries(found), Object.fromEntries(forEslint.map((file) => [file, expected[file]])));
 });
 
-test('the TypeScript compiler finds the other ones', () => {
+test('the TypeScript compiler reports the others', () => {
   const found = {};
   for (const side of ['server', 'client']) {
     for (const [, file, code] of run('typescript/bin/tsc', '-p', side, '--incremental', 'false').matchAll(

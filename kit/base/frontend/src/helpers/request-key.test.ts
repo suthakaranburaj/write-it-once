@@ -5,8 +5,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('makes a request key when crypto.randomUUID does not exist', () => {
-  // So it is on a phone that opens the page through http://192.168.x.x.
+it('creates a request key when crypto.randomUUID does not exist', () => {
+  // This is the situation on a phone that opens the page through http://192.168.x.x.
   const getRandomValues = crypto.getRandomValues.bind(crypto);
   vi.stubGlobal('crypto', { getRandomValues });
   const keys = new Set(Array.from({ length: 100 }, createRequestKey));

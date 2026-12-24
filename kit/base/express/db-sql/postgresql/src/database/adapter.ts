@@ -4,7 +4,7 @@ import { logger } from '@/helpers/logger';
 import { messages } from '@/messages';
 
 /**
- * Tells Prisma how to reach PostgreSQL.
+ * Creates the Prisma driver adapter for PostgreSQL.
  * @words prisma, postgres, driver, pool
  */
 export function createAdapter(databaseUrl: string): PrismaPg {
@@ -12,13 +12,13 @@ export function createAdapter(databaseUrl: string): PrismaPg {
     {
       connectionString: databaseUrl,
       connectionTimeoutMillis: DATABASE_WAIT_MS,
-      // Prisma sends and reads times without their time zone, so the connection has to work in UTC. A PostgreSQL on
-      // your own PC works in the time of your country, and every time would be some hours wrong.
-      // eslint-disable-next-line @typescript-eslint/no-misused-promises -- pg waits for the answer, only its types don't say so.
+      // Prisma sends and reads times without a time zone, so the connection has to use UTC. A local PostgreSQL uses the
+      // machine's time zone, which would shift every time by some hours.
+      // eslint-disable-next-line @typescript-eslint/no-misused-promises -- pg awaits the result, only its types don't say so.
       onConnect: (client) => client.query("SET TIME ZONE 'UTC'"),
     },
     {
-      // Without this, a connection that breaks while nobody uses it would end the server.
+      // Without this handler, an idle connection that breaks would crash the server.
       onPoolError: (error) => {
         logger.warn({ err: error }, messages.database.connectionLost);
       },

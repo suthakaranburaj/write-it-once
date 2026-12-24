@@ -2,7 +2,7 @@ import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from '@/constants/durations';
 import { LOCALE, TIME_ZONE } from '@/constants/region';
 import { messages } from '@/messages/messages';
 
-/** A moment as the server sends it, or null when there is none. */
+/** A timestamp as the server sends it, or null. */
 export type DateValue = Date | string | null;
 
 const dateFormat = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium', timeZone: TIME_ZONE });
@@ -11,7 +11,7 @@ const dateTimeFormat = new Intl.DateTimeFormat(LOCALE, {
   timeStyle: 'short',
   timeZone: TIME_ZONE,
 });
-// Canada writes 2026-12-19, and this form can be read again.
+// The Canadian format is 2026-12-19, which can be parsed again.
 const dayFormat = new Intl.DateTimeFormat('en-CA', { dateStyle: 'short', timeZone: TIME_ZONE });
 const agoFormat = new Intl.RelativeTimeFormat(LOCALE);
 const agoWordsFormat = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' });
@@ -25,7 +25,7 @@ const DURATION_UNITS = [
 ];
 
 /**
- * Shows a day: 19 Dec 2026. A missing or broken date gives an empty text.
+ * Formats a day: 19 Dec 2026. A missing or invalid date gives an empty string.
  * @words day, calendar, show
  */
 export function formatDate(date: DateValue): string {
@@ -33,7 +33,7 @@ export function formatDate(date: DateValue): string {
 }
 
 /**
- * Shows a day with its time: 19 Dec 2026, 6:35 pm.
+ * Formats a day with its time: 19 Dec 2026, 6:35 pm.
  * @words clock, hour, show, timestamp
  */
 export function formatDateTime(date: DateValue): string {
@@ -41,7 +41,7 @@ export function formatDateTime(date: DateValue): string {
 }
 
 /**
- * Shows two days with each part once: 19–21 Dec 2026.
+ * Formats a date range without repeating shared parts: 19–21 Dec 2026.
  * @words from, until, period, between
  */
 export function formatDateRange(from: DateValue, to: DateValue): string {
@@ -51,7 +51,7 @@ export function formatDateRange(from: DateValue, to: DateValue): string {
 }
 
 /**
- * Says how long ago something was, or when it comes: 3 hours ago, yesterday, in 2 weeks.
+ * Describes how long ago something was, or how far off it is: 3 hours ago, yesterday, in 2 weeks.
  * @words relative, since, ago, recent
  */
 export function formatTimeAgo(date: DateValue, now = new Date()): string {
@@ -62,7 +62,7 @@ export function formatTimeAgo(date: DateValue, now = new Date()): string {
   if (distance < MINUTE_MS) return agoWordsFormat.format(0, 'second');
   if (distance < HOUR_MS) return agoFormat.format(Math.trunc(ms / MINUTE_MS), 'minute');
   if (distance < DAY_MS) return agoFormat.format(Math.trunc(ms / HOUR_MS), 'hour');
-  // "Yesterday" is the day before in the calendar, not 24 hours ago.
+  // "Yesterday" means the previous calendar day, not 24 hours ago.
   return formatDaysAgo(getDayNumber(moment) - getDayNumber(now));
 }
 
@@ -75,7 +75,7 @@ function formatDaysAgo(days: number): string {
 }
 
 /**
- * Shows how long something takes, with its two biggest units: 1 h 2 min.
+ * Formats a duration with its two largest units: 1 h 2 min.
  * @words length, minutes, time, long
  */
 export function formatDuration(ms: number): string {
@@ -92,7 +92,7 @@ export function formatDuration(ms: number): string {
 }
 
 /**
- * Counts the days in the time zone of the project, so that two moments can be compared by their day.
+ * Numbers the days in the project's time zone, so that two moments can be compared by day.
  * @words day, compare, difference, between
  */
 export function getDayNumber(date: Date): number {
@@ -100,12 +100,13 @@ export function getDayNumber(date: Date): number {
 }
 
 /**
- * Makes a Date from what the server or a form gives. A missing or broken date gives null.
+ * Parses a date from the server or a form. A missing or invalid date gives null.
  * @words parse, iso, convert, valid
  */
 export function readDate(date: DateValue): Date | null {
   if (date === null) return null;
-  // A day without a time, such as from <input type="date">, starts in London. Its noon is the same day nearly everywhere.
+  // A date without a time, such as from <input type="date">, is parsed as midnight UTC. Noon is the same calendar day
+  // almost everywhere.
   const isOnlyDay = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date);
   const moment = new Date(isOnlyDay ? `${date}T12:00:00Z` : date);
   return Number.isNaN(moment.getTime()) ? null : moment;

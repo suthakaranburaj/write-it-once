@@ -13,7 +13,7 @@ export type SharedCase = {
 const MOMENT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/;
 
 /**
- * Makes one test of each case from tests/cases/. A text such as 2026-01-31T18:30:00Z becomes a Date.
+ * Creates one test per case from tests/cases/. Timestamps such as 2026-01-31T18:30:00Z are converted to a Date.
  * @words json, table, each
  */
 export function runSharedCases(cases: SharedCase[], helpers: Record<string, (...input: never[]) => unknown>): void {

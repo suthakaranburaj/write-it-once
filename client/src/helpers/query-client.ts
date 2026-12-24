@@ -3,12 +3,12 @@ import { MAX_REPEATS } from '@/constants/limits';
 import { mayWorkLater } from '@/helpers/api-error';
 
 /**
- * Makes the store for loaded data, with the rules for repeating a request. The providers do this once.
+ * Creates the TanStack Query client with our retry rules. Only the providers call this.
  * @words cache, tanstack, retry, provider
  */
 export function createQueryClient(): QueryClient {
   const retry = (repeats: number, error: unknown) => repeats < MAX_REPEATS && mayWorkLater(error);
-  // The server can be on this computer, so a request makes sense without the internet too.
+  // The server may run on this computer, so requests make sense even without an internet connection.
   const networkMode = 'always';
   return new QueryClient({ defaultOptions: { queries: { retry, networkMode }, mutations: { retry, networkMode } } });
 }

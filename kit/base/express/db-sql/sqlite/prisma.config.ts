@@ -4,13 +4,13 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'prisma/config';
 import { prepareDatabaseFile } from './src/database/database-file';
 
-// Prisma would tell everybody to install its newest version, also when that is only a test version.
+// Prisma's update notice would send everyone to the newest version, even a pre-release.
 process.env.PRISMA_HIDE_UPDATE_MESSAGE = '1';
 
 const ENV_FILE = fileURLToPath(new URL('../.env', import.meta.url));
 if (existsSync(ENV_FILE)) loadEnvFile(ENV_FILE);
 
-// Without an address `prisma generate` still works, so that a fresh copy of the project can be checked.
+// `prisma generate` works without a database URL, so a fresh clone can be checked before .env is filled in.
 const url = process.env.DATABASE_URL;
 export default defineConfig({
   schema: 'prisma',

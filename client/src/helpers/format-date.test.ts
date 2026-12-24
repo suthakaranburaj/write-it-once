@@ -10,13 +10,13 @@ import {
 
 const MOMENT = '2026-12-19T13:05:00Z';
 
-it('shows a date and a time as people in India write them', () => {
+it('formats a date and a time as they are written in India', () => {
   expect(formatDate(MOMENT)).toBe('19 Dec 2026');
   expect(formatDate(new Date(MOMENT))).toBe('19 Dec 2026');
   expect(formatDateTime(MOMENT)).toBe('19 Dec 2026, 6:35 pm');
-  // After midnight in India, while it is still the day before in London.
+  // Past midnight in India, but still the previous day in London.
   expect(formatDate('2026-12-19T18:30:00Z')).toBe('20 Dec 2026');
-  // What <input type="date"> gives has no time and means this day everywhere.
+  // The value of <input type="date"> has no time and means the same day everywhere.
   expect(formatDate('2026-12-19')).toBe('19 Dec 2026');
 });
 
@@ -32,7 +32,7 @@ it.each([
   ['2026-12-19T13:00:00Z', '5 minutes ago'],
   ['2026-12-19T10:05:00Z', '3 hours ago'],
   ['2026-12-18T13:05:00Z', 'yesterday'],
-  // 37 hours, but the night before last in India.
+  // 37 hours ago, but two calendar days in India.
   ['2026-12-17T18:00:00Z', '2 days ago'],
   ['2026-12-12T13:05:00Z', '1 week ago'],
   ['2026-12-05T13:05:00Z', '2 weeks ago'],
@@ -44,7 +44,7 @@ it.each([
   expect(formatTimeAgo(date, new Date(MOMENT))).toBe(text);
 });
 
-it('shows a range with each part once', () => {
+it('shows each part of a range only once', () => {
   expect(formatDateRange(MOMENT, '2026-12-21T13:05:00Z')).toBe('19–21 Dec 2026');
   expect(formatDateRange(MOMENT, '2026-12-19T16:00:00Z')).toBe('19 Dec 2026');
   expect(formatDateRange('2026-12-21T13:05:00Z', MOMENT)).toBe('19–21 Dec 2026');
@@ -65,6 +65,6 @@ describe('formatDuration', () => {
   });
 });
 
-it('getDayNumber counts days in the time zone of the project', () => {
+it("getDayNumber counts days in the project's time zone", () => {
   expect(getDayNumber(new Date('2026-12-19T18:30:00Z')) - getDayNumber(new Date('2026-12-19T18:29:59Z'))).toBe(1);
 });

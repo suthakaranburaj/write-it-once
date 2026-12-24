@@ -5,6 +5,6 @@ import { runSharedCases } from '@tests/support/run-shared-cases';
 
 runSharedCases(cases, { toCents, fromCents });
 
-it('fromCents refuses half a cent, because money is never a floating-point number', () => {
+it('fromCents rejects half a cent, because money is never a floating-point number', () => {
   expect(() => fromCents(19.5)).toThrow(/19.5/);
 });

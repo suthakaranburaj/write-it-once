@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-/** Runs a script of a project, and changes files of it only for as long as a test needs them. */
+/** Runs a project's scripts, and changes its files only for the duration of a test. */
 export function createScriptRunner(project) {
   const changed = new Map();
   const inProject = (file) => path.join(project, file);

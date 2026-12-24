@@ -15,14 +15,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** Starts the action and leaves it running until the test ends it. */
+/** Starts the action and keeps it pending until the test finishes it. */
 function holdAction() {
   const { promise, finish } = hold<string>();
   action.mockReturnValueOnce(promise);
   return finish;
 }
 
-it('says that it is running, and gives the result', async () => {
+it('reports that it is running, and returns the result', async () => {
   const finish = holdAction();
   const { result } = renderHook(() => useAsyncAction(action));
   let answer: Promise<string | undefined> | undefined;
@@ -37,7 +37,7 @@ it('says that it is running, and gives the result', async () => {
   expect(result.current.isRunning).toBe(false);
 });
 
-it('runs once on a double click, also when it was quick', async () => {
+it('runs once on a double click, even a quick one', async () => {
   const { result } = renderHook(() => useAsyncAction(action));
   const answers = await act(() => Promise.all([result.current.run('a'), result.current.run('a')]));
   expect(answers).toEqual(['done a', undefined]);

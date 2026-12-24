@@ -19,7 +19,7 @@ model Note {
   @@map("notes")
 }
 
-// The answers of requests with the header Idempotency-Key. Rows older than a day are deleted when the server starts.
+// Responses to requests with an Idempotency-Key header. Rows older than a day are deleted when the server starts.
 model RequestKey {
   key         String   @id @db.VarChar(100)
   requestHash String   @map("request_hash") @db.Char(64)

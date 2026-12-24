@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import { connectDatabase } from '@/database/connection';
 
 /**
- * Deletes every document of every collection of the test database, but not the list of finished changes.
+ * Deletes every document of the test database except the record of completed data changes.
  * @words clean, reset, truncate
  */
 export async function emptyDatabase(): Promise<void> {

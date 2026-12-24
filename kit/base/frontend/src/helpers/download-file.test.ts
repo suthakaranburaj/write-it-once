@@ -14,7 +14,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it('downloadFile frees the memory afterwards', async () => {
+it('downloadFile releases the memory afterwards', async () => {
   const make = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:file-1');
   const free = vi.spyOn(URL, 'revokeObjectURL').mockReturnValue();
   downloadFile('title\nமளிகை', 'notes.csv');
@@ -27,7 +27,7 @@ it('downloadFile frees the memory afterwards', async () => {
   expect(document.querySelector('a')).toBeNull();
 });
 
-it('takes a file that is there already', () => {
+it('accepts an existing file', () => {
   const file = new Blob(['x'], { type: 'image/png' });
   const make = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:file-2');
   downloadFile(file, 'photo.png');

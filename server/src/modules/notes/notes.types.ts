@@ -3,7 +3,7 @@ import { idSchema, listOptionsSchema } from '@/helpers/input';
 
 const MAX_TITLE_LENGTH = 200;
 
-/** What the API shows of a note. A field that is not here never leaves the server. */
+/** What the API returns for a note. Fields that aren't listed here never leave the server. */
 export const noteSchema = z
   .object({
     id: idSchema,

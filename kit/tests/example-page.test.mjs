@@ -1,4 +1,4 @@
-// The page that the frontend skill takes its examples from. It is put into a project only here.
+// Tests the page that the frontend skill takes its examples from. It only becomes part of a project here.
 import assert from 'node:assert/strict';
 import { cpSync, rmSync } from 'node:fs';
 import path from 'node:path';
@@ -26,7 +26,7 @@ test('notes-page.tsx passes eslint and tsc inside a project', async () => {
   cpSync(path.join(examples, 'notes.messages.ts'), path.join(project, 'client/src/messages/notes.messages.ts'));
   const bin = (tool, file) => path.join(project, 'node_modules', tool, file);
   const steps = [
-    // As check.mjs does: without it, pages of an earlier run would still count.
+    // check.mjs does the same. Otherwise pages from an earlier run would still count.
     ['node', bin('next', 'dist/bin/next'), 'typegen', 'client'],
     ['node', bin('typescript', 'bin/tsc'), '-p', 'client', '--noEmit'],
     ['node', bin('eslint', 'bin/eslint.js'), '--max-warnings', '0', page],

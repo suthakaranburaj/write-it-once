@@ -7,7 +7,7 @@ import { messages } from '@/messages';
 const ENV_FILE = fileURLToPath(new URL('../../../.env', import.meta.url));
 
 /**
- * Gives the address of the test database from TEST_DATABASE_URL, after its tables are up to date.
+ * Migrates the test database in TEST_DATABASE_URL and returns its URL.
  * @words setup, migrate, test
  */
 export function openTestDatabase(check: (url: string) => void): Promise<{ url: string; stop: () => Promise<void> }> {

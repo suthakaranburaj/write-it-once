@@ -1,6 +1,7 @@
-// Searches everything that becomes public with the repository: the files, and every commit with its message and author.
-// The private words of the owner stand one per line in a file outside of it: KIT_PRIVATE_WORDS=<file> node --test <this file>
-// A finding names the place and never the word, because the output of a test can end up in a public log.
+// Scans everything that becomes public with the repository: all files, and every commit with its message and author.
+// The owner's private words are in a file outside the repository, one per line: KIT_PRIVATE_WORDS=<file> node --test
+// <this file>
+// Findings name the place but never the word, because test output can end up in a public log.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -8,8 +9,8 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { REPOSITORY } from '../lib/try-project.mjs';
 
-// Made-up addresses, the hidden address that GitHub gives to every account, the ones that GitHub itself signs with,
-// and file names behind an @, as in @AGENTS.md.
+// Example addresses, GitHub's no-reply addresses, the ones GitHub signs with, and file names after an @, as in
+// @AGENTS.md.
 const PUBLIC_ADDRESS =
   /@(?:[\w-]+\.)?(?:example\.(?:com|org|net)|noreply\.github\.com)$|^(?:noreply|support)@github\.com$|^a@b\.in$|\.md$/i;
 const ADDRESS = /[\w.+-]+@(?:[\w-]+\.)+[a-z]{2,}\b/gi;
@@ -36,7 +37,7 @@ function readWords() {
   return words.map((word) => word.trim()).filter(Boolean);
 }
 
-/** Pictures are read as text too, because their data can hold the name of a file or a person. */
+/** Images are read as text too, because their metadata can contain names of files or people. */
 function listFiles() {
   const files = git('ls-files', '-z', '--cached', '--others', '--exclude-standard').split('\0').filter(Boolean);
   return files.map((file) => [file, `${file}\n${readFileSync(path.join(REPOSITORY, file), 'utf8')}`]);
@@ -48,7 +49,7 @@ const listCommits = () =>
     .slice(1)
     .map((text) => [`commit ${text.slice(0, 8)}`, text]);
 
-test('finds private words, folders, addresses and tokens, and prints none of them', () => {
+test('finds private words, folders, email addresses and tokens, and prints none of them', () => {
   const folder = ['C:', 'Users', 'asha', 'kit'].join('\\');
   const token = `ghp_${'a1'.repeat(18)}`;
   const address = ['asha', 'college.edu'].join('@');
@@ -71,7 +72,7 @@ test('finds private words, folders, addresses and tokens, and prints none of the
   );
 });
 
-test('no file holds anything private', () => {
+test('no file contains anything private', () => {
   const words = readWords();
   assert.deepEqual(
     listFiles().flatMap((one) => findPrivate(one, words)),
@@ -79,7 +80,7 @@ test('no file holds anything private', () => {
   );
 });
 
-test('no commit holds anything private', () => {
+test('no commit contains anything private', () => {
   const words = readWords();
   assert.deepEqual(
     listCommits().flatMap((one) => findPrivate(one, words)),

@@ -8,7 +8,7 @@ import { messages } from '@/messages';
 export type ModelName = Prisma.ModelName;
 
 type Where = { where: object };
-/** What every Prisma model can do. Prisma's own types are different for each model. */
+/** The methods all Prisma models share. Prisma's own types differ per model. */
 type Model = {
   create(options: { data: object }): Promise<unknown>;
   createMany(options: { data: object[] }): Promise<{ count: number }>;
@@ -22,7 +22,7 @@ type Model = {
 type ModelDescription = { dbName: string | null; fields: { name: string; kind: string; dbName?: string }[] };
 
 /**
- * Gives a Prisma model by its name.
+ * Returns a Prisma model by name.
  * @words prisma, table, delegate
  */
 export function getModel(model: ModelName): Model {
@@ -31,7 +31,7 @@ export function getModel(model: ModelName): Model {
 }
 
 /**
- * Turns filters into conditions for Prisma's `where`.
+ * Converts filters to conditions for Prisma's `where`.
  * @words filter, condition, prisma
  */
 export function toWhere(filters?: Filters): object[] {
@@ -44,7 +44,7 @@ export function toWhere(filters?: Filters): object[] {
 }
 
 /**
- * Gives the name of a table, for a raw query.
+ * Returns the name of a table, for a raw query.
  * @words sql, raw, table
  */
 export function getTable(model: ModelName): Prisma.Sql {
@@ -52,7 +52,7 @@ export function getTable(model: ModelName): Prisma.Sql {
 }
 
 /**
- * Gives the name of a column, for a raw query. It refuses a field that the model doesn't have.
+ * Returns the name of a column, for a raw query. Rejects fields the model doesn't have.
  * @words sql, raw, column, safe
  */
 export function getColumn(model: ModelName, field: string): Prisma.Sql {
@@ -62,7 +62,7 @@ export function getColumn(model: ModelName, field: string): Prisma.Sql {
 }
 
 /**
- * Says whether a field has a fixed list of values.
+ * Checks whether a field is an enum.
  * @words enum, status, field
  */
 export function isEnum(model: ModelName, field: string): boolean {
@@ -70,7 +70,7 @@ export function isEnum(model: ModelName, field: string): boolean {
 }
 
 /**
- * Turns filters into conditions for a raw query.
+ * Converts filters to conditions for a raw query.
  * @words sql, raw, filter, where
  */
 export function toSqlConditions(model: ModelName, filters?: Filters): Prisma.Sql[] {
@@ -91,7 +91,7 @@ export function toSqlConditions(model: ModelName, filters?: Filters): Prisma.Sql
   });
 }
 
-/** Prisma has no public way to ask for the names in the database, so this reads its own description of the models. */
+/** Prisma has no public API for the names used in the database, so this reads its internal data model. */
 function describeModel(model: ModelName): ModelDescription {
   const client = getDatabaseClient() as unknown as { _runtimeDataModel: { models: Record<string, ModelDescription> } };
   const description = client._runtimeDataModel.models[model];

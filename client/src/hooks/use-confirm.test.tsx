@@ -10,7 +10,7 @@ function askQuestion(question: string, ask: (question: string) => Promise<boolea
   return answer;
 }
 
-it.each([true, false])('shows the question and gives the answer %s', async (isYes) => {
+it.each([true, false])('shows the question and returns the answer %s', async (isYes) => {
   const { result } = renderHook(useConfirm);
   expect(result.current.question).toBeNull();
   const answer = askQuestion('Delete this note?', result.current.ask);
@@ -22,7 +22,7 @@ it.each([true, false])('shows the question and gives the answer %s', async (isYe
   expect(result.current.question).toBeNull();
 });
 
-it('ask() gives false when a second question comes before the answer', async () => {
+it('ask() returns false when a second question comes before the answer', async () => {
   const { result } = renderHook(useConfirm);
   const first = askQuestion('Delete A?', result.current.ask);
   const second = askQuestion('Delete B?', result.current.ask);
@@ -34,7 +34,7 @@ it('ask() gives false when a second question comes before the answer', async () 
   expect(await second).toBe(true);
 });
 
-it('gives false when the page is gone', async () => {
+it('returns false when the page is gone', async () => {
   const { result, unmount } = renderHook(useConfirm);
   const answer = askQuestion('Delete A?', result.current.ask);
   unmount();

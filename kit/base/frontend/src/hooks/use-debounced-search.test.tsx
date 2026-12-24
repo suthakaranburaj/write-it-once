@@ -26,7 +26,7 @@ function renderSearch(options?: Options) {
   return { result, unmount, type, wait };
 }
 
-it('searches after the user stops typing, and at once when the field is emptied', () => {
+it('searches after the user stops typing, and immediately when the field is cleared', () => {
   const { result, type, wait } = renderSearch();
   expect(result.current).toMatchObject({ text: '', search: '' });
   type('mi');
@@ -38,12 +38,12 @@ it('searches after the user stops typing, and at once when the field is emptied'
   expect(result.current).toMatchObject({ text: 'milk ', search: 'milk' });
   type('');
   expect(result.current).toMatchObject({ text: '', search: '' });
-  // The old word must not come back while the next one is being typed.
+  // The old term must not come back while the next one is being typed.
   type('b');
   expect(result.current.search).toBe('');
 });
 
-it('starts with a word from the address, and waits as long as it is told', () => {
+it('starts with a word from the URL, and waits for the given delay', () => {
   const { result, type, wait } = renderSearch({ initial: 'milk', waitMs: 50 });
   expect(result.current).toMatchObject({ text: 'milk', search: 'milk' });
   type('bread');

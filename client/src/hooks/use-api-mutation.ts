@@ -9,10 +9,12 @@ import { createRequestKey } from '@/helpers/request-key';
 export type Send<TInput, TData> = (input: TInput, request: { requestKey: string }) => Promise<ApiAnswer<TData>>;
 type Options<TInput, TData> = {
   send: Send<TInput, TData>;
-  /** What has to load again after a save, for example [queryKeys.notes.all]. */
+  /** What to reload after a save, for example [queryKeys.notes.all]. */
   refresh?: QueryKey[];
   onSuccess?: (answer: ApiAnswer<TData>, input: TInput) => void;
-  /** Shows something before the answer is there. What it gives back runs at the end. useOptimisticUpdate uses it. */
+  /**
+   * Shows a change before the response arrives. The function it returns runs at the end. Used by useOptimisticUpdate.
+   */
   onStart?: (input: TInput) => Promise<OnEnd>;
 };
 type OnEnd = (isSaved: boolean) => void;
@@ -24,8 +26,8 @@ type Click<TInput, TData> = Save<TInput> & {
 };
 
 /**
- * Saves, changes or deletes something. A double click or a repeated request saves it once, because each thing the user
- * does has one request key.
+ * Saves, changes or deletes something. Double clicks and retries take effect only once, because each user action has
+ * its own request key.
  * @words save, create, update, delete, post
  */
 export function useApiMutation<TInput, TData>({ send, refresh = [], onSuccess, onStart }: Options<TInput, TData>) {
@@ -46,7 +48,7 @@ export function useApiMutation<TInput, TData>({ send, refresh = [], onSuccess, o
     onError: (_error, _save, onEnd) => onEnd?.(false),
   });
   const save = useOneSavePerClick(mutateAsync);
-  /** Like mutateAsync, but it never throws. A failure is in `error`. */
+  /** Like mutateAsync, but never throws. Failures end up in `error`. */
   const mutate = useCallback((input: TInput) => void save(input).catch(reportProblem), [save]);
   return { mutate, mutateAsync: save, isPending, error, reset };
 }
@@ -56,9 +58,10 @@ function useOneSavePerClick<TInput, TData>(run: (save: Save<TInput>) => Promise<
   return useCallback(
     (input: TInput) => {
       const last = isEqual(lastClick.current?.input, input) ? lastClick.current : null;
-      // A server on the same computer often answers before the second click, so the time counts too.
+      // A local server often responds before the second click, so the time between clicks counts too.
       if (last && (last.state === 'running' || Date.now() - last.time < DOUBLE_CLICK_MS)) return last.answer;
-      // After a failure nobody knows for sure whether it was saved. With the same key the server saves it once.
+      // After a failure it isn't certain whether the change was saved. Reusing the key makes sure the server saves it
+      // only once.
       const requestKey = last?.state === 'failed' ? last.requestKey : createRequestKey();
       const answer = run({ input, requestKey });
       const click: Click<TInput, TData> = { input, requestKey, time: Date.now(), state: 'running', answer };

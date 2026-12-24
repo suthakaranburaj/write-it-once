@@ -1,4 +1,4 @@
-// Needs the internet for the first install, and starts the local PostgreSQL.
+// Needs an internet connection for the first install, and starts the local PostgreSQL.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { after, before, test } from 'node:test';
@@ -20,14 +20,14 @@ after(async () => {
 });
 
 test('the seed adds six notes, but only once', () => {
-  for (const text of [/6 example notes/, /has notes already/]) {
+  for (const text of [/6 example notes/, /already has notes/]) {
     const { status, stdout, stderr } = server.runScript('seed');
     assert.equal(status, 0, stderr);
     assert.match(stdout, text);
   }
 });
 
-test('the server lives through an outage of the database and works again by itself', async () => {
+test('the server survives a database outage and recovers automatically', async () => {
   server.start();
   await server.waitForStatus('/health', 200, 20);
   assert.equal((await server.ask('/notes')).body.data.length, 6);

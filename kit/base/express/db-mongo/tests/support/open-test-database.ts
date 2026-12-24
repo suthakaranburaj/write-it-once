@@ -5,13 +5,13 @@ import { fileURLToPath } from 'node:url';
 import { DryMongoBinary, MongoMemoryReplSet } from 'mongodb-memory-server-core';
 import { messages } from '@/messages';
 
-// Windows checks a new program before its first start, and that can take longer than the usual 10 seconds.
+// Windows scans a new program before its first start, which can take longer than the default 10 seconds.
 const START_WAIT_MS = 60_000;
 const ENV_FILE = fileURLToPath(new URL('../../../.env', import.meta.url));
 
 /**
- * Gives the address of the test database after it is up to date. It is the one in TEST_DATABASE_URL, or else a small
- * MongoDB that runs only during the tests.
+ * Brings the test database up to date and returns its URL. That is TEST_DATABASE_URL if it is set, otherwise a small
+ * MongoDB that only runs during the tests.
  * @words setup, memory, test, download
  */
 export async function openTestDatabase(
@@ -34,7 +34,7 @@ export async function openTestDatabase(
 async function startOwnServer() {
   const isThere = await DryMongoBinary.locateBinary(DryMongoBinary.getEnsuredOptions());
   if (!isThere) console.log(messages.database.downloadsTestDatabase);
-  // Transactions need a replica set, and one member is enough for that.
+  // Transactions need a replica set. A single member is enough.
   const server = await MongoMemoryReplSet.create({
     replSet: { count: 1 },
     instanceOpts: [{ launchTimeout: START_WAIT_MS }],

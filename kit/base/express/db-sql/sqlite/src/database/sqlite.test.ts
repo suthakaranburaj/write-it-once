@@ -10,7 +10,7 @@ import { createTestNote } from '@tests/support/create-test-note';
 
 const SERVER = process.cwd();
 
-it('uses the same file no matter from which folder it is started', () => {
+it('uses the same file no matter which folder it is started from', () => {
   const name = 'folder_check_test.db';
   const environment = {
     ...process.env,
@@ -39,12 +39,12 @@ it('uses the same file no matter from which folder it is started', () => {
   }
 });
 
-it('refuses the address of another database, without showing its password', () => {
+it('rejects the URL of another database without showing its password', () => {
   const url = 'postgresql://user:secret@example.com/notes';
   expect(() => prepareDatabaseFile(url)).toThrow(/^DATABASE_URL has to start with file: in a project with SQLite\.$/);
 });
 
-it('stores times as one fixed text form that sorts correctly', async () => {
+it('stores times in one fixed text format that sorts correctly', async () => {
   await createTestNote({ createdAt: new Date('2026-01-31T18:30:00Z') });
   const rows = await getDatabase().$queryRaw<{ saved: string }[]>`
     SELECT CAST(created_at AS TEXT) AS saved FROM notes UNION SELECT CAST(updated_at AS TEXT) FROM notes`;
@@ -52,14 +52,14 @@ it('stores times as one fixed text form that sorts correctly', async () => {
   for (const { saved } of rows) expect(saved).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}\+00:00$/);
 });
 
-it('has foreign keys and a wait of 5 seconds switched on, and leaves migrations free while the server runs', async () => {
+it('enables foreign keys and a wait of 5 seconds, and does not block migrations while the server runs', async () => {
   const database = getDatabase();
   expect(await database.$queryRaw`PRAGMA journal_mode`).toEqual([{ journal_mode: 'delete' }]);
   expect(await database.$queryRaw`PRAGMA foreign_keys`).toEqual([{ foreign_keys: 1n }]);
   expect(await database.$queryRaw`PRAGMA busy_timeout`).toEqual([{ timeout: 5000n }]);
 });
 
-it('many writes at the same moment all succeed, also beside transactions', async () => {
+it('many simultaneous writes all succeed, even alongside transactions', async () => {
   const numbers = Array.from({ length: 20 }, (_, index) => index);
   await Promise.all(
     numbers.map((number) =>
@@ -69,7 +69,7 @@ it('many writes at the same moment all succeed, also beside transactions', async
   expect(await notesService.count()).toBe(30);
 });
 
-it('a search with % gives the newest notes and no error when very many have it', async () => {
+it('a search for % returns the newest notes without an error when very many match', async () => {
   const titles = Array.from({ length: 1500 }, (_, index) => `100% of ${index}`);
   await notesService.createMany(titles.map((title) => ({ title })));
   await createTestNote({ title: '100% newest', createdAt: new Date('2099-01-01') });

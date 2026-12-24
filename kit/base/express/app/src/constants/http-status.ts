@@ -1,4 +1,4 @@
-/** The status codes the server answers with. They mean the same for every feature. */
+/** The status codes this server uses. They mean the same thing in every feature. */
 export const HTTP_STATUS = {
   ok: 200,
   created: 201,

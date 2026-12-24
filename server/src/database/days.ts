@@ -13,7 +13,7 @@ export type DayOptions<TModel> = {
 };
 
 /**
- * Gives one entry for each day of a range, with 0 for a day that has nothing. `to` is not part of the range.
+ * Returns one entry per day of a range, with 0 for days without data. `to` is exclusive.
  * @words calendar, chart, empty, zero
  */
 export function fillDays(totals: DayTotal[], range: { from: Date; to: Date; timeZone?: string }): DayTotal[] {

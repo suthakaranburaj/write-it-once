@@ -1,8 +1,10 @@
-// Gives an AI tool fixed prompts in a project and notes what it did:
-// node kit/trials/run.mjs --tool claude|opencode|opencode-1 --folder <path> --prompts <file> --part <name> --name <name of the run>
-//   [--model <name>] [--home <empty folder>] [--packs <folder with skill packs, only for claude>]
-// A run uses the limit of the person who starts it. The logs stay outside the repository, because they hold paths.
-// The folder has to be outside of your user folder, because Claude Code reads the rules of all folders above the project.
+// Runs scripted prompts against an AI tool in a project and records what it did:
+// node kit/trials/run.mjs --tool claude|opencode|opencode-1 --folder <path> --prompts <file> --part <name> --name <name
+// of the run>
+// [--model <name>] [--home <empty folder>] [--packs <folder with skill packs, only for claude>]
+// A run counts against the usage limit of whoever starts it. Logs are kept outside the repository, because they contain
+// local paths.
+// The project has to be outside your user folder, because Claude Code reads the rules of every parent folder.
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { createWriteStream, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -13,7 +15,7 @@ import { readLog } from './read-log.mjs';
 
 const LOGS = path.join(homedir(), 'kit-trials/logs');
 const LONGEST_ANSWER_MS = 40 * 60_000;
-// Only what a project needs. Everything else is asked for, and nobody answers, so it is refused.
+// Only what a project needs. Everything else triggers a permission prompt that nobody answers, so it is denied.
 const ALLOWED = ['Edit', 'Write', 'Read', 'Glob', 'Grep', 'Skill', 'Agent', 'Task'].concat(
   ['node', 'npm', 'npx', 'git', 'ls', 'cat', 'grep', 'curl'].map((program) => `Bash(${program} *)`),
 );
@@ -37,7 +39,7 @@ const COMMANDS = {
   'opencode-1': runOpencode('npx --yes opencode-ai@1.19.6 run'),
 };
 
-/** A prompt file has parts "## name", and in each one the prompts of one session, separated by ---. */
+/** A prompt file has sections "## name", each with the prompts of one session, separated by ---. */
 function readPrompts(file, part) {
   const parts = readFileSync(file, 'utf8')
     .split(/^## /m)
@@ -48,7 +50,7 @@ function readPrompts(file, part) {
   return text.split(/^---$/m).map((prompt) => prompt.trim());
 }
 
-/** Leaves out the settings of a session that this one was started from, and points to an empty home when there is one. */
+/** Drops the settings of the session this script was started from, and uses an empty home folder if one is given. */
 function getSettings(folder, home) {
   const own = Object.entries(process.env).filter(([name]) => !/^CLAUDE/.test(name));
   const places = {
@@ -59,17 +61,17 @@ function getSettings(folder, home) {
     XDG_STATE_HOME: 'state',
   };
   const others = home ? Object.entries(places).map(([name, folder]) => [name, path.resolve(home, folder)]) : [];
-  // OpenCode 1 works in the folder that this variable names, and not in the one where it was started.
+  // OpenCode 1 works in the folder named by this variable, not in the one it was started from.
   return { ...Object.fromEntries([...own, ...others]), PWD: folder };
 }
 
-/** On Windows, ending only the shell would leave the AI tool running. */
+/** On Windows, killing only the shell would leave the AI tool running. */
 function stopWithChildren(program) {
   if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(program.pid), '/T', '/F']);
   else program.kill();
 }
 
-/** The prompt goes in as input, so no text from a prompt file is ever part of a command. */
+/** The prompt is passed through stdin, so text from a prompt file never becomes part of a command. */
 async function ask(prompt, { command, folder, home, log }) {
   const program = spawn(command, { cwd: folder, shell: true, env: getSettings(folder, home), windowsHide: true });
   const timer = setTimeout(() => stopWithChildren(program), LONGEST_ANSWER_MS);
@@ -109,7 +111,7 @@ for (const prompt of prompts) {
   }
   finished += 1;
   session ??= /"(?:session_id|sessionID)":"([\w-]+)"/.exec(text)?.[1];
-  // The next prompt would start a new chat that knows nothing.
+  // Without a session, the next prompt would start a new chat that knows nothing.
   if (!session) break;
 }
 log.end();

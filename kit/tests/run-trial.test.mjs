@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const RUNNER = fileURLToPath(new URL('../trials/run.mjs', import.meta.url));
-// Stands in for the AI tool. It writes down what it was asked, and says nothing more when the prompt is "break off".
+// A stand-in for the AI tool. It records its prompts, and stops responding when the prompt is "break off".
 const FAKE_TOOL = `
 import { appendFileSync, readFileSync } from 'node:fs';
 const prompt = readFileSync(0, 'utf8');
@@ -43,14 +43,14 @@ test('asks one prompt after the other', (t) => {
   assert.equal(summary.answer, 'second');
 });
 
-test('stops after a prompt that broke off, and does not call the run finished', (t) => {
+test('stops after an interrupted prompt, and does not call the run finished', (t) => {
   const { summary, asked, stderr } = runTrial(t, ['break off', 'second']);
   assert.equal(asked, 'break off|');
   assert.equal(summary.isFinished, false);
   assert.match(stderr, /Prompt 1 of 2 broke off/);
 });
 
-test('does not go on in a new chat when the tool names no session', (t) => {
+test('does not continue in a new chat when the tool names no session', (t) => {
   const { summary, asked } = runTrial(t, ['no session', 'second']);
   assert.equal(asked, 'no session|');
   assert.equal(summary.isFinished, false);

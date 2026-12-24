@@ -1,8 +1,8 @@
 import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
-// How long waitFor waits. The usual second is too short for a slow or busy computer.
+// The default of one second is too short for a slow or busy machine.
 configure({ asyncUtilTimeout: 10_000 });
 
-// Takes the component of a test off the page, so that the next test starts with an empty one.
+// Unmounts the component of each test, so that the next one starts with an empty page.
 afterEach(cleanup);

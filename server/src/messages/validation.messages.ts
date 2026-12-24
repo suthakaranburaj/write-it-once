@@ -1,7 +1,7 @@
 export const validationMessages = {
   required: 'Please fill this in.',
   wrongType: {
-    string: 'This has to be a text.',
+    string: 'This has to be text.',
     number: 'This has to be a number.',
     boolean: 'This has to be true or false.',
     array: 'This has to be a list.',
@@ -10,7 +10,7 @@ export const validationMessages = {
   wrongValue: 'This value is not valid.',
   wrongFormat: 'This does not have the right format.',
   wrongDate: 'Please enter a date such as 2026-01-31.',
-  wrongCharacter: 'This has a character that cannot be saved.',
+  wrongCharacter: 'This contains a character that cannot be saved.',
   wrongSort: (fields: string) => `Please sort by one of these: ${fields}.`,
   chooseOne: (values: string) => `Please choose one of these: ${values}.`,
   tooShort: (length: number) => `Please enter at least ${length} characters.`,

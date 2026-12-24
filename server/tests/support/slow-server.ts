@@ -1,4 +1,4 @@
-// A real server for server-life.test.ts. Its one request takes half a second.
+// A real server for server-life.test.ts. Its only endpoint takes half a second.
 import { setTimeout as wait } from 'node:timers/promises';
 import express from 'express';
 import { runInBackground } from '@/helpers/background';

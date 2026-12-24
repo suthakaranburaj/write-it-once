@@ -1,8 +1,8 @@
-// Brings the collections, their rules and indexes, and old data up to date: npm run database:update -w server
+// Brings collections, validation rules, indexes and old data up to date: npm run database:update -w server
 import { updateDatabase } from '@/database/update-database';
 import { messages } from '@/messages';
 import { runScript } from './run-script';
-// These two bring every model with them.
+// These two imports register every model.
 import '@/database/request-keys';
 import '@/routes';
 

@@ -3,7 +3,8 @@ import { expect } from 'vitest';
 import { isValidId } from '@/helpers/ids';
 
 /**
- * Checks that an answer is an error in the one answer format, with this status and, when given, this field or text.
+ * Asserts that a response is an error in the standard format, with the given status and, optionally, a field or
+ * message.
  * @words assert, status, failure, 422
  */
 export function expectError(

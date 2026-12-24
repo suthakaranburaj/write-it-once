@@ -4,7 +4,7 @@ import swaggerUi from 'swagger-ui-express';
 import { buildOpenApi } from '@/docs/open-api';
 import { sendFile } from '@/helpers/answers';
 
-/** Makes the page with the API docs, and the same as JSON. It is only there while developing. */
+/** Serves the API docs as a page and as JSON. Development only. */
 export function createDocsRouter(): Router {
   const document = buildOpenApi();
   const router = Router();
@@ -15,7 +15,7 @@ export function createDocsRouter(): Router {
       contentType: 'application/json',
     });
   });
-  // Without this, a browser asks for the files of the page with https, which a server on your own PC doesn't have.
+  // Without this, the browser requests the page's assets over HTTPS, which a local server doesn't offer.
   const looserRules = helmet.contentSecurityPolicy({ directives: { upgradeInsecureRequests: null } });
   router.use('/docs', looserRules, swaggerUi.serve, swaggerUi.setup(document));
   return router;

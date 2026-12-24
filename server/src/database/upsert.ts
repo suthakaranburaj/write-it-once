@@ -8,7 +8,7 @@ type Service<TRecord, TCreate, TUpdate> = Pick<BaseService<TRecord, TCreate, TUp
 };
 
 /**
- * Makes the upsert of a service: it changes the record that fits, or creates one when there is none.
+ * Creates the upsert method of a service, which updates the matching record or creates one if there is none.
  * @words save, insert, replace, exists
  */
 export function createUpsert<TRecord extends { id: string }, TCreate, TUpdate>(
@@ -26,7 +26,7 @@ export function createUpsert<TRecord extends { id: string }, TCreate, TUpdate>(
     try {
       return await service.create(create);
     } catch (error) {
-      // Somebody else may have created it in the meantime.
+      // Another request may have created the record in the meantime.
       const isTaken = error instanceof AppError && error.statusCode === HTTP_STATUS.conflict;
       const changedNow = isTaken ? await change() : null;
       if (!changedNow) throw error;

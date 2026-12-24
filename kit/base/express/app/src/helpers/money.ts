@@ -6,11 +6,11 @@ const DECIMALS = 2;
 const AMOUNT = /^(-?)(\d+)(?:\.(\d+))?$/;
 
 /**
- * Changes an amount such as "199.99" into whole cents (paise), the only form in which money is saved and added up.
+ * Converts an amount such as "199.99" to whole cents (paise), the only form in which money is stored and added up.
  * @words money, price, amount, paise, rupees
  */
 export function toCents(amount: string | number, decimals = DECIMALS): number {
-  // The text of the number is read, because 19.99 * 100 is 1998.9999999999998.
+  // Parses the digits as text, because 19.99 * 100 is 1998.9999999999998.
   const [, sign, whole = '', fraction = ''] = AMOUNT.exec(String(amount)) ?? [];
   const cents = Number(whole + fraction.padEnd(decimals, '0'));
   if (whole === '' || fraction.length > decimals || !Number.isSafeInteger(cents)) {
@@ -20,7 +20,7 @@ export function toCents(amount: string | number, decimals = DECIMALS): number {
 }
 
 /**
- * Writes whole cents as an amount: 1999 becomes "19.99".
+ * Formats whole cents as an amount: 1999 becomes "19.99".
  * @words money, price, amount, format
  */
 export function fromCents(cents: number, decimals = DECIMALS): string {

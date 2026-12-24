@@ -18,7 +18,7 @@ const listNames = async () =>
 
 beforeAll(updateDatabase);
 
-it('a soft-deleted row is missing everywhere, and restore brings it back', async () => {
+it('a soft-deleted row is hidden everywhere, and restore brings it back', async () => {
   const { id } = await things.create({ name: 'a' });
   await things.create({ name: 'b' });
   await things.softDelete(id);
@@ -34,7 +34,7 @@ it('a soft-deleted row is missing everywhere, and restore brings it back', async
   await expect(things.restore(id)).rejects.toThrow(texts.notFound);
 });
 
-it('a unique name can be used again while its row is deleted', async () => {
+it('a unique name can be reused while its row is deleted', async () => {
   const { id } = await things.create({ name: 'a' });
   await expect(things.create({ name: 'a' })).rejects.toThrow(texts.alreadyExists);
   await things.softDelete(id);
@@ -43,7 +43,7 @@ it('a unique name can be used again while its row is deleted', async () => {
   await expect(things.restore(id)).rejects.toThrow(texts.alreadyExists);
 });
 
-it('adds up a field for each day', async () => {
+it('sums a field per day', async () => {
   const createdAt = new Date('2026-01-31T10:00:00Z');
   for (const amount of [5, 7]) await things.create({ name: String(amount), amount, createdAt });
   const range = { from: new Date('2026-01-31T00:00:00Z'), to: new Date('2026-02-02T00:00:00Z'), timeZone: 'UTC' };

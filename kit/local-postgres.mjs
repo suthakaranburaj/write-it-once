@@ -1,4 +1,4 @@
-// A PostgreSQL only for building the kit: node kit/local-postgres.mjs start|stop
+// A local PostgreSQL for developing the kit: node kit/local-postgres.mjs start|stop
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync } from 'node:fs';
@@ -16,23 +16,23 @@ const postgres = new EmbeddedPostgres({
   databaseDir: FOLDER,
   persistent: true,
   onLog: () => {},
-  // "C.UTF-8" knows small and capital letters of every language. The plain "C" of Windows knows only English ones.
+  // "C.UTF-8" handles upper and lower case in every language. Plain "C" on Windows only knows ASCII.
   initdbFlags: ['--encoding=UTF8', '--locale=C', '--locale-provider=builtin', '--builtin-locale=C.UTF-8'],
 });
 
 export const DATABASE_NAMES = ['notes', 'notes_test'];
 
-/** Gives the address of one database on the local server. */
+/** Returns the URL of a database on the local server. */
 export function getDatabaseUrl(name) {
   return `postgresql://${LOGIN.user}:${LOGIN.password}@${HOST}:${LOGIN.port}/${name}`;
 }
 
-/** Starts the local PostgreSQL in the background and creates the databases that are missing. */
+/** Starts the local PostgreSQL in the background and creates any missing databases. */
 export async function startPostgres(names = DATABASE_NAMES) {
   if (!existsSync(path.join(FOLDER, 'PG_VERSION'))) {
     await mkdir(path.dirname(FOLDER), { recursive: true });
     await postgres.initialise();
-    // The time zone of India on every PC, so that the tests notice a time that is saved without its zone.
+    // A fixed, non-UTC time zone on every machine, so that the tests catch times saved without a zone.
     const settings = {
       listen_addresses: HOST,
       port: LOGIN.port,
@@ -49,12 +49,12 @@ export async function startPostgres(names = DATABASE_NAMES) {
   await useDatabase((client) => createDatabases(client, names));
 }
 
-/** Stops the local PostgreSQL. Open connections are ended. */
+/** Stops the local PostgreSQL and closes open connections. */
 export async function stopPostgres() {
   if ((await runPgCtl('status')) === 0) await runPgCtl('stop', '-w', '-m', 'fast');
 }
 
-/** Connects to the local server as its owner, gives the connection to the work and closes it again. */
+/** Runs work with an admin connection to the local server and closes it afterwards. */
 export async function useDatabase(work) {
   const client = postgres.getPgClient('postgres', HOST);
   await client.connect();
@@ -76,7 +76,7 @@ async function createDatabases(client, names) {
 async function runPgCtl(command, ...options) {
   const system = process.platform === 'win32' ? 'windows' : process.platform;
   const { pg_ctl: pgCtl } = await import(`@embedded-postgres/${system}-${process.arch}`);
-  // The server keeps the outputs it is started with, and a program that waits for their end would wait forever.
+  // The server inherits these streams and keeps them open, so waiting for them to close would hang forever.
   const [exitCode] = await once(spawn(pgCtl, [command, '-D', FOLDER, ...options], { stdio: 'ignore' }), 'exit');
   return exitCode;
 }

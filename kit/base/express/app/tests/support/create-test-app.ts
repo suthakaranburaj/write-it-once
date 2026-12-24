@@ -4,7 +4,7 @@ import { createApp } from '@/app';
 import { API_PREFIX } from '@/constants/addresses';
 
 /**
- * Gives an app for tests, to send requests to. Every path gets /api/v1 in front.
+ * Returns an app that tests can send requests to. Every path is prefixed with /api/v1.
  * @words supertest, request, api, server
  */
 export function createTestApp(options?: Parameters<typeof createApp>[0]): TestAgent {

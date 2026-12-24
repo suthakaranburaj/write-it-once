@@ -1,4 +1,4 @@
-// Makes the database for the tests beside the real one: npm run database:test -w server
+// Creates a test database next to the real one: npm run database:test -w server
 import { getDatabaseClient } from '@/database/connection';
 import { Prisma } from '@/database/generated/client';
 import { StartError } from '@/helpers/errors';
@@ -25,7 +25,7 @@ async function createTestDatabase(): Promise<void> {
   console.log(messages.database.testDatabaseReady(name));
 }
 
-/** The error of `new URL` would show the whole address, and the password is in it. */
+/** The error thrown by `new URL` would print the whole connection string, password included. */
 function readAddress(): URL {
   const url = URL.parse(getSettings().databaseUrl);
   if (url?.host && url.pathname.length > 1) return url;

@@ -36,18 +36,18 @@ beforeEach(() => {
   vi.mocked(pingDatabase).mockResolvedValue(true);
 });
 
-it('gives 404 in the one answer format for an unknown path', async () => {
+it('returns 404 in the standard response format for an unknown path', async () => {
   for (const path of ['/nothing', '/test/nothing']) {
     expectError(await app.get(path), { statusCode: 404, message: messages.common.unknownPath });
   }
 });
 
-it('gives 400 for broken JSON', async () => {
+it('returns 400 for broken JSON', async () => {
   const answer = await app.post('/test/echo').type('json').send('{"a":');
   expectError(answer, { statusCode: 400, message: messages.common.brokenJson });
 });
 
-it('gives 400 for an address with a broken % sign', async () => {
+it('returns 400 for a URL with a malformed % sequence', async () => {
   const withId = Router().get('/:id', (_request, response) => {
     response.json({});
   });
@@ -55,14 +55,14 @@ it('gives 400 for an address with a broken % sign', async () => {
   expectError(answer, { statusCode: 400 });
 });
 
-it('gives 413 for a body over 100 KB, and takes one just below', async () => {
+it('returns 413 for a body over 100 KB, and accepts one just below', async () => {
   const send = (length: number) => app.post('/test/echo').send({ text: 'x'.repeat(length) });
   expectError(await send(100 * 1024), { statusCode: 413, message: messages.common.tooLarge });
   expect((await send(100 * 1024 - 20)).status).toBe(200);
 });
 
 describe('a bug in a request', () => {
-  it('gives 500 without any detail, is in the log, and the next request works', async () => {
+  it('returns 500 without details, logs the error, and still handles the next request', async () => {
     const answer = await app.get('/test/crash');
     expectError(answer, { statusCode: 500, message: messages.common.unexpected });
     const { request_id: requestId, ...shown } = answer.body as { request_id: string };
@@ -74,18 +74,18 @@ describe('a bug in a request', () => {
     expect(requestId).not.toBe('');
   });
 
-  it('gives 500 for the error of another service too, although it has a status', async () => {
+  it('returns 500 for an error from another service, even though it has a status', async () => {
     expectError(await app.get('/test/other-service'), { statusCode: 500, message: messages.common.unexpected });
     expect(lines.join('')).toContain('wrong key');
   });
 
-  it('ends an answer that was already half sent', async () => {
+  it('ends a response that was already half sent', async () => {
     await expect(app.get('/test/late-crash')).rejects.toThrow(/aborted|hang up/);
     expect((await app.get('/health')).status).toBe(200);
   });
 });
 
-it('gives 429 after the limit, and a faked address does not help', async () => {
+it('returns 429 above the limit, and a faked IP address does not help', async () => {
   const limited = createTestApp({ requestsPerMinute: 2 });
   for (const fake of ['1.1.1.1', '2.2.2.2']) {
     expect((await limited.get('/health').set('x-forwarded-for', fake)).status).toBe(200);
@@ -94,20 +94,20 @@ it('gives 429 after the limit, and a faked address does not help', async () => {
   expectError(answer, { statusCode: 429, message: messages.common.tooManyRequests });
 });
 
-it('answers only allowed origins', async () => {
+it('responds only to allowed origins', async () => {
   const ask = (origin: string) => app.get('/health').set('origin', origin);
   expect((await ask('http://localhost:3000')).headers['access-control-allow-origin']).toBe('http://localhost:3000');
   expect((await ask('http://evil.example')).headers).not.toHaveProperty('access-control-allow-origin');
 });
 
-it('sends safe headers and no x-powered-by', async () => {
+it('sends security headers and no x-powered-by', async () => {
   const { headers } = await app.get('/health');
   expect(headers).toMatchObject({ 'x-content-type-options': 'nosniff', 'x-frame-options': 'SAMEORIGIN' });
   expect(headers).toHaveProperty('content-security-policy');
   expect(headers).not.toHaveProperty('x-powered-by');
 });
 
-it('uses the same request id in the answer and in the log, and writes no query text into the log', async () => {
+it('uses the same request id in the response and the log, and keeps query values out of the log', async () => {
   logger.level = 'info';
   const answer = await app.get('/health?search=my-private-text');
   await vi.waitFor(() => {
@@ -123,7 +123,7 @@ it('uses the same request id in the answer and in the log, and writes no query t
   expect(lines.join('')).not.toContain('my-private-text');
 });
 
-it('the health check names the project, and says when the database is down', async () => {
+it('the health check names the project and reports when the database is down', async () => {
   const { name } = JSON.parse(readFileSync('../kit.config.json', 'utf8')) as { name: string };
   const healthy = await app.get('/health');
   expect(healthy.status).toBe(200);

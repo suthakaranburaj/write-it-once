@@ -1,4 +1,4 @@
-// The main folder of the kit is a finished project, so that it runs right after a clone.
+// The kit's main folder is a finished project, so that it runs right after a clone.
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -10,10 +10,10 @@ import { runSteps } from '../lib/run-steps.mjs';
 import { REPOSITORY } from '../lib/try-project.mjs';
 import { createScriptRunner } from './support/try-scripts.mjs';
 
-// npm writes this one new. The test below installs from it.
+// npm regenerates this file. The test below installs from it.
 const LOCK_FILE = 'package-lock.json';
 
-test('the ready project is what setup writes without an option', async () => {
+test('the ready project is what setup writes without options', async () => {
   const files = await readReadyFiles();
   const isSame = ([file, content]) => {
     const own = path.join(REPOSITORY, file);
@@ -33,11 +33,11 @@ test('the ready project is what setup writes without an option', async () => {
   );
 });
 
-test('it installs and runs right after the clone, without setup', async () => {
+test('installs and runs right after the clone, without setup', async () => {
   const folder = mkdtempSync(path.join(tmpdir(), 'ready-'));
   const { run, change } = createScriptRunner(folder);
   copyKit(folder);
-  // Other ports than the usual ones, so that a project that runs on this computer is not in the way.
+  // Unusual ports, so that a project already running on this machine doesn't get in the way.
   change('.env.example', (text) =>
     text.replace(/^SERVER_PORT=.*$/m, 'SERVER_PORT=4874').replace(/^CLIENT_PORT=.*$/m, 'CLIENT_PORT=3874'),
   );
@@ -49,7 +49,7 @@ test('it installs and runs right after the clone, without setup', async () => {
     assert.equal(health.status, 200);
     const page = await fetch('http://localhost:3874');
     assert.match(await page.text(), /My app/);
-    // The checks would look at the files of the kit too, and find hundreds of bad examples.
+    // The checks would also look at the kit's own files and report hundreds of bad examples.
     const check = run('check');
     assert.equal(check.status, 2);
     assert.match(check.output, /setup/);

@@ -1,11 +1,11 @@
 import { DEFAULT_BACKEND_URL } from '@/constants/addresses';
 
 /**
- * The settings of the frontend, the only place that reads them. Write every name out in full, because Next.js replaces
- * process.env.NEXT_PUBLIC_... as text. Only names with NEXT_PUBLIC_ have a value in the browser, where everybody can
- * read them.
+ * The frontend's settings, and the only place that reads them. Spell every name out in full, because Next.js replaces
+ * process.env.NEXT_PUBLIC_... literally at build time. Only NEXT_PUBLIC_ names have a value in the browser, where
+ * anyone can read them.
  */
 export const settings = {
-  /** Only for code that runs on the server. In the browser, Next.js passes /api on by itself. */
+  /** For code that runs on the server. Requests from the browser are forwarded by Next.js. */
   backendUrl: process.env.BACKEND_URL ?? DEFAULT_BACKEND_URL,
 } as const;

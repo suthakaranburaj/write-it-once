@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest';
 import { AppError, assertNever, mustExist } from '@/helpers/errors';
 
-it('mustExist gives the record, also when it is 0, false or an empty text', () => {
+it('mustExist returns the record, even when it is 0, false or an empty string', () => {
   for (const record of [{ id: '1' }, 0, false, '']) expect(mustExist(record, 'gone')).toBe(record);
 });
 
-it.each([null, undefined])('mustExist answers "not found" for %s', (record) => {
+it.each([null, undefined])('mustExist throws "not found" for %s', (record) => {
   expect(() => mustExist(record, 'gone')).toThrow(expect.objectContaining({ statusCode: 404, message: 'gone' }));
 });
 
@@ -22,6 +22,6 @@ it.each([
   expect(AppError[name]('text').errors).toEqual([]);
 });
 
-it('assertNever names the case that was forgotten', () => {
+it('assertNever names the forgotten case', () => {
   expect(() => assertNever('paid' as never)).toThrow(/paid/);
 });

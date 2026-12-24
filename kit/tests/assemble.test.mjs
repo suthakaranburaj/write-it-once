@@ -21,7 +21,7 @@ let root;
 let kitFolder;
 let targetFolder;
 
-/** Writes one file of a made-up kit. An object is saved as JSON. */
+/** Writes one file of a fake kit. Objects are saved as JSON. */
 function writePart(file, content) {
   const target = path.join(kitFolder, 'base', file);
   mkdirSync(path.dirname(target), { recursive: true });
@@ -65,7 +65,7 @@ beforeEach(() => {
 
 afterEach(() => rmSync(path.dirname(root), { recursive: true, force: true }));
 
-test('lays parts over each other: later parts win, packages are merged, env parts are joined in order', async () => {
+test('merges the parts: later ones win, packages are merged, env parts are joined in order', async () => {
   await assemble();
   const server = readJson('server/package.json');
   assert.deepEqual(server.dependencies, { driver: '3', prisma: '2', zod: '1' });
@@ -117,7 +117,7 @@ test('writes the root package with the folders that exist, and kit.config.json',
   assert.equal(readJson('kit.config.json').tests, false);
 });
 
-test('refuses a name that could break a file', async () => {
+test('rejects a name that could break a file', async () => {
   for (const name of ['a"b', 'a$b', 'a`b', '../x', '', 'a\nb', 'x'.repeat(61)]) {
     await assert.rejects(assemble({ name }), /name/i, JSON.stringify(name));
   }
@@ -131,11 +131,11 @@ test('mongodb uses db-mongo and nothing from db-sql', async () => {
   assert.doesNotMatch(read('.env.example'), /sqlite|shared/);
 });
 
-test('refuses a database it does not know', async () => {
+test('rejects an unknown database', async () => {
   await assert.rejects(assemble({ database: 'mysql' }), /postgresql, sqlite or mongodb/);
 });
 
-test('a second run removes files the parts no longer have, and keeps node_modules, .env and server/data', async () => {
+test('a second run removes files that are no longer in the parts, and keeps node_modules, .env and server/data', async () => {
   writePart('express/app/src/old/gone.ts', 'old');
   await assemble();
   const kept = ['node_modules/x/index.js', '.env', 'server/data/app.db', 'server/src/my-own.ts'];

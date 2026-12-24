@@ -10,7 +10,7 @@ declare module 'http' {
 }
 
 /**
- * Gives every request an id and writes one log line when it is done. The line never has the text after the ? in it.
+ * Gives every request an id and logs one line when it finishes. The query string is never logged.
  * @words log, trace, id, time
  */
 export const requestLog: RequestHandler = (request, response, next) => {

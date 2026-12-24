@@ -11,19 +11,19 @@ type FilterValue =
 export type Filters = Record<string, FilterValue>;
 
 /**
- * Checks an email address and gives it trimmed and in lower case.
+ * Validates an email address and returns it trimmed and in lower case.
  * @words mail, validate, schema
  */
 export const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
 
 /**
- * Checks an id that newId made.
+ * Validates an id created by newId.
  * @words uuid, validate, schema
  */
 export const idSchema = z.uuidv7().toLowerCase();
 
 /**
- * Checks a day (2026-01-31) or a moment with its time zone (2026-01-31T10:00:00Z) and gives a Date.
+ * Validates a day (2026-01-31) or a timestamp with its time zone (2026-01-31T10:00:00Z) and returns a Date.
  * @words time, day, validate, schema
  */
 export const dateSchema = z
@@ -33,7 +33,8 @@ export const dateSchema = z
   .transform((text) => new Date(text));
 
 /**
- * Checks the options that every list has: limit, cursor, sort and search. Add the filters of your list with .extend().
+ * Validates the options every list accepts: limit, cursor, sort and search. Add the filters of your own list with
+ * .extend().
  * @words page, query, pagination, schema
  */
 export const listOptionsSchema = z.object({
@@ -44,7 +45,7 @@ export const listOptionsSchema = z.object({
 });
 
 /**
- * Reads a sort order such as -created_at (newest first). Only the allowed fields pass.
+ * Parses a sort order such as -created_at (newest first). Only the allowed fields are accepted.
  * @words order, list, direction
  */
 export function parseSort(text: string | undefined, allowed: readonly string[], fallback: Sort): Sort {
@@ -58,7 +59,7 @@ export function parseSort(text: string | undefined, allowed: readonly string[], 
 }
 
 /**
- * Takes the filters of a list from the checked query. Only the allowed fields pass, and empty ones are left out.
+ * Builds the filters of a list from the validated query. Only the allowed fields are used, and empty ones are skipped.
  * @words where, query, list, search
  */
 export function buildFilters(query: Record<string, unknown>, allowed: readonly string[]): Filters {
@@ -67,7 +68,7 @@ export function buildFilters(query: Record<string, unknown>, allowed: readonly s
 }
 
 /**
- * Takes the allowed fields that were sent. null stays, because it empties a field.
+ * Picks the allowed fields that were sent. null is kept, because it clears a field.
  * @words pick, fields, change, patch
  */
 export function pickAllowed<T extends object, K extends keyof T>(
@@ -79,7 +80,7 @@ export function pickAllowed<T extends object, K extends keyof T>(
 }
 
 /**
- * Reads JSON from a place you don't control. Gives null when it is broken or has another shape than the schema.
+ * Parses JSON from an untrusted source. Returns null if it is malformed or doesn't match the schema.
  * @words json, parse, read, validate
  */
 export function parseJsonSafely<T>(text: string, schema: ZodType<T>): T | null {

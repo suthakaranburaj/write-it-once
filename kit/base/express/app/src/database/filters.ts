@@ -14,8 +14,8 @@ const valueSchema = z.union([
 export type Condition = { field: string } & z.output<typeof valueSchema>;
 
 /**
- * Takes filters apart for the database. Anything that is not a plain value, a list or a range is refused,
- * so a request can never bring an operator of the database with it.
+ * Splits filters into conditions the database layer understands. Anything other than a plain value, a list or a range
+ * is rejected, so a request can't smuggle in a database operator.
  * @words where, query, condition, operator, safe
  */
 export function readFilters(filters: Filters = {}): Condition[] {

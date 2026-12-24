@@ -1,4 +1,4 @@
-// Gives the tests a database of their own beside the real one: npm run database:test -w server
+// Creates a test database next to the real one: npm run database:test -w server
 import mongoose from 'mongoose';
 import { StartError } from '@/helpers/errors';
 import { messages } from '@/messages';
@@ -13,10 +13,10 @@ await runScript(async () => {
   if (!server) {
     throw new StartError(messages.server.wrongSettings(`DATABASE_URL (${messages.server.settings.DATABASE_URL})`));
   }
-  // Without a name in the address, MongoDB uses the one called "test".
+  // Without a database name in the URL, MongoDB uses "test".
   const name = `${decodeURIComponent(realName || 'test')}_test`;
   try {
-    // MongoDB makes a database when something is written into it. The tests put their collections there later.
+    // MongoDB creates a database on the first write. The tests add their collections later.
     const finished = mongoose.connection.useDb(name).collection('database_changes');
     await finished.createIndex({ doneAt: 1 });
   } catch (error) {

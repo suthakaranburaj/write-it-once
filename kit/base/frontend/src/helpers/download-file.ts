@@ -1,7 +1,7 @@
 import { DOWNLOAD_START_MS } from '@/constants/limits';
 
 /**
- * Saves a text or a file from the page in the user's download folder.
+ * Saves text or a file from the page to the user's download folder.
  * @words save, export, csv, file
  */
 export function downloadFile(content: Blob | string, fileName: string): void {

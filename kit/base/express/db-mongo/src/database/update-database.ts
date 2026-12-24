@@ -11,8 +11,8 @@ const NOT_ALLOWED = 13;
 const CHANGES_FOLDER = new URL('./changes/', import.meta.url);
 
 /**
- * Brings the database up to date: the collections with their shape rules, then the changes of old data that were not
- * made yet, then the indexes. Gives the names of the changes. Only models that are imported are known.
+ * Brings the database up to date: collections with their validation rules, then pending data changes, then indexes.
+ * Returns the names of the changes that ran. Only imported models are included.
  * @words migrate, migration, schema, index, collection
  */
 export async function updateDatabase(): Promise<string[]> {
@@ -38,7 +38,7 @@ export async function updateDatabase(): Promise<string[]> {
 }
 
 /**
- * Runs each change once and remembers it in the collection database_changes. A change that fails runs again next time.
+ * Runs each data change once and records it in the collection database_changes. A failed change runs again next time.
  * @words migrate, migration, old, data
  */
 export async function runChanges(changes: Change[]): Promise<string[]> {

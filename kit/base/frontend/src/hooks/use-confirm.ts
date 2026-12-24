@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
- * Asks the user before something that can't be undone. Show `question` in a dialog and give its buttons `answer`.
+ * Asks the user before something irreversible. Show `question` in a dialog and connect its buttons to `answer`.
  * @words ask, delete, dialog, sure
  */
 export function useConfirm() {
@@ -14,7 +14,7 @@ export function useConfirm() {
     setQuestion(null);
   }, []);
 
-  /** Gives true for yes. A question that nobody answered counts as no. */
+  /** Resolves to true for yes. A question that was never answered counts as no. */
   const ask = useCallback((text: string): Promise<boolean> => {
     giveAnswer.current?.(false);
     setQuestion(text);
