@@ -48,7 +48,7 @@ export function createNameChecker(project) {
     }
     if (program === 'npm') {
       const side = rest.includes('-w') ? rest[rest.indexOf('-w') + 1] : '.';
-      return first === 'install' || (has(side) && hasScript(first === 'run' ? rest[0] : first, side));
+      return ['install', 'ci'].includes(first) || (has(side) && hasScript(first === 'run' ? rest[0] : first, side));
     }
     if (program === 'npx' && first.startsWith('@playwright/cli@')) return first.endsWith(`@${CLI_VERSION}`);
     if (program === 'npx' && first === 'playwright-cli') {

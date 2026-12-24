@@ -20,7 +20,7 @@ const listCommands = () => [
 ];
 const readText = (file) => readFileSync(path.join(REPOSITORY, file), 'utf8');
 
-test('offers only the official skills that fit', () => {
+test('a project gets only the official skills that fit', () => {
   assert.deepEqual(listNames(), ['prisma-client-api']);
   assert.deepEqual(listNames({ database: 'mongodb', hasFrontend: true }), [
     ...VERCEL,
@@ -28,9 +28,6 @@ test('offers only the official skills that fit', () => {
     'mongodb-schema-design',
   ]);
   assert.deepEqual(listNames({ database: 'postgresql' }), ['supabase-postgres-best-practices', 'prisma-client-api']);
-  const text = nextSteps({ answers, tool: 'claude-code', emptySettings: [] }).join('\n');
-  assert.match(text, /prisma-client-api/);
-  assert.doesNotMatch(text, /vercel|mongodb|supabase|playwright/);
 });
 
 test('every command has a fixed version and --copy', () => {
@@ -61,7 +58,15 @@ test('without --tool it shows the commands for all four tools', () => {
   const one = nextSteps({ answers, tool: 'antigravity', emptySettings: [] }).join('\n');
   assert.match(one, /--agent antigravity/);
   assert.doesNotMatch(one, /--agent (?!antigravity)|\/plugin|OpenCode/);
-  assert.match(all, /--skill prisma-client-api --agent <tool> --copy/);
+});
+
+test('the end of setup shows the two packs, and the official skills only by their place in README.md', () => {
+  for (const tool of [undefined, ...TOOLS]) {
+    const text = nextSteps({ answers, tool, emptySettings: [] }).join('\n');
+    assert.match(text, /superpowers: [^]*ponytail: /);
+    assert.match(text, /README\.md, under "Skill packs"/);
+    for (const { name } of packs.skills) assert.ok(!text.includes(name), name);
+  }
 });
 
 test('names the settings that are still empty, and no value', () => {
@@ -80,12 +85,12 @@ test('names the database for the tests and the commit only where they fit', () =
   assert.doesNotMatch(listSteps({}, false), /git (?:add|commit)/);
 });
 
-test('the command in the setup skill has every option that the script needs', () => {
+test('the command in the setup skill has only options that the script knows', () => {
   const skill = readText('.agents/skills/setup/SKILL.md');
   const [, line] = /^node kit\/setup\.mjs (.*)$/m.exec(skill);
   const options = [...line.matchAll(/"([^"]*)"|(\S+)/g)].map(([, quoted, plain]) => quoted ?? plain);
   assert.deepEqual(readAnswers(options).problems, []);
-  const withLicence = line.replace('--licence no', /`(--licence yes [^`]*)`/.exec(skill)[1]);
+  const withLicence = `${line} ${/`(--licence yes [^`]*)`/.exec(skill)[1]}`;
   const words = [...withLicence.matchAll(/"([^"]*)"|(\S+)/g)].map(([, quoted, plain]) => quoted ?? plain);
   assert.deepEqual(readAnswers(words).problems, []);
   assert.deepEqual(readAnswers(words).answers.licenceNames, ['Asha Rao', 'Ben Müller']);

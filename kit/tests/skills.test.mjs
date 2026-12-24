@@ -44,7 +44,8 @@ const OTHER_WORDS = {
     'node kit/setup.mjs',
     ...['kit/', '/', 'node --version', 'server/data/', '--git', '--git start', 'grok-build', 'claude-code', 'opencode'],
     ...['antigravity', '--licence yes --licence-names "Asha Rao, Ben Müller"', 'DATABASE_URL=', 'postgresql://'],
-    ...['mongodb+srv://', 'mongodb.net/', 'mongodb.net/notes', 'npx'],
+    ...['mongodb+srv://', 'mongodb.net/', 'mongodb.net/notes', 'npx', '--frontend no', '--tests yes', '--ml yes'],
+    ...['--due "31 January"', 'brainstorming', 'ponytail-review', '&', '%'],
   ],
   'backend-standards': [
     'data',
@@ -157,6 +158,29 @@ for (const skill of SKILLS) {
     }
   });
 }
+
+test('setup installs while it asks, asks two things, and shows the running project before the packs', () => {
+  const text = readSkill('setup');
+  const [, asks] = /^## 2\. Ask two things$([^]*?)^## /m.exec(text) ?? [];
+  assert.deepEqual(asks?.match(/^\d\. \*\*.*?\?\*\*/gm), ['1. **What are you building?**', '2. **Which database?**']);
+  const order = [
+    'node --version',
+    'npm ci',
+    'What are you building?',
+    'node kit/setup.mjs',
+    '--background',
+    '## 6. Add',
+  ];
+  const places = order.map((words) => text.indexOf(words));
+  assert.ok(!places.includes(-1), String(places));
+  assert.deepEqual(
+    places,
+    [...places].sort((one, other) => one - other),
+  );
+  // npm makes links, and a sandbox on Windows doesn't let it.
+  assert.match(text, /npm ci[^]*?outside of the sandbox/);
+  assert.match(text, /in your own list of skills[^]*`brainstorming`[^]*`ponytail-review`[^]*only the missing one/);
+});
 
 test('finds a wrong command in a code block too', () => {
   const { findUnknown } = createNameChecker(projects.get(ALL_CHOICES.find(({ hasFrontend }) => hasFrontend)));

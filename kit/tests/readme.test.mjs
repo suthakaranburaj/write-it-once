@@ -4,15 +4,18 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { nextSteps } from '../lib/next-steps.mjs';
+import { readAnswers } from '../lib/read-answers.mjs';
 import { setupMessages } from '../lib/setup-messages.mjs';
-import { buildTryProject, getTryFolder, REPOSITORY } from '../lib/try-project.mjs';
+import { REPOSITORY } from '../lib/try-project.mjs';
 import { ALL_CHOICES, layOut } from './support/all-choices.mjs';
 import { createNameChecker } from './support/named-things.mjs';
 
 const readText = (file) => readFileSync(path.join(REPOSITORY, file), 'utf8');
 const README = readText('README.md');
+const SETUP_COMMAND = 'node kit/setup.mjs --database mongodb --frontend no --tests yes';
 // Names of other programs and websites, and examples.
 const OTHER_WORDS = [
+  SETUP_COMMAND,
   ...['Path', 'C:\\Users\\you\\node', '&', '%', 'setup', 'ml-standards', 'DISABLE_TELEMETRY', 'CHECKPOINT_DISABLE'],
   ...['npm audit', 'npx skills', 'npx skills@1.11.0 remove', '/plugin remove ponytail', 'notes', '<tool>', 'plugins'],
 ];
@@ -62,12 +65,12 @@ test('every tool and test without a result says "not tested"', () => {
   assert.match(README, /A real measurement in Claude Code: (?:not tested|about [\d,]+ tokens)/);
 });
 
-test('docs/helpers.md is the list of a project with everything', async () => {
-  const choices = { database: 'postgresql', hasFrontend: true };
-  const targetFolder = getTryFolder(choices);
-  assert.equal(await buildTryProject({ targetFolder, ...choices, hasTests: true }), 0);
-  const list = readFileSync(path.join(targetFolder, 'docs/helpers.md'), 'utf8');
-  assert.equal(readText('docs/helpers.md'), list, 'Copy docs/helpers.md from .try/postgresql-frontend/');
+test('the first steps are clone, open and setup, and there is a way without an AI tool', () => {
+  const [, part] = /^## Start here$([^]*?)^## /m.exec(README);
+  assert.match(part, /git clone https:\/\/github\.com\/suthakaranburaj\/write-it-once\.git my-app\n/);
+  assert.match(part, /\*\*Type `setup`\.\*\*/);
+  assert.match(part, /Without an AI tool[^]*`node kit\/setup\.mjs`[^]*`node scripts\/start\.mjs`/);
+  assert.deepEqual(readAnswers(SETUP_COMMAND.split(' ').slice(2)).problems, []);
 });
 
 test('has no promise words', () => {

@@ -10,11 +10,18 @@ The badge shows the last check: setup ran with all choices, and each new project
 
 1. **Install Node.js** from https://nodejs.org, version 22.20 or newer (not 23 or 25), and Git from https://git-scm.com.
    No admin rights on Windows? Take the "Standalone Binary (.zip)" of Node.js and unpack it in your own folder, such as `C:\Users\you\node`. Then search in the Start menu for "environment variables for your account", open `Path` there and add this folder. Git has a "Portable" version that needs no rights either.
-2. **Make your own copy.** Press "Use this template" at the top of this page on GitHub, then "Create a new repository", and clone it. A ZIP file works too. Choose a folder without `&` or `%` in its path.
-3. **Open the folder in your AI tool.**
-4. **Type `setup`.** The AI asks what you build, whether you want a website, which database and whether it writes tests. Then a script makes the project. The first time takes some minutes.
+2. **Clone it**, with the name of your project at the end, into a folder without `&` or `%` in its path:
 
-Without an AI tool, `node kit/setup.mjs` names the options that it needs.
+   ```bash
+   git clone https://github.com/suthakaranburaj/write-it-once.git my-app
+   ```
+
+3. **Open the folder in your AI tool.**
+4. **Type `setup`.** The AI asks what you are building and which database you want. Everything else has a good default, which you can change in the plan that it shows. It installs the packages while you answer, and then your app runs. Your project gets a Git history of its own.
+
+"Use this template" on GitHub and the ZIP file work too.
+
+Without an AI tool, run `node kit/setup.mjs` and then `node scripts/start.mjs`. Other choices are options, such as `node kit/setup.mjs --database mongodb --frontend no --tests yes`.
 
 ### The free path
 
@@ -33,7 +40,7 @@ Free models have a limit, and it can stop you in the middle of a feature. So sav
 
 ## What is checked by a tool
 
-`node scripts/check.mjs` runs all of these except the last one. A part of them also runs before each commit, and GitHub runs all of them for each pull request and after each push to `main`.
+`node scripts/check.mjs` runs all of these except the last one. Before each commit, only its message, passwords in its files and their format are checked, so that a commit stays quick. GitHub runs all of them for each pull request and after each push to `main`.
 
 | What                                                                                                                          | Checked by                            |
 | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
@@ -104,7 +111,7 @@ These install only skills, into the folder that you are in. The label says what 
 
 ## Skill packs
 
-At its end, setup offers two packs and the official skills that fit your project. They are made by other people, and the kit works without them. The numbers say how much each one adds to the start of a chat. The first two were measured in OpenCode on 2026-12-20, and in Claude Code both together add about 4,200 tokens. The others are estimates from their files.
+superpowers and ponytail are the two packs that setup adds, if you say yes and your AI tool doesn't have them yet. The official skills below them are yours to add. All of them are made by other people, and the kit works without them. The numbers say how much each one adds to the start of a chat. The first two were measured in OpenCode on 2026-12-20, and in Claude Code both together add about 4,200 tokens. The others are estimates from their files.
 
 What they changed, in one test with Claude Code (so only a hint): with both packs the same five features took about a third less time and code, and less was built on the page. Other tests ran on that computer at the same time, so the times are rough. Most of the official skills changed nothing, because the AI opened the skills of the kit instead. All numbers are in `kit/results/packs.md` and `kit/results/official-skills.md`.
 
