@@ -1,6 +1,23 @@
 {
   "name": "write-it-once-kit",
   "private": true,
+  "description": "Setup, templates and tests of write-it-once, a starter for web apps that you build with an AI coding tool",
+  "keywords": [
+    "starter",
+    "template",
+    "ai-coding",
+    "agent-skills",
+    "express",
+    "nextjs",
+    "typescript"
+  ],
+  "author": "Suthakar Anburaj",
+  "license": "MIT-0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/suthakaranburaj/write-it-once.git",
+    "directory": "kit"
+  },
   "type": "module",
   "engines": {
     "node": ">=22.20.0"

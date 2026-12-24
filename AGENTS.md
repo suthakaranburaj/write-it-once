@@ -1,8 +1,8 @@
 # A fresh copy of this kit
 
-It runs already, with a server, a website and SQLite. The skill `setup` makes the user's own project out of it.
+It already runs, with a server, a website and SQLite. The `setup` skill turns it into the user's own project.
 
-- The user says "setup", or asks to build something: open the skill `setup` first. Write no code before it is done.
-- Don't read, print or commit `.env`, and don't ask for a password or a key in the chat.
+- If the user says "setup" or asks you to build something, open the `setup` skill first. Write no code before it is done.
+- Never read, print or commit `.env`, and never ask for a password or a key in the chat.
 
-Are you working on the kit itself, and not on a project? Then these rules don't count, and nothing here needs setup. `kit/README.md` says how to work on it.
+If you are working on the kit itself and not on a project, these rules don't apply and nothing here needs setup. `kit/README.md` explains how to work on it.

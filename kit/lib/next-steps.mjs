@@ -3,16 +3,19 @@ import packs from './packs.json' with { type: 'json' };
 const TOOLS = Object.keys(packs.tools);
 const AGENTS = Object.values(packs.tools).map(({ agent }) => `\`${agent}\``);
 const TELEMETRY_NOTE =
-  '`npx skills` sends anonymous usage numbers. To stop that, run this first: `$env:DISABLE_TELEMETRY = 1` in PowerShell, or `export DISABLE_TELEMETRY=1` in another terminal.';
-const CHAT_NOTE = 'Lines that start with / go into the chat, each as a message of its own.';
+  '`npx skills` sends anonymous usage data. To turn that off, run this first: `$env:DISABLE_TELEMETRY = 1` in PowerShell, or `export DISABLE_TELEMETRY=1` in any other shell.';
+const CHAT_NOTE = 'Lines that start with / go into the chat, each as its own message.';
 const OPENCODE_NOTE = 'goes into `opencode.jsonc`, inside the outer { }. In OpenCode 2 the word is `plugins`.';
 
-/** Gives the command that puts a skill into a project. The version is fixed, and links would need admin rights. */
+/**
+ * Returns the command that adds a skill to a project. The version is pinned, and files are copied because symlinks need
+ * admin rights on Windows.
+ */
 export function getInstallCommand({ source, version }, skill, agent) {
   return `npx ${packs.installer} add ${source}@${version} --skill ${skill} --agent ${agent} --copy -y`;
 }
 
-/** Gives the lines that install both packs in one tool. In OpenCode one line of its settings names both. */
+/** Returns the lines that install both packs in one tool. OpenCode needs a single line in its config for both. */
 export function listPackCommands(tool) {
   const ways = packs.packs.map((pack) => ({ pack, way: pack.commands[tool] }));
   if (tool === 'opencode') return [`"plugin": [${ways.map(({ way }) => JSON.stringify(way.plugin)).join(', ')}]`];
@@ -21,11 +24,11 @@ export function listPackCommands(tool) {
   );
 }
 
-/** Gives the official skills that fit the answers, and only those. */
+/** Returns the official skills that fit the chosen stack. */
 export const listFittingSkills = ({ hasFrontend, database }) =>
   packs.skills.filter(({ fits }) => (fits.frontend ? hasFrontend : fits.databases.includes(database)));
 
-/** Says what the packs and the given skills do and what they cost, as a list. */
+/** Describes the packs and the given skills with their token cost, as a list. */
 export const explainPacks = (skills) =>
   [...packs.packs, ...skills].map(
     ({ name, adds, startTokens }) => `- ${name}: ${adds}. About ${startTokens.toLocaleString('en-US')} tokens.`,
@@ -34,7 +37,7 @@ export const explainPacks = (skills) =>
 /** Explains how to install the two packs in each tool. */
 function explainPackCommands() {
   return [
-    'For each AI tool, the two packs:',
+    'How to install the two packs in each AI tool:',
     '',
     ...TOOLS.map((tool) => {
       const commands = listPackCommands(tool).map((command) => `\`${command}\``);
@@ -44,12 +47,12 @@ function explainPackCommands() {
   ];
 }
 
-/** Explains how to install them all, as Markdown for a README. */
+/** Explains how to install everything, as Markdown. */
 export function explainAllTools(skills) {
   return [
     ...explainPackCommands(),
     '',
-    `The official skills, with ${AGENTS.join(', ')} for \`<tool>\`:`,
+    `How to install the official skills. Replace \`<tool>\` with one of ${AGENTS.join(', ')}:`,
     '',
     '```text',
     ...skills.map((skill) => getInstallCommand(skill, skill.name, '<tool>')),
@@ -59,7 +62,7 @@ export function explainAllTools(skills) {
   ];
 }
 
-/** Gives the lines to type in one tool, for the text at the end of setup. */
+/** Returns the install lines for one tool, for the summary at the end of setup. */
 function explainOneTool(tool) {
   const { title } = packs.tools[tool];
   const commands = listPackCommands(tool);
@@ -72,8 +75,8 @@ function explainOneTool(tool) {
 }
 
 /**
- * Says what is left to do after setup. `emptySettings` are names and never values. Without a repository of its own,
- * the project may be inside another one, and a commit would save the files of that one.
+ * Returns the remaining steps after setup. `emptySettings` holds names, never values. Without its own repository the
+ * project may sit inside another one, and a commit would include that repository's files.
  */
 export function nextSteps({ answers, tool, emptySettings, hasRepository }) {
   const steps = [
@@ -82,12 +85,10 @@ export function nextSteps({ answers, tool, emptySettings, hasRepository }) {
       : []),
     'Start the project: node scripts/start.mjs',
     ...(answers.hasTests && answers.database !== 'mongodb'
-      ? ['Make the second database, the one for the tests: node scripts/start.mjs --test-db']
+      ? ['Create the test database: node scripts/start.mjs --test-db']
       : []),
-    ...(hasRepository
-      ? ['Save this state in Git: git add --all, and then: git commit -m "chore: set up the project"']
-      : []),
-    'If you like, add these two skill packs. The project works without them. The numbers are for each chat:',
+    ...(hasRepository ? ['Commit this state: git add --all, then git commit -m "chore: set up the project"'] : []),
+    'Optional: add these two skill packs. The project works without them. The token counts are per chat:',
   ];
   return [
     'What is left:',

@@ -30,7 +30,7 @@ test('a project gets only the official skills that fit', () => {
   assert.deepEqual(listNames({ database: 'postgresql' }), ['supabase-postgres-best-practices', 'prisma-client-api']);
 });
 
-test('every command has a fixed version and --copy', () => {
+test('every command has a pinned version and --copy', () => {
   for (const command of listCommands()) {
     if (command.startsWith('npx')) {
       assert.match(command, /^npx skills@\d+\.\d+\.\d+ add [\w-]+\/[\w-]+@(?:v\d+\.\d+\.\d+|[0-9a-f]{40}) /);
@@ -39,7 +39,7 @@ test('every command has a fixed version and --copy', () => {
       const names = JSON.parse(`{${command}}`).plugin;
       assert.equal(names.length, 2);
       for (const name of names) assert.match(name, /(?:#v|@)\d+\.\d+\.\d+$/);
-      // The plugin commands of Claude Code and Grok Build can't take a version.
+      // The plugin commands of Claude Code and Grok Build can't be pinned to a version.
     } else assert.match(command, /^\/(?:plugin|add-plugin) /);
   }
 });
@@ -60,7 +60,7 @@ test('without --tool it shows the commands for all four tools', () => {
   assert.doesNotMatch(one, /--agent (?!antigravity)|\/plugin|OpenCode/);
 });
 
-test('the end of setup shows the two packs, and the official skills only by their place in README.md', () => {
+test('the end of setup shows the two packs, and only points to the official skills in README.md', () => {
   for (const tool of [undefined, ...TOOLS]) {
     const text = nextSteps({ answers, tool, emptySettings: [] }).join('\n');
     assert.match(text, /superpowers: [^]*ponytail: /);
@@ -69,23 +69,23 @@ test('the end of setup shows the two packs, and the official skills only by thei
   }
 });
 
-test('names the settings that are still empty, and no value', () => {
+test('names the settings that are still empty, but no values', () => {
   const text = nextSteps({ answers, emptySettings: ['DATABASE_URL'] }).join('\n');
   assert.match(text, /Fill in these lines in \.env: DATABASE_URL\./);
   assert.doesNotMatch(nextSteps({ answers, emptySettings: [] }).join('\n'), /Fill in/);
 });
 
-test('names the database for the tests and the commit only where they fit', () => {
+test('mentions the test database and the commit only where they apply', () => {
   const listSteps = (changes, hasRepository = true) =>
     nextSteps({ answers: { ...answers, ...changes }, emptySettings: [], hasRepository }).join('\n');
   assert.match(listSteps({}), /--test-db[^]*git add --all/);
   assert.doesNotMatch(listSteps({ hasTests: false }), /--test-db/);
-  // This one fetches its test database by itself.
+  // MongoDB projects download their test database automatically.
   assert.doesNotMatch(listSteps({ database: 'mongodb' }), /--test-db/);
   assert.doesNotMatch(listSteps({}, false), /git (?:add|commit)/);
 });
 
-test('the command in the setup skill has only options that the script knows', () => {
+test('the command in the setup skill uses only options that the script has', () => {
   const skill = readText('.agents/skills/setup/SKILL.md');
   const [, line] = /^node kit\/setup\.mjs (.*)$/m.exec(skill);
   const options = [...line.matchAll(/"([^"]*)"|(\S+)/g)].map(([, quoted, plain]) => quoted ?? plain);
@@ -103,7 +103,7 @@ test('the steps for a free database are the same in the setup skill and in the R
   for (const step of steps) assert.ok(skill.includes(step.replace(/^\[\w+\] /, '')), step);
 });
 
-test('the README of a project has the same commands, and is the same for every AI tool', async () => {
+test("a project's README has the same commands, whichever AI tool is used", async () => {
   const project = await layOut(ALL_CHOICES[0]);
   const text = readFileSync(path.join(project, 'README.md'), 'utf8');
   for (const command of TOOLS.flatMap(listPackCommands)) assert.ok(text.includes(command), command);

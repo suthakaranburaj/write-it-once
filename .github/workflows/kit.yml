@@ -1,4 +1,4 @@
-# Checks the kit itself. Setup removes this file, and it runs nowhere else than in the kit's own repository.
+# Checks the kit itself. Setup removes this file, and it only runs in the kit's own repository.
 name: kit
 
 on:
@@ -7,7 +7,7 @@ on:
   pull_request:
   workflow_dispatch:
   schedule:
-    # Once a month. GitHub may drop runs at the start of an hour.
+    # Once a month, at an odd minute, because GitHub may drop runs at the start of an hour.
     - cron: '23 3 1 * *'
 
 permissions:
@@ -102,7 +102,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
-      # One line that says what to install, and nothing is written.
+      # Setup has to print one line that says what to install, and write nothing.
       - run: |
           if node kit/setup.mjs 2> "$RUNNER_TEMP/answer.txt"; then exit 1; fi
           cat "$RUNNER_TEMP/answer.txt"
@@ -111,7 +111,7 @@ jobs:
           test -z "$(git status --porcelain)"
 
   outside:
-    name: known holes and the commands of the packs
+    name: known vulnerabilities and pack commands
     if: github.repository == 'suthakaranburaj/write-it-once' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 30
