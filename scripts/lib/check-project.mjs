@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { listFilesWithoutGit, openRepository } from './changes.mjs';
@@ -15,6 +15,8 @@ import { runSideBySide } from './run-side-by-side.mjs';
 import { readSettings } from './settings-file.mjs';
 import { checkUnused, prepareTools } from './tool-checks.mjs';
 
+// Setup removes it. Until then, the checks would find the bad examples of the kit.
+const SETUP_FILE = 'kit/setup.mjs';
 const TOOLS_AT_ONCE = 4;
 const MAX_LINES = 40;
 const MIN_LINES_EACH = 5;
@@ -27,14 +29,21 @@ export async function runCheck(args) {
   if (option === 'commit-message') return checkMessageFile(value);
   const project = readProject();
   const repository = openRepository(project.root);
-  if (!repository && ['staged', 'changes'].includes(option)) return fail(messages.needsGit);
+  const missing = findWhatIsMissing(option, project.root, repository);
+  if (missing) return fail(missing);
   if (option === 'changes') return writeReviewInput(project.root, repository);
-  if (!arePackagesInstalled(project.root)) return fail(messages.packagesMissing);
 
   const context = { project, repository, settings: readSettings(project.root) };
   if (option === 'staged') return runAll(listCommitChecks(context), context);
   if (option === 'unused') return runAll([{ name: 'unused', run: () => checkUnused(project.root) }], context);
   return checkEverything(context);
+}
+
+function findWhatIsMissing(option, root, repository) {
+  if (!repository && ['staged', 'changes'].includes(option)) return messages.needsGit;
+  if (option === 'changes') return null;
+  if (option !== 'staged' && existsSync(path.join(root, SETUP_FILE))) return messages.setupFirst;
+  return arePackagesInstalled(root) ? null : messages.packagesMissing;
 }
 
 async function checkEverything(context) {

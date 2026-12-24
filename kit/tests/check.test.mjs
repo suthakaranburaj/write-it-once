@@ -120,6 +120,15 @@ test('--unused finds nothing in a fresh project, and leaves the helpers alone', 
   assert.match(output, /forgotten\.ts/);
 });
 
+test('before setup, the full check only says to run setup first', () => {
+  repository.add('kit/setup.mjs', '');
+  for (const options of [[], ['--unused']]) {
+    const { status, output } = run('check', ...options);
+    assert.equal(status, 2, output);
+    assert.match(output, /node kit\/setup\.mjs/);
+  }
+});
+
 test('names an option that it does not have', () => {
   const { status, output } = run('check', '--stagd');
   assert.equal(status, 2);
