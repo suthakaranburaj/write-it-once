@@ -44,7 +44,17 @@ const OTHER_WORDS = {
     'node kit/setup.mjs',
     ...['kit/', '/', 'node --version', 'server/data/', '--git', '--git start', 'grok-build', 'claude-code', 'opencode'],
     ...['antigravity', '--licence yes --licence-names "Asha Rao, Ben Müller"', 'DATABASE_URL=', 'postgresql://'],
-    ...['mongodb+srv://', 'mongodb.net/', 'mongodb.net/notes', 'npx', '--frontend no', '--tests yes', '--ml yes'],
+    ...[
+      'mongodb+srv://',
+      'mongodb.net/',
+      'mongodb.net/notes',
+      'npx',
+      'npm',
+      'npm.cmd',
+      '--frontend no',
+      '--tests yes',
+      '--ml yes',
+    ],
     ...['--due "31 January"', 'brainstorming', 'ponytail-review', '&', '%'],
   ],
   'backend-standards': [

@@ -14,7 +14,7 @@ You ask and explain. The scripts do all the work with files, so don't write, mov
 1. Run `node --version`. It has to be 22.20 or newer, and not 23 or 25. Otherwise, or when the command is unknown, show the part about Node.js in `README.md`, and wait until it is installed.
 2. Run `npm ci --no-audit --no-fund` in the background. Start it outside of the sandbox if you have one, because npm makes links, and on Windows a sandbox blocks them.
 
-Go on at once, while it runs.
+Go on at once, while it runs. Can't your tool run a command in the background? Then leave it out, because the script installs everything later. PowerShell blocks `npm`? Write `npm.cmd`.
 
 ## 2. Ask two things
 
@@ -51,7 +51,7 @@ Wait for a yes. It counts for the whole plan, also for the packs. Nothing is cha
 
 ## 4. Run the script
 
-Wait until `npm ci` has ended. Did it fail? Go on all the same, because the script installs what is missing and names the reason when it can't.
+Wait until `npm ci` has ended, because two installs in one folder break each other. Did it fail? Go on all the same, because the script installs what is missing and names the reason when it can't.
 
 Write the command as one line, and start it outside of the sandbox too. Leave out every double quote (also the curly ones), every backtick and every dollar sign from the texts, because a terminal would read them as orders. The last option is the AI tool that you are: `claude-code`, `grok-build` (the former Cursor), `opencode` or `antigravity`.
 
@@ -61,7 +61,7 @@ node kit/setup.mjs --name "Mess app" --about "Meals of our hostel" --database sq
 
 Add only what the user has changed in the plan: `--frontend no`, `--tests yes`, `--ml yes`, `--due "31 January"`, or `--licence yes --licence-names "Asha Rao, Ben Müller"`.
 
-- **It stops and names files that are not committed:** show them, and ask the user what to do with them.
+- **It stops and names files:** show them with its reason, and ask the user what to do with them.
 - **It asks for `--git`:** ask the user. `--git start` is right for nearly everybody.
 - **A step failed:** read the reason, help to repair it, and run the same line again. It goes on and loses nothing.
 

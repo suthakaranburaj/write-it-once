@@ -4,14 +4,15 @@ import { rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
+import { getBackgroundState, stopBackground } from '../../scripts/lib/background.mjs';
 import { EXIT_CODES } from '../../scripts/lib/exit-codes.mjs';
 import { readSettings } from '../../scripts/lib/settings-file.mjs';
 import { readProjectFiles } from './assemble.mjs';
-import { readGitState, restartHistory, startRepository } from './git-state.mjs';
+import { hasAddressOfTheKit, readGitState, restartHistory, startRepository } from './git-state.mjs';
 import { nextSteps } from './next-steps.mjs';
 import { readAnswers } from './read-answers.mjs';
-import { readFileList } from './ready-project.mjs';
-import { isRemovedBySetup, removeUnused } from './remove-unused.mjs';
+import { keepOwnWork, readFileList } from './ready-project.mjs';
+import { isRemovedBySetup, removeLeftovers, removeUnused } from './remove-unused.mjs';
 import { runSteps } from './run-steps.mjs';
 import { setupMessages as messages } from './setup-messages.mjs';
 import { writeProjectFiles } from './write-project-files.mjs';
@@ -26,6 +27,7 @@ const WRITTEN_AGAIN =
   /^(?:package-lock\.json|docs\/helpers\.md|client\/src\/types\/api\.ts|opencode\.jsonc|\.(?:claude|cursor|opencode)\/.*)$/;
 const PRETTIER = 'node_modules/prettier/bin/prettier.cjs';
 const BREAKS_NPM = /[&%]/;
+const ADDRESS = 'DATABASE_URL';
 
 /** Runs the whole setup and gives its exit code. */
 export async function runSetup(args) {
@@ -45,19 +47,23 @@ export async function runSetup(args) {
     return stop(lastRun ? messages.changedSinceLastRun(changed, gitState.hasCommit) : messages.uncommitted(changed));
   }
   if (lastRun?.isCleaningUp && !isDeepStrictEqual(lastRun.answers, answers)) return stop(messages.otherAnswers);
+  const files = await readProjectFiles({ kitFolder: KIT_FOLDER, answers });
+  const { kept, lost } = await keepOwnWork(ROOT, files, lastRun?.kept);
+  if (lost.length > 0) return stop(messages.wouldBeLost(lost));
 
   try {
     if (startsGit) startRepository(ROOT);
     if (gitState.isUntouchedClone) restartHistory(ROOT);
-    await makeProject({ answers, hasInstall, lastRun });
+    await makeProject({ answers, files, kept, hasInstall, lastRun });
   } catch (error) {
     return stop(`${error.message}\n${messages.stepFailed}`.trimStart());
   }
   if (!gitState.hasCommit && !startsGit) console.log(messages.withoutGit);
   if (gitState.isUntouchedClone) console.log(messages.ownHistory);
+  if (hasAddressOfTheKit(ROOT)) console.log(messages.addressOfTheKit);
   console.log(`\n${messages.done(answers.name)}\n`);
   const hasRepository = gitState.hasCommit || startsGit;
-  console.log(nextSteps({ answers, tool, emptySettings: readSettings(ROOT).missing, hasRepository }).join('\n'));
+  console.log(nextSteps({ answers, tool, emptySettings: listEmptySettings(answers), hasRepository }).join('\n'));
   return EXIT_CODES.done;
 }
 
@@ -66,15 +72,24 @@ function stop(text, exitCode = EXIT_CODES.failed) {
   return exitCode;
 }
 
-async function makeProject({ answers, hasInstall, lastRun }) {
+/** The .env of the student can come from the ready project, and then it has the address of an SQLite file. */
+function listEmptySettings({ database }) {
+  const { missing, getValue } = readSettings(ROOT);
+  const isOld = database !== 'sqlite' && getValue(ADDRESS).startsWith('file:');
+  return isOld ? [ADDRESS, ...missing] : missing;
+}
+
+async function makeProject({ answers, files, kept, hasInstall, lastRun }) {
   console.log(messages.step.files);
-  const files = await readProjectFiles({ kitFolder: KIT_FOLDER, answers });
   const example = files.get('.env.example');
   // An .env that is there already can be the student's own, so it never counts as a file of setup.
   const lastMarks = { '.env': [], ...lastRun?.marks };
-  const state = { answers, marks: addMarks(lastMarks, new Map([...files, ['.env', example]])) };
+  const state = { answers, kept, marks: addMarks(lastMarks, new Map([...files, ['.env', example]])) };
   const isOwnSettingsFile = existsSync(path.join(ROOT, '.env')) && !isFromLastRun('.env', lastRun) && !isOnlyExample();
   saveState(state);
+  // On Windows, npm can't replace files that a running project uses.
+  if (getBackgroundState(ROOT)) await stopBackground(ROOT);
+  await removeLeftovers(ROOT, answers);
   await writeProjectFiles(ROOT, files, readFileList(ROOT));
   // Not with the others: what a student has typed here is never written over or removed.
   if (!isOwnSettingsFile) writeFileSync(path.join(ROOT, '.env'), example);

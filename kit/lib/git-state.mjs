@@ -34,6 +34,9 @@ export function readGitState(root) {
   };
 }
 
+/** Whether a push would still go to the kit and not to a repository of the student. */
+export const hasAddressOfTheKit = (root) => KIT_ADDRESS.test(git(root, 'config', 'remote.origin.url').text.trim());
+
 /** True only when nothing would be lost: every commit is on GitHub, and there is no other branch and no stash. */
 function isCloneOfTheKit(root) {
   const read = (...options) => {
@@ -41,7 +44,7 @@ function isCloneOfTheKit(root) {
     return isDone ? text.trim() : null;
   };
   return (
-    KIT_ADDRESS.test(read('config', 'remote.origin.url') ?? '') &&
+    hasAddressOfTheKit(root) &&
     read('remote') === 'origin' &&
     // Without a branch of its own, this gives nothing.
     read('for-each-ref', '--format=%(refname:short)', 'refs/heads') === read('symbolic-ref', '--short', 'HEAD') &&
@@ -69,7 +72,8 @@ function gitOrThrow(root, ...options) {
 export function startRepository(root) {
   gitOrThrow(root, 'init', '--quiet', '-b', 'main');
   gitOrThrow(root, 'add', '--all');
-  gitOrThrow(root, 'commit', '--quiet', '-m', FIRST_MESSAGE);
+  // The Git checks can be on already, and they would find the made-up passwords in the tests of the kit.
+  gitOrThrow(root, 'commit', '--quiet', '--no-verify', '-m', FIRST_MESSAGE);
 }
 
 /** Gives a clone a history of its own: one commit with the same files, and no address of the kit. */

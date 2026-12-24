@@ -35,8 +35,13 @@ export const setupMessages = {
   ownHistory:
     'Your project has a Git history of its own now, without the one of the kit. To put it on GitHub, make an empty repository there, and then: git remote add origin <its address>',
 
+  addressOfTheKit:
+    'This folder still has the address of the kit on GitHub. Before your first git push, make an empty repository of your own there, and then: git remote set-url origin <its address>',
+
   uncommitted: (files) =>
     `These files are changed but not committed, so setup stopped before it changed anything:\n${listFiles(files)}\nCommit them or undo the change. Then run the same command again.`,
+  wouldBeLost: (files) =>
+    `You have changed these files, and with these answers setup would write over them or remove them. So it stopped before it changed anything:\n${listFiles(files)}\nCopy your changes to another place, and put the files of the kit back. Then run the same command again, and add your changes to the new files.`,
   changedSinceLastRun: (files, hasGit) =>
     `These files were changed after the last run of setup, which did not finish:\n${listFiles(files)}\n${
       hasGit ? 'Commit them, or undo the change.' : 'Copy what you need to another place, and then delete them.'

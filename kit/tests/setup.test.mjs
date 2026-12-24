@@ -61,6 +61,11 @@ function startRepository() {
   git('commit', '--quiet', '-m', 'feat: start');
 }
 
+function commitAll() {
+  git('add', '--all');
+  git('commit', '--quiet', '-m', 'feat: more of mine');
+}
+
 /** Puts the kit on a made-up GitHub, and clones it from there as a student does. */
 function cloneKit() {
   startRepository();
@@ -190,6 +195,15 @@ test('an .env that only the first start of the ready project made gets the lines
   assert.match(read('.env'), /^DATABASE_URL=$/m);
 });
 
+test('names the address of the old database when the .env of the student still has it', () => {
+  startRepository();
+  write('.env', `${read('.env.example')}MY_OWN=1\n`);
+  const { exitCode, output } = setup({ database: 'postgresql' });
+  assert.equal(exitCode, 0, output);
+  assert.match(output, /Fill in these lines in \.env: DATABASE_URL/);
+  assert.match(read('.env'), /MY_OWN=1/);
+});
+
 test('goes on when its notes were written only in part', () => {
   startRepository();
   const repair = breakLastStep();
@@ -264,6 +278,15 @@ test('--git start saves the untouched kit as the first commit', () => {
   assert.match(git('show', 'HEAD:README.md').output, /kit/);
   assert.equal(git('show', 'HEAD:.env').exitCode, 128);
   assert.notEqual(git('status', '--porcelain').output, '');
+});
+
+test('--git start also works when the Git checks are on already', () => {
+  // As after git init and npm ci. The kit has made-up passwords in its tests, and the checks would find them.
+  git('init', '--quiet', '-b', 'main');
+  git('config', 'core.hooksPath', '.githooks');
+  const { exitCode, output } = setup({ git: 'start' });
+  assert.equal(exitCode, 0, output);
+  assert.equal(git('rev-list', '--count', 'main').output.trim(), '1');
 });
 
 test('--git start without a Git name and email stops before any change and shows the two commands', () => {
@@ -341,6 +364,8 @@ test('a clone with work of the student keeps its history and its address', () =>
     assert.equal(exitCode, 0, `${name}: ${output}`);
     assert.deepEqual(readHistory(), before, name);
     assert.doesNotMatch(output, /history of its own/, name);
+    // Otherwise the first push would go to the kit.
+    assert.equal(/git remote set-url origin/.test(output), !name.includes('address'), name);
   }
 });
 
@@ -402,6 +427,51 @@ test('removes what does not belong to the project', () => {
     assert.ok(has(file), file);
   }
   assert.ok(!has('.claude/skills/database/mongodb.md'));
+});
+
+test('keeps the work of a student who has built before setup, and stops where it would have to write over it', () => {
+  const service = 'server/src/modules/notes/notes.service.ts';
+  const page = 'client/src/app/page.tsx';
+  const name = 'client/src/messages/common.messages.ts';
+  // Once in a ZIP without Git, and once with everything committed.
+  for (const git of ['none', undefined]) {
+    if (!git) startRepository();
+    for (const file of [service, page]) appendFileSync(inProject(file), '// mine\n');
+    if (!git) commitAll();
+    const before = readAll();
+    for (const changes of [{ database: 'mongodb' }, { frontend: 'no' }]) {
+      const { exitCode, output } = setup({ git, ...changes });
+      assert.equal(exitCode, 1, output);
+      assert.match(output, changes.database ? /notes\.service\.ts/ : /page\.tsx/);
+      assert.deepEqual(readAll(), before);
+    }
+    const repair = breakLastStep();
+    if (!git) commitAll();
+    assert.equal(setup({ git }).exitCode, 1);
+    repair();
+    // The second run after a break keeps it too.
+    const { exitCode, output } = setup({ git });
+    assert.equal(exitCode, 0, output);
+    for (const file of [service, page]) assert.match(read(file), /\/\/ mine\n$/);
+    assert.match(read(name), /Mess app/);
+    rmSync(project, { recursive: true });
+    copyKit(project);
+  }
+  appendFileSync(inProject(name), '// mine\n');
+  const { exitCode, output } = setup({ git: 'none' });
+  assert.equal(exitCode, 1, output);
+  assert.match(output, /common\.messages\.ts/);
+});
+
+test('what the tools made in client/ goes too when there is no website', () => {
+  startRepository();
+  for (const file of ['client/.next/types/a.ts', 'client/next-env.d.ts', 'server/src/database/generated/client.ts']) {
+    mkdirSync(path.dirname(inProject(file)), { recursive: true });
+    write(file, 'export const made = 1;\n');
+  }
+  const { exitCode, output } = setup({ database: 'mongodb', frontend: 'no' });
+  assert.equal(exitCode, 0, output);
+  assert.ok(!has('client') && !has('server/src/database/generated'));
 });
 
 test('MongoDB without a website leaves nothing of the ready project behind', () => {

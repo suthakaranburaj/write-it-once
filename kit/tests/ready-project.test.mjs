@@ -49,6 +49,10 @@ test('it installs and runs right after the clone, without setup', async () => {
     assert.equal(health.status, 200);
     const page = await fetch('http://localhost:3874');
     assert.match(await page.text(), /My app/);
+    // The checks would look at the files of the kit too, and find hundreds of bad examples.
+    const check = run('check');
+    assert.equal(check.status, 2);
+    assert.match(check.output, /setup/);
     for (const script of ['helper-list', 'api-types']) {
       const { status: isOld, output: text } = run(script, '--check');
       assert.equal(isOld, 0, `${text}\nRun: node kit/update-ready.mjs`);
