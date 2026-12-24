@@ -1,4 +1,4 @@
-# Checks every push to main and every pull request.
+# Runs all checks on every push to main and every pull request.
 name: check
 
 on:
@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
 [postgresql]     env:
-[postgresql]       # A database only for this run. It needs no password, because nobody else reaches it.
+[postgresql]       # A database for this run only. It needs no password, because nothing else can reach it.
 [postgresql]       DATABASE_URL: postgresql://postgres@127.0.0.1:5432/app
 [postgresql]     services:
 [postgresql]       postgres:
@@ -26,13 +26,13 @@ jobs:
 [postgresql]           - 127.0.0.1:5432:5432
 [postgresql]         options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
 [mongodb]     env:
-[mongodb]       # A database only for this run. It needs no password, because nobody else reaches it.
+[mongodb]       # A database for this run only. It needs no password, because nothing else can reach it.
 [mongodb]       DATABASE_URL: mongodb://127.0.0.1:27017/app?replicaSet=rs0
 [mongodb]       TEST_DATABASE_URL: mongodb://127.0.0.1:27017/app_test?replicaSet=rs0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # One check compares the tests with those on main, so it needs the whole history.
+          # One check compares the tests with those on main, so it needs the full history.
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -44,7 +44,7 @@ jobs:
         run: echo "tests=$(node -p "require('./kit.config.json').tests")" >> "$GITHUB_OUTPUT"
       - run: npm ci
 [mongodb]       - name: Start MongoDB
-[mongodb]         # Transactions need a replica set, and a service of GitHub can't start one.
+[mongodb]         # Transactions need a replica set, which a service container on GitHub can't start.
 [mongodb]         if: steps.kit.outputs.tests == 'true'
 [mongodb]         run: |
 [mongodb]           docker run --detach --name mongodb --publish 127.0.0.1:27017:27017 mongo:8 --replSet rs0
@@ -54,7 +54,7 @@ jobs:
 [mongodb]             sleep 2
 [mongodb]           done
 [mongodb]           exit 1
-[sql]       - name: Make the database for the tests
+[sql]       - name: Create the test database
 [sql]         if: steps.kit.outputs.tests == 'true'
 [sql]         run: node scripts/start.mjs --test-db
       - run: node scripts/check.mjs
@@ -63,5 +63,5 @@ jobs:
 [frontend]         run: |
 [frontend]           npx playwright install --with-deps chromium
 [frontend]           npx playwright test
-      - name: Look for known holes in packages
-        run: npm audit --audit-level=high || echo "::warning::npm audit knows holes in these packages. Dependabot offers the updates."
+      - name: Check the packages for known vulnerabilities
+        run: npm audit --audit-level=high || echo "::warning::npm audit found known vulnerabilities in these packages. Dependabot proposes the updates."

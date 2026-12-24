@@ -1,4 +1,4 @@
-// Runs sync-ai-files.mjs in a small folder with made-up skills, so that the texts of the real ones don't matter here.
+// Runs sync-ai-files.mjs in a small folder with made-up skills, independent of the texts of the real ones.
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -12,7 +12,7 @@ const sync = (...options) => run('sync-ai-files', ...options);
 const has = (file) => existsSync(path.join(folder, file));
 const PASSED = { status: 0, output: '' };
 const COMMAND =
-  'Did you change one of them? Make that change in .agents/ first, where the originals are, or it gets lost. Then run: node scripts/sync-ai-files.mjs';
+  'If you edited one of them, make that change in .agents/ first, where the originals are, or it will be lost. Then run: node scripts/sync-ai-files.mjs';
 
 function write(file, text) {
   mkdirSync(path.dirname(path.join(folder, file)), { recursive: true });
@@ -47,7 +47,7 @@ test('writes every copy, and a second run changes nothing', () => {
   assert.deepEqual(['.claude/settings.json', 'opencode.jsonc', '.claude/agents/security-checker.md'].map(read), copies);
 });
 
-test('each tool gets the header that stops changes', () => {
+test('each tool gets the front matter that makes the agents read-only', () => {
   sync();
   const description =
     'description: "Looks for security problems in a change and reports them. Changes nothing. Use only when the user asks for it or says yes to it."';
@@ -86,7 +86,7 @@ test('keeps the AI tools away from .env, but not from .env.example', () => {
     [false, false, true, true],
   );
   const opencode = read('opencode.jsonc').replace(/^\s*\/\/.*$/gm, '');
-  // The order counts: in OpenCode, a later rule wins.
+  // The order matters: in OpenCode the last matching rule wins.
   assert.deepEqual(Object.entries(JSON.parse(opencode).permission.read), [
     ['*.env', 'deny'],
     ['*.env.*', 'deny'],
@@ -94,12 +94,12 @@ test('keeps the AI tools away from .env, but not from .env.example', () => {
   ]);
 });
 
-test('--check ends with 1 and names the old copy', () => {
+test('--check exits with 1 and names the outdated copy', () => {
   sync();
   write('.agents/skills/database/sql.md', 'Other.\n');
   assert.deepEqual(sync('--check'), {
     status: 1,
-    output: `These copies are old: .claude/skills/database. ${COMMAND}`,
+    output: `These generated copies are out of date: .claude/skills/database. ${COMMAND}`,
   });
   assert.equal(read('.claude/skills/database/sql.md'), 'More.\n');
   sync();
@@ -110,14 +110,14 @@ test('--check ends with 1 and names the old copy', () => {
   assert.equal(status, 1);
   assert.equal(
     output,
-    `These copies are old: .agents/agents/code-reviewer.md, .claude/agents/code-reviewer.md, .claude/skills/database. ${COMMAND}`,
+    `These generated copies are out of date: .agents/agents/code-reviewer.md, .claude/agents/code-reviewer.md, .claude/skills/database. ${COMMAND}`,
   );
   assert.deepEqual(sync(), PASSED);
   assert.equal(has('.claude/skills/database/old.md'), false);
   assert.deepEqual(sync('--check'), PASSED);
 });
 
-test('a copy with other line endings is not old', () => {
+test('a copy with different line endings is not outdated', () => {
   sync();
   write('.claude/skills/database/sql.md', 'More.\r\n');
   write('.agents/agents/code-reviewer.md', read('.agents/agents/code-reviewer.md').replaceAll('\n', '\r\n'));
@@ -133,7 +133,7 @@ test('keeps the other entries in .claude/settings.json', () => {
   };
   sync();
   write('.claude/settings.json', JSON.stringify(own, null, 4));
-  assert.equal(sync('--check').output, `These copies are old: .claude/settings.json. ${COMMAND}`);
+  assert.equal(sync('--check').output, `These generated copies are out of date: .claude/settings.json. ${COMMAND}`);
   assert.deepEqual(sync(), PASSED);
   const text = read('.claude/settings.json');
   assert.match(text, /^ {4}"permissions"/m);
@@ -147,7 +147,7 @@ test('keeps the other entries in .claude/settings.json', () => {
   assert.equal(read('.claude/settings.json'), text);
 });
 
-test('never overwrites a .claude/settings.json that it can not read', () => {
+test("never overwrites a .claude/settings.json that it can't read", () => {
   const broken = '{\n  // my note\n  "env": {}\n}\n';
   write('.claude/settings.json', broken);
   const { status, output } = sync();
@@ -176,7 +176,7 @@ test('never rewrites an opencode.jsonc that someone changed', () => {
   assert.equal(read('opencode.jsonc'), without);
 });
 
-test('finds a later rule in opencode.jsonc that opens .env again', () => {
+test('finds a later rule in opencode.jsonc that allows .env again', () => {
   sync();
   const good = read('opencode.jsonc');
   const addRule = (rule) => write('opencode.jsonc', good.replace('"*.env.example": "allow"', `$&,\n      ${rule}`));
@@ -185,7 +185,7 @@ test('finds a later rule in opencode.jsonc that opens .env again', () => {
   addRule('"*": "allow"');
   const { status, output } = sync('--check');
   assert.equal(status, 1);
-  assert.match(output, /No rule that allows more may stand after them/);
+  assert.match(output, /No later rule may allow more/);
 });
 
 test("leaves skills and agents alone that are not the kit's", () => {
@@ -219,28 +219,28 @@ test('skips a kit skill that setup removed, and removes its old copies', () => {
   }
 });
 
-test('fails over 60 lines, over 150 lines and over 2,000 tokens, and shows the numbers', () => {
+test('fails above 60 lines, 150 lines and 2,000 tokens, and shows the numbers', () => {
   write('AGENTS.md', 'a\n'.repeat(61));
   write('.agents/skills/database/SKILL.md', makeSkill('database', 'b\n'.repeat(147)));
   const { status, output } = sync();
   assert.equal(status, 1);
-  assert.match(output, /AGENTS\.md has 61 lines, and at most 60/);
-  assert.match(output, /\.agents\/skills\/database\/SKILL\.md has 15\d lines, and at most 150/);
+  assert.match(output, /AGENTS\.md has 61 lines, but the limit is 60/);
+  assert.match(output, /\.agents\/skills\/database\/SKILL\.md has 15\d lines, but the limit is 150/);
   write('AGENTS.md', `${'a'.repeat(8000)}\n`);
   write('.agents/skills/database/SKILL.md', makeSkill('database'));
-  assert.match(sync('--check').output, /2,\d{3} tokens[^]*at most 2,000/);
+  assert.match(sync('--check').output, /2,\d{3} tokens[^]*the limit is 2,000/);
   write('AGENTS.md', 'a\n'.repeat(60));
   assert.deepEqual(sync(), PASSED);
 });
 
-test('names a skill whose header can not be read', () => {
+test("names a skill whose front matter can't be read", () => {
   write('.agents/skills/database/SKILL.md', '---\nname: database\ndescription: Tables: how to\n---\n');
   const { status, output } = sync();
   assert.equal(status, 1);
   assert.match(output, /\.agents\/skills\/database\/SKILL\.md[^]*double quotes/);
 });
 
-test('accepts client/AGENTS.md only when it holds nothing but the Next.js block', () => {
+test('accepts client/AGENTS.md only when it contains nothing but the Next.js block', () => {
   const block = readFileSync(path.join(REPOSITORY, 'kit/base/frontend/AGENTS.md'), 'utf8');
   write('client/AGENTS.md', block);
   assert.deepEqual(sync(), PASSED);

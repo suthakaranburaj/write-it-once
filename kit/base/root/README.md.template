@@ -6,80 +6,80 @@ Due: {{dueDate}}
 
 ## Start
 
-You need Node.js 22.20 or newer (not 23 or 25) from https://nodejs.org. Then run this in this folder:
+You need Node.js 22.20 or newer (not 23 or 25) from https://nodejs.org. Then run this in the project folder:
 
 ```bash
 npm install
 node scripts/start.mjs
 ```
 
-It shows the addresses when everything runs. `Ctrl+C` stops it. `node scripts/start.mjs --seed` adds example data.
+The URLs appear once everything is running. `Ctrl+C` stops it, and `node scripts/start.mjs --seed` adds example data.
 
-PowerShell says that running scripts is disabled on this system? Write `npm.cmd` instead of `npm` and `npx.cmd` instead of `npx`, or use the Command Prompt.
+If PowerShell says that running scripts is disabled on this system, type `npm.cmd` instead of `npm` and `npx.cmd` instead of `npx`, or use the Command Prompt.
 
-[frontend] On a phone in the same Wi-Fi, open `http://<address of your PC>:3000`. Windows can ask you first whether Node.js may use the network.
+[frontend] To open the website on a phone in the same Wi-Fi, go to `http://<IP address of your PC>:3000`. Windows may ask first whether Node.js is allowed to use the network.
 [frontend] 
 ## Settings
 
-Addresses and passwords stand in the file `.env`. Git ignores it, so each person in the team has an own one: copy `.env.example`, call the copy `.env` and fill in the empty lines. Never send a password into a chat with an AI tool.
+Passwords and connection strings live in `.env`. Git ignores that file, so everyone on the team needs their own: copy `.env.example` to `.env` and fill in the empty lines. Never paste a password into a chat with an AI tool.
 
-[sqlite] There is nothing to fill in. The database is one file in `server/data/`.
-[postgresql] `DATABASE_URL` needs the address of a PostgreSQL database. A free one:
+[sqlite] There is nothing to fill in. The database is a single file in `server/data/`.
+[postgresql] `DATABASE_URL` needs the connection string of a PostgreSQL database. To get a free one:
 [postgresql] 
-[postgresql] 1. Make an account on https://neon.com and a new project. Pick a place near you.
-[postgresql] 2. Press "Connect", switch "Connection pooling" off and copy the address. It starts with `postgresql://`.
-[postgresql] 3. Put it into `.env` behind `DATABASE_URL=`, in double quotes.
-[mongodb] `DATABASE_URL` needs the address of a MongoDB database. A free one:
+[postgresql] 1. Create an account on https://neon.com and a new project in a region near you.
+[postgresql] 2. Click "Connect", turn "Connection pooling" off and copy the connection string. It starts with `postgresql://`.
+[postgresql] 3. Paste it into `.env` after `DATABASE_URL=`, in double quotes.
+[mongodb] `DATABASE_URL` needs the connection string of a MongoDB database. To get a free one:
 [mongodb] 
-[mongodb] 1. Make an account on https://www.mongodb.com/atlas and a free cluster.
-[mongodb] 2. Under "Database Access", make a user with the role "Atlas admin". Use only letters and digits in its password.
-[mongodb] 3. Under "Network Access", add your own IP address. Do this again in another network, such as the one of your college.
-[mongodb] 4. Press "Connect", then "Drivers", and copy the address. It starts with `mongodb+srv://`.
-[mongodb] 5. Put the password into it, and the name of your database behind `mongodb.net/`, such as `mongodb.net/notes`.
-[mongodb] 6. Put it into `.env` behind `DATABASE_URL=`, in double quotes.
+[mongodb] 1. Create an account on https://www.mongodb.com/atlas and a free cluster.
+[mongodb] 2. Under "Database Access", create a user with the role "Atlas admin". Use only letters and digits in its password.
+[mongodb] 3. Under "Network Access", add your own IP address. Repeat this on every new network, such as the one at your college.
+[mongodb] 4. Click "Connect", then "Drivers", and copy the connection string. It starts with `mongodb+srv://`.
+[mongodb] 5. Put the password into it, and the name of your database after `mongodb.net/`, for example `mongodb.net/notes`.
+[mongodb] 6. Paste it into `.env` after `DATABASE_URL=`, in double quotes.
 
 ## Add a feature
 
-Tell your AI tool what you want, for example: "Add study groups with a name, a subject and the time of the meeting." It finds the steps in `.agents/skills/new-feature/SKILL.md`. They work without an AI too, and the module `notes` is the example for all of them.
+Tell your AI tool what you want, for example: "Add study groups with a name, a subject and a meeting time." It follows the steps in `.agents/skills/new-feature/SKILL.md`. They work without an AI too, with the `notes` module as the example for each step.
 
-Then run `node scripts/check.mjs`. It checks the format, the types, copied code, leaked passwords and more, and says what to do when something is wrong.
+Then run `node scripts/check.mjs`. It checks the formatting, types, duplicated code, leaked passwords and more, and tells you what to do when something is wrong.
 
 ## Where things go
 
-- `server/src/modules/`: one folder for each feature.
-- `server/src/helpers/`: small functions that everybody may use. All of them are listed in `docs/helpers.md`.
+- `server/src/modules/`: one folder per feature.
+- `server/src/helpers/`: small functions that any feature can use, all listed in `docs/helpers.md`.
 [frontend] - `client/src/app/`: the pages of the website.
 [frontend] - `client/src/api/`: how the website talks to the server.
 [frontend] - `e2e/`: tests in a real browser.
-- `docs/decisions/`: one short note for each real choice.
-- `AGENTS.md` and `.agents/`: what AI tools read, the rules and the skills for each kind of work.
+- `docs/decisions/`: one short note for each real decision.
+- `AGENTS.md` and `.agents/`: the rules and skills that AI tools read.
 
 ## Work as a team
 
-1. Start a branch for each change: `git switch -c feat/study-groups`.
-2. Commit small steps. The message says what kind of change it is: `feat: add study groups`. Git checks this, and also that no password goes in.
-3. Push the branch and open a pull request on GitHub. Small ones are read, big ones are not.
-4. Somebody else reads it before it goes into `main`.
+1. Create a branch for each change: `git switch -c feat/study-groups`.
+2. Commit in small steps, with a message that says what kind of change it is: `feat: add study groups`. A Git hook checks the message and scans the commit for passwords.
+3. Push the branch and open a pull request on GitHub. Keep it small, because big ones don't get read.
+4. Have someone else review it before it goes into `main`.
 
 ## Tests
 
-[tests] Tests are on: the AI tool writes them with each feature, and `node scripts/check.mjs` runs them. To turn them off, write `"tests": false` in `kit.config.json`.
-[no-tests] Tests are off. Nothing proves that a change didn't break something else, so try every path yourself before you hand it in. To turn them on, tell your AI tool "turn tests on". It changes `kit.config.json` and offers to write the missing ones.
+[tests] Tests are on: the AI tool writes them with each feature, and `node scripts/check.mjs` runs them. To turn them off, set `"tests": false` in `kit.config.json`.
+[no-tests] Tests are off. Nothing proves that a change didn't break something else, so try every path yourself before you hand the project in. To turn them on, tell your AI tool "turn tests on". It changes `kit.config.json` and offers to write the missing ones.
 [postgresql] 
-[postgresql] The tests need a second database. `node scripts/start.mjs --test-db` makes it once.
+[postgresql] The tests need a database of their own. Create it once with `node scripts/start.mjs --test-db`.
 [sqlite] 
-[sqlite] The tests need a second database. `node scripts/start.mjs --test-db` makes it once.
+[sqlite] The tests need a database of their own. Create it once with `node scripts/start.mjs --test-db`.
 [mongodb] 
-[mongodb] The first run of the tests fetches a small MongoDB, about 800 MB on Windows. To use Atlas instead, run `node scripts/start.mjs --test-db` once.
+[mongodb] The first test run downloads a small MongoDB, about 800 MB on Windows. To use Atlas instead, run `node scripts/start.mjs --test-db` once.
 
 ## Skill packs
 
-More help for your AI tool, made by other people. This project works without it. The numbers are estimates for each chat.
+Extra skills for your AI tool, made by other people. The project works without them. The token counts are estimates per chat.
 
 {{packs}}
 
 ## Licence
 
-[licence] This project has the MIT licence, so anybody may use the code when they keep the names in `LICENSE`. To change the names, change them in that file. To take the licence away, delete the file. Copies that others already have keep it.
+[licence] This project has the MIT licence: anyone may use the code as long as they keep the names in `LICENSE`. To change the names, edit that file. To remove the licence, delete it. Copies that others already have keep the licence.
 [licence] 
-Without a file `LICENSE`, nobody else gets the right to use the code. To add one, pick it on https://choosealicense.com and save its text as `LICENSE`, with the names of the whole team. Ask your college first if it has a rule about this.
+Without a `LICENSE` file, nobody else has the right to use the code. To add one, pick a licence on https://choosealicense.com and save its text as `LICENSE`, with the names of the whole team. Ask your college first whether it has a rule about this.

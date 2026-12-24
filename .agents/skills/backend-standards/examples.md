@@ -14,7 +14,7 @@ const arr = ['createdAt', 'title'];
 const temp: Sort = { field: 'createdAt', direction: 'desc' };
 ```
 
-Nobody knows what `arr` and `temp` are for without reading on.
+Without reading on, nobody knows what `arr` and `temp` are for.
 
 ## Exports
 
@@ -28,7 +28,7 @@ export { noteCreateSchema } from './notes.types';
 export { toAnswer } from './notes.controller';
 ```
 
-The index file shows only what others really use. Everything that is out there has to stay as it is.
+The index file exports only what others really use, because everything exported has to stay stable.
 
 ## Messages
 
@@ -40,7 +40,7 @@ const note = mustExist(await notesService.find(params.id), messages.notes.notFou
 const note = mustExist(await notesService.find(params.id), 'Not found!!');
 ```
 
-The text is in one place, so that it is corrected once and a second language can come later.
+The text is in one place, so it is corrected once, and a second language can be added later.
 
 ## Routes
 
@@ -63,7 +63,7 @@ notesRouter.post('/', async (request, response) => {
 });
 ```
 
-The bad one has no docs, takes anything that is sent, and sends the whole database row back.
+The bad one has no docs, accepts any input, and returns the whole database row.
 
 ## API paths
 
@@ -96,7 +96,7 @@ export const changeNote = validateRequest(noteRequests.change, async ({ params, 
 });
 ```
 
-The schema checks the length, the service talks to the database, and `toAnswer` chooses the fields.
+The schema checks the length, the service talks to the database, and `toAnswer` picks the fields.
 
 ## Service
 
@@ -115,7 +115,7 @@ export async function saveNoteAndAnswer(request: Request, response: Response): P
 }
 ```
 
-A service that knows the request can't be used by a script, a test or another feature. Your own methods stand beside the usual ones: `{ ...createBaseService(...), markAsPaid }`.
+A service that knows the request can't be used by a script, a test or another feature. Add your own methods next to the standard ones: `{ ...createBaseService(...), markAsPaid }`.
 
 ## Errors
 
@@ -134,4 +134,4 @@ try {
 }
 ```
 
-With the bad one, a database that is down looks like a note that doesn't exist, and nobody finds the bug.
+In the bad one, a database outage looks like a note that doesn't exist, and nobody finds the bug.

@@ -8,44 +8,44 @@
 [frontend] - Before you change a file in `client/`, read `frontend-standards`.
 [sql] - Before you change a table, an index, a query or a migration, read `database`.
 [mongodb] - Before you change a collection, an index or a query, read `database`.
-- Before you write a function, search `docs/helpers.md` for it, with your tool's own search or `grep -i "<word>" docs/helpers.md`. Never read the whole file. Use what exists. A new shared function goes into the fitting file in `helpers/`, with a test when tests are on.
-- Unsure about a library? Read the official docs for the installed version, and don't guess.
+- Before you write a function, search `docs/helpers.md` for an existing one, with your tool's own search or `grep -i "<word>" docs/helpers.md`. Never read the whole file. Reuse what exists. A new shared function goes into the matching file in `helpers/`, with a test when tests are on.
+- If unsure about a library, read the official docs for the installed version. Don't guess.
 [frontend] - The docs for the installed Next.js are in `node_modules/next/dist/docs/`.
-- Asked for a login? Read `.agents/skills/backend-standards/login.md` first.
-- After a real choice, such as a library or a data design, add a short note in `docs/decisions/`.
-- When `node scripts/check.mjs` passed for a finished step, offer to commit it. One change per commit. Comments say why, not what, and stay short. Git locked by a sandbox? Commit outside it.
+- For a login, read `.agents/skills/backend-standards/login.md` first.
+- After a real decision, such as a library or a data design, add a short note in `docs/decisions/`.
+- When `node scripts/check.mjs` has passed for a finished step, offer to commit it. One change per commit. Comments say why, not what, and stay short. If a sandbox locks Git, commit outside it.
 
 ## Where things go
 
 - `server/src/modules/<feature>/`: routes, controller, service and types of one feature. It is listed in `server/src/routes.ts`.
-- `server/src/{helpers,middleware,database}/`: what all features share. It never imports a feature.
-[frontend] - `client/src/api/`: for each feature one file for the API and one with its data hooks.
-[frontend] - `client/src/components/{common,layout,features/<feature>}/`: parts of pages. The pages are in `client/src/app/`.
+- `server/src/{helpers,middleware,database}/`: code that all features share. It never imports a feature.
+[frontend] - `client/src/api/`: two files per feature, one for the API calls and one for its data hooks.
+[frontend] - `client/src/components/{common,layout,features/<feature>}/`: components. The pages are in `client/src/app/`.
 [frontend] - `messages/` holds every text and `constants/` every fixed value, on both sides. A rule that both need, such as a pass mark, lives only on the server, and the API sends it.
 [no-frontend] - `server/src/messages/` holds every text, and `server/src/constants/` every fixed value.
 
 ## Commands
 
-- `node scripts/start.mjs` starts everything and goes on until it is stopped, so run it in the background of your tool. Can't it do that? Then add `--background`, and `--stop` ends it. `--seed` adds example data.
-- `node scripts/check.mjs` runs every check. Don't say that something works before it passed.
-[frontend] - After a change to a page, also look at it with `run-and-see`.
+- `node scripts/start.mjs` starts everything and runs until it is stopped, so run it in the background of your tool. If your tool can't do that, add `--background`, and stop it with `--stop`. `--seed` adds example data.
+- `node scripts/check.mjs` runs every check. Don't say that something works before it has passed.
+[frontend] - After changing a page, also look at it with `run-and-see`.
 - `npm test -w server -- <feature>` runs the tests of one feature.
-[sql] - `npm run database:change -w server -- --name <what> --create-only` writes a migration. Read it, then run it with `npm run database:update -w server`.
+[sql] - `npm run database:change -w server -- --name <what> --create-only` writes a migration. Read it, then apply it with `npm run database:update -w server`.
 
 ## Who does what
 
-- The standards of this project win over every skill that was installed later.
+- The standards of this project win over every skill installed later.
 - The `tests` setting in `kit.config.json` wins over every skill. With `false`, write no tests.
-[frontend] - A new module, page or address of the API: `new-feature`. It needs no other planning.
-[no-frontend] - A new module or address of the API: `new-feature`. It needs no other planning.
-- Work on several modules, or something that is still unclear: superpowers plans it, if it is installed. It also finds the cause of a bug.
-- Checking before handing in, and a review of a change: `check-my-work`. Stopping in the middle, or changing the AI tool: `handoff`.
+[frontend] - A new module, page or API endpoint: `new-feature`. It needs no other planning.
+[no-frontend] - A new module or API endpoint: `new-feature`. It needs no other planning.
+- Work on several modules, or a request that is still unclear: superpowers plans it, if it is installed. It also finds the cause of a bug.
+- Checking before handing in, or reviewing a change: `check-my-work`. Stopping midway, or switching AI tools: `handoff`.
 [ml] - Training, data sets, notebooks or a model: `ml-standards`.
-- Asked to turn tests on: set `tests` to `true` in `kit.config.json`, run `node scripts/start.mjs --test-db`, and write the missing tests as in `.agents/skills/new-feature/tests.md`.
+- To turn tests on, set `tests` to `true` in `kit.config.json`, run `node scripts/start.mjs --test-db`, and write the missing tests as described in `.agents/skills/new-feature/tests.md`.
 
 ## Never
 
-- Never read, print or commit `.env`. Never ask for a password or a key in the chat: name the line in `.env`, and the user types it there.
+- Never read, print or commit `.env`. Never ask for a password or a key in the chat: name the line in `.env`, and the user fills it in.
 - Never skip the Git checks (`--no-verify`). Never delete data or rewrite the Git history without asking.
-- Don't add a package without asking. Don't change files that have nothing to do with the task.
+- Don't add a package without asking. Don't change files unrelated to the task.
 - Don't create notes, summaries or other `.md` files unless the user asks or a rule or skill here says so. They go in `docs/`.

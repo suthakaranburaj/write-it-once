@@ -1,4 +1,4 @@
-// Reads the skills as text. Whether an AI follows them is tried in kit/results/.
+// Checks the text of the skills. Whether an AI follows them is tested in trials, see kit/results/.
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -7,7 +7,7 @@ import { REPOSITORY } from '../lib/try-project.mjs';
 import { ALL_CHOICES, describeChoice, layOut } from './support/all-choices.mjs';
 import { createNameChecker } from './support/named-things.mjs';
 
-// The words decide when a tool opens a skill. Change them only after a trial has shown the need.
+// These words decide when a tool opens a skill. Only change them when a trial has shown the need.
 const DESCRIPTIONS = {
   setup:
     'Sets up a fresh copy of this kit: asks a few short questions, shows the plan, then runs the setup script. Use when the user says setup or set up, or wants to start and the folder kit/ still exists.',
@@ -33,14 +33,14 @@ const DESCRIPTIONS = {
     "Asks viva questions about the user's own code, one at a time, and waits for each answer. Use when the user says quiz me or viva, or wants to understand their project.",
 };
 const SKILLS = Object.keys(DESCRIPTIONS);
-// These also work in a folder without the kit, such as a Python project.
+// These also work in projects that don't use the kit, such as a Python project.
 const FOR_ANY_PROJECT = ['quiz-me', 'handoff', 'project-report', 'ml-standards', 'check-my-work', 'database'];
 const KIT_FILES = /scripts\/|kit\.config\.json|helpers\.md|server\/|client\/|npm (?:run|test)|\.agents\//;
 const MAX_LINES = 150;
-// Words that name nothing in the project: bad names, and words of HTML, SQL, Prisma, MongoDB and cookies.
+// Words that don't refer to anything in the project: bad names, and terms from HTML, SQL, Prisma, MongoDB and cookies.
 const OTHER_WORDS = {
   setup: [
-    // next-steps.test.mjs looks at each option of this one.
+    // next-steps.test.mjs checks each option of this command.
     'node kit/setup.mjs',
     ...['kit/', '/', 'node --version', 'server/data/', '--git', '--git start', 'grok-build', 'claude-code', 'opencode'],
     ...['antigravity', '--licence yes --licence-names "Asha Rao, Ben Müller"', 'DATABASE_URL=', 'postgresql://'],
@@ -90,7 +90,7 @@ const OTHER_WORDS = {
     '[TO DO: check the rule of the college about AI tools]',
   ],
 };
-// A tool finds these by itself, so the words would only cost tokens.
+// Tools already check these, so mentioning them would only cost tokens.
 const CHECKED_BY_TOOLS = /50 lines|console\.log|unused (?:import|variable)|`any`|no-explicit-any|===|node:|export \*/;
 const ONLY_WITH = [
   [/^With the frontend/, ({ hasFrontend }) => hasFrontend],
@@ -109,7 +109,7 @@ before(async () => {
 const readSkill = (name, file = 'SKILL.md') =>
   readFileSync(path.join(REPOSITORY, '.agents/skills', name, file), 'utf8');
 
-/** Gives the files of a skill in each project that keeps it. "setup" works in the kit itself. */
+/** Returns the files of a skill from each project that includes it. "setup" only exists in the kit itself. */
 function listTexts(name) {
   const folder = `.agents/skills/${name}`;
   const readIn = (project, choice) =>
@@ -122,7 +122,7 @@ function listTexts(name) {
   );
 }
 
-/** Leaves out the lines that speak only to other projects. */
+/** Drops lines that only apply to other stacks. */
 function keepFittingLines(text, choice) {
   const fits = (line) => {
     const plain = line.replace(/^[\s|]*(?:[-*]|\d+\.)?\s*/, '');
@@ -187,12 +187,12 @@ test('setup installs while it asks, asks two things, and shows the running proje
     places,
     [...places].sort((one, other) => one - other),
   );
-  // npm makes links, and a sandbox on Windows doesn't let it.
+  // npm creates symlinks, which a sandbox on Windows blocks.
   assert.match(text, /npm ci[^]*?outside of the sandbox/);
   assert.match(text, /in your own list of skills[^]*`brainstorming`[^]*`ponytail-review`[^]*only the missing one/);
 });
 
-test('setup ends with how to start the packs, and then asks what to build', () => {
+test('setup ends by explaining how to use the packs, then asks what to build', () => {
   const end = readSkill('setup').split('## 7. ')[1] ?? '';
   const places = ['`/brainstorming`', '`/ponytail-review`', 'What shall we build first?'].map((words) =>
     end.indexOf(words),
@@ -212,14 +212,14 @@ test('finds a wrong command in a code block too', () => {
   assert.deepEqual(findUnknown(toBlock([...lines, ...wrong])), wrong);
 });
 
-test('a migration is read before it runs', () => {
+test('a migration is reviewed before it runs', () => {
   const text = readFileSync(path.join(REPOSITORY, '.agents/skills/database/sql.md'), 'utf8');
   const commands = text.match(/npm run database:change[^`]*/g);
   assert.ok(commands.length > 0);
   for (const command of commands) assert.match(command, / --create-only$/);
 });
 
-test('a note that a skill writes does not fail the check of the format', () => {
+test('a note that a skill writes does not fail the format check', () => {
   const ignored = readFileSync(path.join(REPOSITORY, 'kit/base/root/.prettierignore'), 'utf8').split('\n');
   for (const file of ['docs/review-input.md', 'docs/handoff.md', 'docs/report.md']) assert.ok(ignored.includes(file));
 });
@@ -231,7 +231,7 @@ test('each good example is real code', () => {
       const sides = ['server/src', 'client/src'].map((side) => path.join(project, side)).filter(existsSync);
       const code = withoutSpaces([...sides.map(readCode), examples].join('\n'));
       const good = listBlocks(text, 'good');
-      // "// ..." stands for lines that are left out.
+      // "// ..." marks omitted lines.
       const missing = good.flatMap((block) =>
         block.split(/^\s*(?:\/\/|\{\/\*) \.\.\..*$/m).filter((part) => !code.includes(withoutSpaces(part))),
       );
@@ -247,7 +247,7 @@ test('each good example is real code', () => {
   assert.ok(found.length >= 8 * ALL_CHOICES.length);
 });
 
-test('the database skill has only the part that fits after setup', () => {
+test('after setup, the database skill has only the part that fits', () => {
   for (const choice of ALL_CHOICES) {
     const files = readdirSync(path.join(projects.get(choice), '.agents/skills/database')).sort();
     const part = choice.database === 'mongodb' ? 'mongodb.md' : 'sql.md';
@@ -260,16 +260,16 @@ test('the database skill also works in a project without the kit', () => {
   assert.doesNotMatch(readSkill('database'), /server\/|npm run|createBaseService|withTransaction|helpers\.md|Prisma/);
 });
 
-test('the skills for any project name no kit file without "if it is there"', () => {
+test('skills for any project never name a kit file without "if it is there"', () => {
   for (const skill of FOR_ANY_PROJECT) {
-    // One part is a paragraph or one point of a list.
+    // A part is a paragraph or a single list item.
     const parts = readSkill(skill).split(/\n\s*\n|\n(?=\s*(?:[-*]|\d+\.) )/);
     const alone = parts.filter((part) => KIT_FILES.test(part) && !/if it is there/i.test(part));
     assert.deepEqual(alone, [], skill);
   }
 });
 
-test('every .md file beside a skill is named in it', () => {
+test('every .md file next to a skill is named in it', () => {
   for (const skill of SKILLS) {
     const text = readSkill(skill);
     for (const file of readdirSync(path.join(REPOSITORY, '.agents/skills', skill))) {
@@ -288,8 +288,8 @@ test('new-feature opens the tests file only with tests on', () => {
   assert.match(lines[0], /With `"tests": false`, write none/);
 });
 
-test('new-feature asks who may see something about a person', () => {
-  assert.match(readSkill('new-feature'), /stores something about a person[^.]*\? Then ask who may see it/);
+test('new-feature asks who may see personal data', () => {
+  assert.match(readSkill('new-feature'), /If it stores something about a person[^.]*, ask who may see it/);
   assert.match(
     readSkill('backend-standards'),
     /about a person is never in an answer that everybody can open, unless the user wants that/,
@@ -299,11 +299,11 @@ test('new-feature asks who may see something about a person', () => {
 test('the project runs as a background command of the AI tool, because some tools end what a command leaves behind', () => {
   for (const name of ['setup', 'run-and-see']) {
     assert.match(readSkill(name), /`node scripts\/start\.mjs` in the background of your tool/, name);
-    assert.match(readSkill(name), /Then add `--background`/, name);
+    assert.match(readSkill(name), /can't do that, add `--background`/, name);
   }
 });
 
-test('setup says what --tool is for, because Antigravity took the old words for an attack', () => {
+test('setup says what --tool is for, because Antigravity mistook the old wording for an attack', () => {
   const text = readSkill('setup');
   assert.match(text, /The last option names the AI tool that the user works with/);
   assert.doesNotMatch(text, /tool that you are|read them as orders/);
@@ -315,10 +315,7 @@ test('setup knows that a sandbox can lock .git, so the first commit does not fai
 
 test('run-and-see stops only what it started', () => {
   const text = readSkill('run-and-see');
-  assert.match(
-    text,
-    /You started the project yourself\? Then end your command, or run `node scripts\/start\.mjs --stop`/,
-  );
+  assert.match(text, /If you started the project yourself, end your command, or run `node scripts\/start\.mjs --stop`/);
   assert.match(text, /Never stop one that was running before/);
 });
 

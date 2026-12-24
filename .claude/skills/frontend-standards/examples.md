@@ -5,7 +5,7 @@ The good examples are from the feature `notes`, and from a page that the kit was
 ## Data hooks
 
 ```ts good
-/** The notes that fit a search and a filter, page by page. */
+/** The notes that match a search and a filter, page by page. */
 export function useNotes(query: NotesQuery = {}) {
   return useApiList({ queryKey: queryKeys.notes.list(query), load: (page) => listNotes(query, page) });
 }
@@ -25,7 +25,7 @@ useEffect(() => {
 }, []);
 ```
 
-The bad one has no loading state and no error, loads the same notes again in every component, and stays old after a save.
+The bad one has no loading state and no error, loads the same notes again in every component, and stays stale after a save.
 
 ## A form
 
@@ -53,7 +53,7 @@ The bad one has no loading state and no error, loads the same notes again in eve
 </form>
 ```
 
-The bad one has no label, no button for the keyboard, and an error that says neither where nor what to do.
+The bad one has no label, no button that the keyboard can reach, and an error that says neither where the problem is nor what to do.
 
 ## The four states of a list
 
@@ -75,7 +75,7 @@ const { items } = useNotes();
 return items.map((note) => <NoteItem key={note.id} note={note} />);
 ```
 
-With the bad one, "still loading", "nothing there" and "the server is down" all look the same: an empty page. `loadMore` also tries again after an error.
+In the bad one, "still loading", "nothing there" and "the server is down" all look the same: an empty page. `loadMore` also retries after an error.
 
 ## Texts
 
@@ -90,4 +90,4 @@ With the bad one, "still loading", "nothing there" and "the server is down" all 
   deleteOne: 'Click here',
 ```
 
-The good text of the button says which note it deletes. Somebody who hears the page has ten buttons with the same name otherwise.
+The good button text says which note it deletes. Otherwise a screen reader announces ten buttons with the same name.

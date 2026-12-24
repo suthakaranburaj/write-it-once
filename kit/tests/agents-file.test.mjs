@@ -36,15 +36,15 @@ for (const choice of ALL_CHOICES) {
     assert.ok(countLines(text) <= 120, `${countLines(text)} lines`);
     assert.doesNotMatch(text, /^\[|\{\{|\n\n\n/m);
     const known = ['Ctrl+C', 'DATABASE_URL=', 'postgresql://', 'mongodb+srv://', 'mongodb.net/', 'mongodb.net/notes'];
-    const others = ['http://<address of your PC>:3000', 'feat: add study groups', 'LICENSE', 'server/data/'];
-    // The part about the skill packs has its own tests.
+    const others = ['http://<IP address of your PC>:3000', 'feat: add study groups', 'LICENSE', 'server/data/'];
+    // The section on skill packs has its own tests.
     const ownText = text.replace(/^## Skill packs$[^]*?(?=^## )/m, '');
     assert.notEqual(ownText, text);
     assert.deepEqual(createNameChecker(project).findUnknown(ownText, { known: [...known, ...others] }), []);
   });
 }
 
-test('has the direct orders for each folder', () => {
+test('has a direct rule for each folder', () => {
   const text = readAgentsFile(projects.get(ALL_CHOICES[0]));
   for (const order of [
     'Before you change a file in `server/`, read `backend-standards`.',
@@ -58,7 +58,7 @@ test('has the direct orders for each folder', () => {
   assert.doesNotMatch(mongodb, /client|page|frontend|website/i);
 });
 
-test('has the rules about packs, tests, notes files and small commits', () => {
+test('has the rules on packs, tests, extra notes and small commits', () => {
   const text = readAgentsFile(projects.get(ALL_CHOICES[0]));
   for (const rule of [
     /`tests` setting in `kit\.config\.json` wins over every skill/,
@@ -72,7 +72,7 @@ test('has the rules about packs, tests, notes files and small commits', () => {
   }
 });
 
-test('the parts come in the planned order', () => {
+test('the sections are in the planned order', () => {
   const titles = readAgentsFile(projects.get(ALL_CHOICES[0])).match(/^#+ .*$/gm);
   assert.deepEqual(titles, [
     '# Try project',
@@ -84,7 +84,7 @@ test('the parts come in the planned order', () => {
   ]);
 });
 
-test('CLAUDE.md is the one line @AGENTS.md', () => {
+test('CLAUDE.md contains only @AGENTS.md', () => {
   for (const folder of [REPOSITORY, ...projects.values()]) {
     assert.equal(readFileSync(path.join(folder, 'CLAUDE.md'), 'utf8'), '@AGENTS.md\n');
   }

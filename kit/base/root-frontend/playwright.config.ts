@@ -4,7 +4,7 @@ import { readProject } from './scripts/lib/project.mjs';
 import { readAddresses } from './scripts/lib/running-project.mjs';
 import { readSettings } from './scripts/lib/settings-file.mjs';
 
-// On GitHub, the tests use the browser that Playwright brings.
+// On GitHub, the tests use the browser that Playwright installs.
 const isOnGitHub = Boolean(process.env.CI);
 const project = readProject();
 const { website } = readAddresses({ ...readSettings(project.root), ...project });
@@ -13,7 +13,7 @@ export default defineConfig({
   testDir: 'e2e',
   forbidOnly: isOnGitHub,
   reporter: 'list',
-  // In the first visit, Next.js still builds the page.
+  // On the first visit, Next.js still has to compile the page.
   timeout: 60_000,
   expect: { timeout: 10_000 },
   use: {
@@ -21,7 +21,7 @@ export default defineConfig({
     channel: isOnGitHub ? undefined : (findBrowser() ?? undefined),
     screenshot: 'only-on-failure',
   },
-  // start.mjs finds out by itself whether this project runs already, or another program has its port.
+  // start.mjs detects whether this project is already running or another program uses its port.
   webServer: {
     command: 'node scripts/start.mjs',
     wait: { stdout: / is (?:already )?running\./ },

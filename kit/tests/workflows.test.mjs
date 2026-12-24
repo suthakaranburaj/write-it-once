@@ -1,4 +1,4 @@
-// Reads the GitHub files as text. They run for real in part of kit.yml and in each project on GitHub.
+// Checks the GitHub files as text. They run for real in parts of kit.yml and in every project on GitHub.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -21,7 +21,7 @@ const readProject = (wanted, file = PROJECT_FILE) => {
 };
 const readAll = () => [[KIT_FILE, readKit()], ...ALL_CHOICES.map((choice) => [PROJECT_FILE, readProject(choice)])];
 
-test('every workflow: read-only rights at the top, actions fixed to a commit, no pull_request_target, no secret', () => {
+test('every workflow: read-only permissions at the top, actions pinned to a commit, no pull_request_target, no secrets', () => {
   for (const [file, text] of readAll()) {
     assert.match(text, /^permissions:\n  contents: read\n\njobs:$/m, file);
     assert.equal(text.match(/permissions:/g).length, 1, file);
@@ -46,7 +46,7 @@ test('the project workflow has only the parts that were chosen', () => {
   assert.doesNotMatch(mongodb, /postgres|playwright|--test-db/i);
 });
 
-test('the project workflow needs the whole history, and installs from the lock file', () => {
+test('the project workflow fetches the full history, and installs from the lockfile', () => {
   for (const choice of ALL_CHOICES) {
     const text = readProject(choice);
     const order = ['fetch-depth: 0', 'node-version-file: .nvmrc', 'npm ci', 'scripts/check.mjs', 'npm audit'];
@@ -55,7 +55,7 @@ test('the project workflow needs the whole history, and installs from the lock f
       places.every((place, index) => place > (places[index - 1] ?? 0)),
       places.join(),
     );
-    // Known holes are a notice, because an old package is no mistake of this change.
+    // Known vulnerabilities only produce a warning, because an outdated package isn't the fault of the current change.
     assert.match(text, /npm audit --audit-level=high \|\| echo/);
   }
 });
@@ -74,7 +74,7 @@ test('the project workflow reads the tests setting when it runs', () => {
   }
 });
 
-test('updates of packages have a commit message that the check lets through', () => {
+test('dependency updates have a commit message that the check accepts', () => {
   const text = readProject({ database: 'sqlite' }, '.github/dependabot.yml');
   assert.equal(text.match(/prefix: build$/gm).length, 2);
   assert.deepEqual(findBadMessages(['1a2b3c4 build: bump next from 16.5.3 to 16.5.4 in the small-updates group']), []);
@@ -84,7 +84,7 @@ test('the pull request template has five boxes', () => {
   assert.equal(readProject({}, '.github/pull_request_template.md').match(/^- \[ \] /gm).length, 5);
 });
 
-test('kit.yml has the 13 cases on Linux, case 5 also on Windows and on a Mac, and a monthly run', () => {
+test('kit.yml has the 13 cases on Linux, case 5 also on Windows and a Mac, and a monthly run', () => {
   const text = readKit();
   assert.match(text, /case: \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13\]/);
   assert.match(text, /- system: windows-latest\n +case: 5\n/);
@@ -99,11 +99,11 @@ test("kit.yml runs the kit's own tests after each push", () => {
   assert.doesNotMatch(job, /event_name/);
 });
 
-test('kit.yml tries setup with Node.js versions that are not supported', () => {
+test('kit.yml runs setup with unsupported Node.js versions', () => {
   assert.match(readKit(), /node: \[20, 23\][^]*This project needs Node\.js[^]*git status --porcelain/);
 });
 
-test('kit.yml tries case 5 with the oldest Node.js version that the README promises, and with 24', () => {
+test('kit.yml runs case 5 with the oldest supported Node.js version, and with 24', () => {
   const [, oldest] = /"node": ">=([\d.]+)"/.exec(readFileSync(path.join(REPOSITORY, 'kit/package.json'), 'utf8'));
   assert.match(readKit(), new RegExp(`node: \\['${oldest}', 24\\][^]*node-version: \\$[^]*--case 5\\n`));
 });
@@ -120,7 +120,7 @@ test("every job of kit.yml runs only in the kit's own repository", () => {
   }
 });
 
-test('the page for the owner has at most 30 lines', () => {
+test('the maintainer page has at most 30 lines', () => {
   const text = readFileSync(path.join(REPOSITORY, 'kit/README.md'), 'utf8');
   assert.ok(text.trimEnd().split('\n').length <= 30);
   assert.match(text, /60 days/);

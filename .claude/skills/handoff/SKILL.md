@@ -5,11 +5,11 @@ description: "Writes docs/handoff.md so that a new chat or another AI tool can g
 
 # Hand the work over
 
-The reader knows nothing from this chat. Whatever isn't in the note or in the files is lost.
+The reader knows nothing from this chat. Anything that isn't in the note or in the files is lost.
 
-1. **Look before you write.** In a project with Git, run `git status --short` and `git log --oneline -5`. Run the project's checks now, so that the note tells how things are and not how they were. `node scripts/check.mjs` runs them all, if it is there.
-2. **Write `docs/handoff.md`**, at most 60 lines. Replace an old one. An old note that is still open goes into the new one.
-3. **Read it once as a stranger.** Could you go on with only this file and the project? Then tell the user what to write in the new chat: "Read docs/handoff.md and go on."
+1. **Look before you write.** In a project with Git, run `git status --short` and `git log --oneline -5`. Run the project's checks now, so that the note says how things are, not how they were. `node scripts/check.mjs` runs them all, if it is there.
+2. **Write `docs/handoff.md`**, at most 60 lines. Replace an old one, and carry over whatever is still open.
+3. **Read it once as a stranger.** Could you continue with only this file and the project? Then tell the user what to write in the new chat: "Read docs/handoff.md and go on."
 
 ## The parts of the note
 
@@ -24,7 +24,7 @@ What the user wants, in their own words, and what they decided on the way.
 
 ## Done and checked
 
-- What works, each with the command or the look that proved it.
+- What works, each with the command or the observation that proved it.
 
 ## Left
 
@@ -32,23 +32,23 @@ What the user wants, in their own words, and what they decided on the way.
 
 ## Files that matter
 
-- The path, and in a few words what it is for.
+- The path, and a few words on what it is for.
 
 ## Open problems
 
-- What fails, with the first line of the error, and what was tried already.
+- What fails, with the first line of the error, and what has already been tried.
 
 ## Next step
 
-One step that can be started right away.
+One step that someone can start right away.
 ```
 
 ## Rules
 
-- Point to files and don't copy them. A path and a line are enough.
+- Point to files instead of copying them. A path and a line are enough.
 - "Done" only for what you saw working. Everything else is under "Left", with "written, but not checked".
-- No part is left out. Nothing to say there? Write "Nothing".
-- No secrets: no password, no key, no address of a database. Name only the line in `.env` that is needed.
-- Save nothing in Git for the user, and repair nothing on the way. Say what isn't saved yet.
+- Leave no section out. If there is nothing to say, write "Nothing".
+- No secrets: no password, no key, no connection string. Name only the line in `.env` that is needed.
+- Commit nothing for the user, and fix nothing on the way. Say what isn't committed yet.
 
-You are the reader of such a note? Run its checks first, compare the note with the files, and say what differs before you go on.
+If you are the one reading such a note, run its checks first, compare the note with the files, and say what differs before you go on.
