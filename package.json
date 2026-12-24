@@ -31,7 +31,8 @@
     "typescript-eslint": "8.76.0"
   },
   "overrides": {
-    "effect": "3.22.6"
+    "effect": "3.22.6",
+    "mysql2": "3.27.0"
   },
   "allowScripts": {
     "better-sqlite3": true,
