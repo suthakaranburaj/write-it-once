@@ -39,4 +39,20 @@ The first run there found a real fault: when the server crashed while the comput
 
 "Use this template" was tried with a private copy: the copy starts with one commit, setup works in it, and after the first push GitHub runs the project's own check and not the one of the kit.
 
+## Clone, type `setup`, go (2026-12-24)
+
+Since this day a clone is a ready project, and setup asks two questions. Measured on the Windows laptop of the table above:
+
+| What                                                          | Before                               | Now                                   |
+| ------------------------------------------------------------- | ------------------------------------ | ------------------------------------- |
+| A commit with one file                                        | 5 s, and 102 s once after a break    | 1.1 s                                 |
+| A commit with five files                                      |                                      | 1.3 s                                 |
+| The first commit of a new project, with several hundred files |                                      | 2.8 s                                 |
+| Questions of setup                                            | 4                                    | 2, and a plan that a yes confirms     |
+| `npm ci`, while the user answers                              | 6.6 min for all installs, after them | 2 to 3 min                            |
+| The setup script itself                                       |                                      | 15 s, with another database 19 s more |
+
+- Case 12 now installs and starts the ready project first, and then runs setup with other choices: passed. The first try failed at the kit's own lint rule, in a function that had grown too long.
+- **Antigravity on Windows ends everything that a command leaves behind.** The app that `start.mjs --background` had started was gone after 3 seconds, while the AI said that it runs. As a background command of the AI tool itself it stays. The skills say it like that now.
+
 Not tried yet: the free databases of Neon and MongoDB Atlas.

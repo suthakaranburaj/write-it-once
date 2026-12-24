@@ -31,8 +31,8 @@ export const explainPacks = (skills) =>
     ({ name, adds, startTokens }) => `- ${name}: ${adds}. About ${startTokens.toLocaleString('en-US')} tokens.`,
   );
 
-/** Explains how to install them in each tool, as Markdown for a README. */
-export function explainAllTools(skills) {
+/** Explains how to install the two packs in each tool. */
+function explainPackCommands() {
   return [
     'For each AI tool, the two packs:',
     '',
@@ -41,6 +41,13 @@ export function explainAllTools(skills) {
       const end = { 'claude-code': `. ${CHAT_NOTE}`, opencode: ` ${OPENCODE_NOTE}` }[tool] ?? '';
       return `- ${packs.tools[tool].title}: ${commands.join(', then ')}${end}`;
     }),
+  ];
+}
+
+/** Explains how to install them all, as Markdown for a README. */
+export function explainAllTools(skills) {
+  return [
+    ...explainPackCommands(),
     '',
     `The official skills, with ${AGENTS.join(', ')} for \`<tool>\`:`,
     '',
@@ -53,17 +60,14 @@ export function explainAllTools(skills) {
 }
 
 /** Gives the lines to type in one tool, for the text at the end of setup. */
-function explainOneTool(tool, skills) {
-  const { title, agent } = packs.tools[tool];
+function explainOneTool(tool) {
+  const { title } = packs.tools[tool];
   const commands = listPackCommands(tool);
   return [
     `The two packs in ${title}:`,
     ...commands.map((command) => `  ${command}`),
     ...(commands.some((command) => command.startsWith('/')) ? [CHAT_NOTE] : []),
     ...(tool === 'opencode' ? [`This line ${OPENCODE_NOTE}`] : []),
-    'The official skills:',
-    ...skills.map((skill) => `  ${getInstallCommand(skill, skill.name, agent)}`),
-    TELEMETRY_NOTE,
   ];
 }
 
@@ -72,7 +76,6 @@ function explainOneTool(tool, skills) {
  * the project may be inside another one, and a commit would save the files of that one.
  */
 export function nextSteps({ answers, tool, emptySettings, hasRepository }) {
-  const skills = listFittingSkills(answers);
   const steps = [
     ...(emptySettings.length > 0
       ? [`Fill in these lines in .env: ${emptySettings.join(', ')}. README.md shows how, under "Settings".`]
@@ -84,14 +87,17 @@ export function nextSteps({ answers, tool, emptySettings, hasRepository }) {
     ...(hasRepository
       ? ['Save this state in Git: git add --all, and then: git commit -m "chore: set up the project"']
       : []),
-    'If you like, add these skill packs. The project works without them. The numbers are for each chat:',
+    'If you like, add these two skill packs. The project works without them. The numbers are for each chat:',
   ];
   return [
     'What is left:',
     ...steps.map((step, index) => `${index + 1}. ${step}`),
     '',
-    ...explainPacks(skills),
+    ...explainPacks([]),
     '',
-    ...(tool ? explainOneTool(tool, skills) : explainAllTools(skills)),
+    ...(tool ? explainOneTool(tool) : explainPackCommands()),
+    TELEMETRY_NOTE,
+    '',
+    'More skills that fit this project are in README.md, under "Skill packs".',
   ];
 }

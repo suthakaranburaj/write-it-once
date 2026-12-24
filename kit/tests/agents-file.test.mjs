@@ -63,6 +63,8 @@ test('has the rules about packs, tests, notes files and small commits', () => {
   for (const rule of [
     /`tests` setting in `kit\.config\.json` wins over every skill/,
     /One change per commit\. Comments say why, not what/,
+    /passed for a finished step, offer to commit it/,
+    /A rule that both need, such as a pass mark, lives only on the server/,
     /Don't create notes, summaries or other `\.md` files unless the user asks or a rule or skill here says so/,
     /superpowers/,
   ]) {

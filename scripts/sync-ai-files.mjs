@@ -15,7 +15,6 @@ import {
 import { messages } from './lib/messages.mjs';
 import { runScript } from './lib/written-file.mjs';
 
-// Not from kit.config.json, because the kit itself has no such file before setup.
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const COMMAND = 'node scripts/sync-ai-files.mjs';
 const SKILLS = '.agents/skills';

@@ -1,0 +1,7 @@
+[
+  { "snake": "created_at", "camel": "createdAt" },
+  { "snake": "address_line1", "camel": "addressLine1" },
+  { "snake": "line_2", "camel": "line_2" },
+  { "snake": "settings_json", "camel": "settingsJson" },
+  { "snake": "is_pinned", "camel": "isPinned" }
+]

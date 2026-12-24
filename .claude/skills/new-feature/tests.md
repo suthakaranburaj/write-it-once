@@ -13,7 +13,7 @@ Only when `kit.config.json` says `"tests": true`. `server/src/modules/notes/note
 
 ## What to test for each address
 
-- It works, and the answer holds only the listed fields.
+- It works, and the answer holds only the listed fields. What is stored about a person is in none that everybody can open.
 - Wrong input gives 422 and names the field.
 - An id that can't be one gives 400.
 - Something that does not exist gives 404.

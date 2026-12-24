@@ -44,9 +44,29 @@ const OTHER_WORDS = {
     'node kit/setup.mjs',
     ...['kit/', '/', 'node --version', 'server/data/', '--git', '--git start', 'grok-build', 'claude-code', 'opencode'],
     ...['antigravity', '--licence yes --licence-names "Asha Rao, Ben Müller"', 'DATABASE_URL=', 'postgresql://'],
-    ...['mongodb+srv://', 'mongodb.net/', 'mongodb.net/notes', 'npx'],
+    ...[
+      'mongodb+srv://',
+      'mongodb.net/',
+      'mongodb.net/notes',
+      'npx',
+      'npm',
+      'npm.cmd',
+      '--frontend no',
+      '--tests yes',
+      '--ml yes',
+    ],
+    ...['--due "31 January"', 'brainstorming', 'ponytail-review', '&', '%'],
   ],
-  'backend-standards': ['data', 'temp', 'result', '[]', 'httpOnly', 'sameSite', 'created_by'],
+  'backend-standards': [
+    'data',
+    'temp',
+    'result',
+    '[]',
+    'httpOnly',
+    'sameSite',
+    'created_by',
+    'npx tsx scripts/<name>.ts',
+  ],
   'frontend-standards': [
     ...['<div>', 'aria-describedby', 'role="alert"', 'prefers-reduced-motion'],
     ...['next/dynamic', 'error.tsx', 'loading.tsx'],
@@ -149,6 +169,40 @@ for (const skill of SKILLS) {
   });
 }
 
+test('setup installs while it asks, asks two things, and shows the running project before the packs', () => {
+  const text = readSkill('setup');
+  const [, asks] = /^## 2\. Ask two things$([^]*?)^## /m.exec(text) ?? [];
+  assert.deepEqual(asks?.match(/^\d\. \*\*.*?\?\*\*/gm), ['1. **What are you building?**', '2. **Which database?**']);
+  const order = [
+    'node --version',
+    'npm ci',
+    'What are you building?',
+    'node kit/setup.mjs',
+    'node scripts/start.mjs',
+    '## 6. Add',
+  ];
+  const places = order.map((words) => text.indexOf(words));
+  assert.ok(!places.includes(-1), String(places));
+  assert.deepEqual(
+    places,
+    [...places].sort((one, other) => one - other),
+  );
+  // npm makes links, and a sandbox on Windows doesn't let it.
+  assert.match(text, /npm ci[^]*?outside of the sandbox/);
+  assert.match(text, /in your own list of skills[^]*`brainstorming`[^]*`ponytail-review`[^]*only the missing one/);
+});
+
+test('setup ends with how to start the packs, and then asks what to build', () => {
+  const end = readSkill('setup').split('## 7. ')[1] ?? '';
+  const places = ['`/brainstorming`', '`/ponytail-review`', 'What shall we build first?'].map((words) =>
+    end.indexOf(words),
+  );
+  assert.ok(
+    places.every((place, i) => place > (places[i - 1] ?? 0)),
+    String(places),
+  );
+});
+
 test('finds a wrong command in a code block too', () => {
   const { findUnknown } = createNameChecker(projects.get(ALL_CHOICES.find(({ hasFrontend }) => hasFrontend)));
   const lines = ['npx playwright-cli open http://localhost:3000', 'node scripts/start.mjs', 'npm install'];
@@ -234,10 +288,27 @@ test('new-feature opens the tests file only with tests on', () => {
   assert.match(lines[0], /With `"tests": false`, write none/);
 });
 
+test('new-feature asks who may see something about a person', () => {
+  assert.match(readSkill('new-feature'), /stores something about a person[^.]*\? Then ask who may see it/);
+  assert.match(
+    readSkill('backend-standards'),
+    /about a person is never in an answer that everybody can open, unless the user wants that/,
+  );
+});
+
+test('the project runs as a background command of the AI tool, because some tools end what a command leaves behind', () => {
+  for (const name of ['setup', 'run-and-see']) {
+    assert.match(readSkill(name), /`node scripts\/start\.mjs` in the background of your tool/, name);
+    assert.match(readSkill(name), /Then add `--background`/, name);
+  }
+});
+
 test('run-and-see stops only what it started', () => {
   const text = readSkill('run-and-see');
-  assert.match(text, /start\.mjs --background/);
-  assert.match(text, /You started the project yourself\? Then run `node scripts\/start\.mjs --stop`/);
+  assert.match(
+    text,
+    /You started the project yourself\? Then end your command, or run `node scripts\/start\.mjs --stop`/,
+  );
   assert.match(text, /Never stop one that was running before/);
 });
 

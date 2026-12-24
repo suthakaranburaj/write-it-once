@@ -9,6 +9,7 @@ next-env.d.ts
 .playwright-cli/
 test-results/
 playwright-report/
+debug.log
 server/data/
 server/src/database/generated/
 docs/review-input.md

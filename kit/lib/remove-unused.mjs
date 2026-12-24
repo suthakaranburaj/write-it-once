@@ -9,6 +9,23 @@ const KIT_PLACES = [
 
 export const isRemovedBySetup = (file) => KIT_PLACES.some((place) => file === place || file.startsWith(`${place}/`));
 
+/**
+ * Removes what the tools made in the ready project and what no list names, because Git ignores it. A left folder client/
+ * would tell ESLint that there is a website.
+ */
+export async function removeLeftovers(targetFolder, { database, hasFrontend }) {
+  const leftovers = [
+    ...(hasFrontend
+      ? []
+      : ['.next', 'next-env.d.ts', 'node_modules', 'tsconfig.tsbuildinfo'].map((name) => `client/${name}`)),
+    ...(database === 'mongodb' ? ['server/src/database/generated'] : []),
+  ];
+  for (const file of leftovers) await remove(targetFolder, file);
+}
+
+const remove = (targetFolder, file) =>
+  rm(path.join(targetFolder, file), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+
 /** Removes what a project with these answers doesn't need. sync-ai-files.mjs then removes the copies too. */
 export async function removeUnused(targetFolder, { database, hasFrontend, hasMlRules, licenceNames }) {
   const unused = [
@@ -20,5 +37,5 @@ export async function removeUnused(targetFolder, { database, hasFrontend, hasMlR
     // The one of the kit itself. With names, the project has its own by now.
     ...(licenceNames.length > 0 ? [] : ['LICENSE']),
   ];
-  for (const file of unused) await rm(path.join(targetFolder, file), { recursive: true, force: true });
+  for (const file of unused) await remove(targetFolder, file);
 }

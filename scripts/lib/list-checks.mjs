@@ -43,14 +43,13 @@ export function listAllChecks({ project, repository, settings, files, changes, r
   ];
 }
 
-/** The quick checks before a commit, only for its files. */
+/** The checks before a commit, only for its files. The code rules need several seconds, so only the full check has them. */
 export function listCommitChecks({ project: { root }, repository }) {
   const files = repository.listStaged();
   const inFolder = files.filter(repository.isFile);
   return [
     { name: 'secrets', run: () => checkStagedSecrets({ root, repository, files }) },
     { name: 'format', run: () => checkFormat(root, inFolder) },
-    { name: 'lint', run: () => checkLint(root, inFolder) },
   ];
 }
 

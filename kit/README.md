@@ -12,9 +12,10 @@ Setup removes this folder, so students never see this page.
 
 1. Raise the versions in the `package.part.json` files in `kit/base/`.
 2. `node kit/update-lock.mjs` writes the new lock file. It stops when npm knows a hole.
-3. `npm test`, and then `node kit/test-setup.mjs` for all 13 cases. One alone: `--case 5`.
-4. Commit, push, and wait until the run on GitHub is green.
-5. Make a tag: `git tag v1.0.1`, and then `git push --tags`.
+3. `node kit/update-ready.mjs` writes the ready project in the main folder again. Run it after each change in `kit/base/`.
+4. `npm ci --prefix kit` once, then `npm test --prefix kit`, and then `node kit/test-setup.mjs` for all 13 cases. One alone: `--case 5`.
+5. Commit, push, and wait until the run on GitHub is green.
+6. Make a tag: `git tag v1.0.1`, and then `git push --tags`.
 
 The packs and their versions are in `kit/lib/packs.json`.
 

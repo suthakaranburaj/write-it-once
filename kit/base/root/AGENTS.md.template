@@ -13,7 +13,7 @@
 [frontend] - The docs for the installed Next.js are in `node_modules/next/dist/docs/`.
 - Asked for a login? Read `.agents/skills/backend-standards/login.md` first.
 - After a real choice, such as a library or a data design, add a short note in `docs/decisions/`.
-- One change per commit. Comments say why, not what, and stay short.
+- When `node scripts/check.mjs` passed for a finished step, offer to commit it. One change per commit. Comments say why, not what, and stay short.
 
 ## Where things go
 
@@ -21,12 +21,12 @@
 - `server/src/{helpers,middleware,database}/`: what all features share. It never imports a feature.
 [frontend] - `client/src/api/`: for each feature one file for the API and one with its data hooks.
 [frontend] - `client/src/components/{common,layout,features/<feature>}/`: parts of pages. The pages are in `client/src/app/`.
-[frontend] - `messages/` holds every text and `constants/` every fixed value, on both sides.
+[frontend] - `messages/` holds every text and `constants/` every fixed value, on both sides. A rule that both need, such as a pass mark, lives only on the server, and the API sends it.
 [no-frontend] - `server/src/messages/` holds every text, and `server/src/constants/` every fixed value.
 
 ## Commands
 
-- `node scripts/start.mjs --background` starts everything, `--stop` ends it, and `--seed` adds example data.
+- `node scripts/start.mjs` starts everything and goes on until it is stopped, so run it in the background of your tool. Can't it do that? Then add `--background`, and `--stop` ends it. `--seed` adds example data.
 - `node scripts/check.mjs` runs every check. Don't say that something works before it passed.
 [frontend] - After a change to a page, also look at it with `run-and-see`.
 - `npm test -w server -- <feature>` runs the tests of one feature.

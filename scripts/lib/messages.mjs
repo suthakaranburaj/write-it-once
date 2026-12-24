@@ -18,6 +18,8 @@ export const messages = {
   startUsage: (problem) =>
     `${problem}\nUse one of these: node scripts/start.mjs [--background | --stop | --seed | --test-db]`,
   onlyOneOption: "These options don't work together.",
+  setupFirst:
+    'This is still the fresh copy of the kit, and the checks work after setup. Type "setup" in your AI tool, or run: node kit/setup.mjs',
   packagesMissing: 'The packages of this project are not installed, or they are old. Run: npm install',
   settingsMissing: (names) =>
     `Fill in these lines in .env: ${names.join(', ')}\nWhat they mean is written above them in .env.example.`,

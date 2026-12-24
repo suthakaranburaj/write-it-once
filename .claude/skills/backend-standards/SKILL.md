@@ -37,6 +37,7 @@ description: "Read this before you change a file in server/. Where code goes, na
 ## Answers
 
 - Choose the fields with `toPublic` and the schema. A new column then never leaves the server by accident.
+- What is stored about a person is never in an answer that everybody can open, unless the user wants that. The kit has no login. So ask how the right person gets to it: with a command on this computer, or with a secret code that only this person gets.
 - Every field is in every answer. An empty one is `null`, and an empty list is `[]`. Then the website needs no extra checks.
 - `PATCH` changes only the fields that were sent. A missing field stays as it is, and `null` empties it.
 - Free JSON that a user stores goes into a field that ends in `Json`, such as `settingsJson`. In the API it is called `settings_json`, and the names inside stay as the user wrote them.
@@ -73,7 +74,9 @@ description: "Read this before you change a file in server/. Where code goes, na
 - One function does one job, and returns early when something is wrong.
 - No bare true or false as an input. Use named options, so that the call explains itself.
 - Every text stands in `server/src/messages/`, and every fixed number, address and limit in `server/src/constants/` or at the top of its file, with a name. Then a change happens in one place.
+- A rule of the project, such as a pass mark, has one home in `server/src/constants/`. Every other place gets it from there, also a text and a website. So a text takes the number as a value, and nobody types it in again.
 - Before you write a function, search `docs/helpers.md`. A new shared one gets a description and a line with `@words`. Then run `node scripts/helper-list.mjs`.
+- To try something out, write a small file that uses `runScript`, like `server/scripts/seed.ts`. Run it in the folder `server/` with `npx tsx scripts/<name>.ts`, and delete it afterwards. Never put several lines behind `tsx -e`: on Windows `npx` cuts them off at the first line break, and the command then waits for ever.
 - A new setting goes into `server/src/settings.ts`, its explanation into `server/src/messages/server.messages.ts`, and its name with a comment into `.env.example`. Ask the user to fill in `.env`.
 - Write to the log with `logger`, and give values as fields. It hides a password by the name of its field, and can't see one inside of a text.
 - A comment says why, and changes together with the code.

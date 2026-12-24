@@ -4,7 +4,7 @@ Written by scripts/helper-list.mjs from the code. Search here before you write a
 
 ## Server
 
-- `createAdapter(databaseUrl: string): PrismaPg` Tells Prisma how to reach PostgreSQL. `server/src/database/adapter.ts` Words: prisma, postgres, driver, pool
+- `createAdapter(databaseUrl: string): PrismaBetterSqlite3` Tells Prisma how to reach the SQLite file. `server/src/database/adapter.ts` Words: prisma, sqlite, driver, file
 - `createBaseService<TRecord extends { id: string; }, TCreate extends object, TUpdate extends object>(options: ServiceOptions): BaseService<TRecord, TCreate, TUpdate>` Makes the usual database work for one table: create, createMany, find, list, update, delete, count, exists, upsert, softDelete and restore. `server/src/database/base-service.ts` Words: crud, save, load, change, remove
 - `closeDatabase(): Promise<void>` Closes every connection to the database. `server/src/database/connection.ts` Words: database, stop, end
 - `connectDatabase(): Promise<void>` Opens the connection before the first request needs it. `server/src/database/connection.ts` Words: database, open, start
@@ -13,6 +13,7 @@ Written by scripts/helper-list.mjs from the code. Search here before you write a
 - `getCountsBy(options: { model: ModelName; field: string; filters?: Filters; }): Promise<Count[]>` Counts the records for each value of a field, for example how many are paid and how many are open. `server/src/database/counts.ts` Words: group, number, status, statistics, chart
 - `buildCursorPage<T extends { id: string; }>(rows: T[], { limit, sort }: { limit: number; sort: Sort; }): ListPage<T>` Cuts one page out of the rows and adds the cursor for the next one. `server/src/database/cursor.ts` Words: list, pagination, next, page
 - `readCursor(text: string, sort: Sort): { value: string | number | boolean; id: string; }` Reads where the last page ended. `server/src/database/cursor.ts` Words: list, pagination, next, page
+- `prepareDatabaseFile(databaseUrl: string): string` Makes the address of a database file absolute, seen from the folder server/, and makes the folder of the file. `server/src/database/database-file.ts` Words: sqlite, path, file, folder, address
 - `getTotalsByDay(options: DayOptions<ModelName>): Promise<DayTotal[]>` Counts the records of each day, or adds up valueField. `server/src/database/day-totals.ts` Words: sum, chart, report, statistics, daily
 - `fillDays(totals: DayTotal[], range: { from: Date; to: Date; timeZone?: string; }): DayTotal[]` Gives one entry for each day of a range, with 0 for a day that has nothing. `server/src/database/days.ts` Words: calendar, chart, empty, zero
 - `isDuplicate(error: unknown): boolean` Says whether a value could not be saved because it exists already. `server/src/database/errors.ts` Words: unique, conflict, prisma
@@ -26,7 +27,7 @@ Written by scripts/helper-list.mjs from the code. Search here before you write a
 - `toSqlConditions(model: ModelName, filters?: Filters): Prisma.Sql[]` Turns filters into conditions for a raw query. `server/src/database/models.ts` Words: sql, raw, filter, where
 - `toWhere(filters?: Filters): object[]` Turns filters into conditions for Prisma's `where`. `server/src/database/models.ts` Words: filter, condition, prisma
 - `requestKeys.{reserve, saveAnswer, release, deleteExpired}` Keeps the keys of requests that may arrive twice, with their answers. `server/src/database/request-keys.ts` Words: idempotency, repeat, double, twice
-- `buildSearch({ text, fields }: { model: ModelName; text: string; fields: string[]; }): Promise<unknown>` Builds the condition that finds a text in any of the fields, in small or capital letters. `server/src/database/search.ts` Words: find, text, contains, like
+- `buildSearch(options: { model: ModelName; text: string; fields: string[]; }): Promise<unknown>` Builds the condition that finds a text in any of the fields. `server/src/database/search.ts` Words: find, text, contains, like
 - `getDatabase(): Prisma.TransactionClient` Gives the database for your own Prisma queries. `server/src/database/transaction.ts` Words: prisma, client, query
 - `withTransaction<T>(work: () => Promise<T>): Promise<T>` Saves several changes together, or none of them when one step fails. `server/src/database/transaction.ts` Words: atomic, together, rollback, commit
 - `createUpsert<TRecord extends { id: string; }, TCreate, TUpdate>(service: Service<TRecord, TCreate, TUpdate>): BaseService<TRecord, TCreate, TUpdate>["upsert"]` Makes the upsert of a service: it changes the record that fits, or creates one when there is none. `server/src/database/upsert.ts` Words: save, insert, replace, exists
@@ -89,17 +90,6 @@ Written by scripts/helper-list.mjs from the code. Search here before you write a
 - `setValidationTexts(): void` Puts our own short texts in the place of Zod's. `server/src/middleware/validation-texts.ts` Words: zod, message, text, wording
 - `getSettings(): Settings` Gives the settings of the project. `server/src/settings.ts` Words: environment, env, config
 - `readSettings(source: Record<string, string | undefined>): Settings` Checks the settings and gives them their types. `server/src/settings.ts` Words: environment, env, check
-- `createTestApp(options?: Parameters<typeof createApp>[0]): TestAgent` Gives an app for tests, to send requests to. `server/tests/support/create-test-app.ts` Words: supertest, request, api, server
-- `createTestNote(values?: Partial<NoteRecord>): Promise<NoteRecord>` Saves a note for a test. `server/tests/support/create-test-note.ts` Words: factory, example, data
-- `emptyDatabase(): Promise<void>` Deletes every row of every table of the test database. `server/tests/support/empty-database.ts` Words: clean, reset, truncate
-- `expectError(answer: Response, { statusCode, field, message }: { statusCode: number; field?: string; message?: string; }): void` Checks that an answer is an error in the one answer format, with this status and, when given, this field or text. `server/tests/support/expect-error.ts` Words: assert, status, failure, 422
-- `expectSaved(id: string, values: Partial<NoteRecord>): Promise<void>` Reads a note again from the database and checks that it has these values. `server/tests/support/expect-saved.ts` Words: assert, database, stored
-- `mockService(answer: Answer): Promise<{ url: string; calls: Call[]; stop(): Promise<void>; }>` Starts a small real server on this computer that stands in for another service, and remembers every call. `server/tests/support/mock-service.ts` Words: fake, external, api, stub
-- `noteModel: ModelName` The model of the notes, for helpers that take a model. `server/tests/support/note-model.ts` Words: prisma, table
-- `openTestDatabase(check: (url: string) => void): Promise<{ url: string; stop: () => Promise<void>; }>` Gives the address of the test database from TEST_DATABASE_URL, after its tables are up to date. `server/tests/support/open-test-database.ts` Words: setup, migrate, test
-- `checkTestDatabaseName(url: string): void` Stops when a database is not made for tests, because the tests empty it. `server/tests/support/prepare-database.ts` Words: safety, name, test
-- `setup(project: TestProject): Promise<() => Promise<void>>` Vitest calls this once before all database tests: it finds the test database and brings it up to date. `server/tests/support/prepare-database.ts` Words: setup, vitest, test, migrate
-- `runSharedCases(cases: SharedCase[], helpers: Record<string, (...input: never[]) => unknown>): void` Makes one test of each case from tests/cases/. `server/tests/support/run-shared-cases.ts` Words: json, table, each
 
 ## Client
 

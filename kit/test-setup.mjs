@@ -13,6 +13,9 @@ const CASES = ['postgresql', 'sqlite', 'mongodb'].flatMap((database) =>
 );
 CASES.push({ ...CASES[4], ml: 'yes', licence: 'yes', 'licence-names': 'Asha Rao, Ben Müller' });
 const CASE_WITH_BROWSER = 5;
+// Here the ready project runs before setup, as when a student has looked at it first. Setup has to stop and replace it.
+const CASE_AFTER_START = 12;
+const OTHER_PORTS = { SERVER_PORT: '4876', CLIENT_PORT: '3876' };
 // An author for the commits, also on a computer without one.
 const AUTHOR = { 'user.name': 'Test', 'user.email': 'test@example.com' };
 
@@ -30,6 +33,7 @@ async function runCase(number) {
     ...CASES[number - 1],
   };
   const setup = ['node', 'kit/setup.mjs', ...Object.entries(answers).flatMap(([name, value]) => [`--${name}`, value])];
+  if (number === CASE_AFTER_START && !(await startReadyProject(folder))) return false;
   if ((await runSteps([setup], folder)) !== 0) return false;
   if (database === 'postgresql') await fillInDatabase(folder, `case_${number}`);
   const steps = [
@@ -41,6 +45,14 @@ async function runCase(number) {
     ...(number === CASE_WITH_BROWSER ? [['npx', 'playwright', 'test']] : []),
   ];
   return (await runSteps(steps, folder)) === 0;
+}
+
+async function startReadyProject(folder) {
+  Object.assign(process.env, OTHER_PORTS);
+  const install = ['npm', 'ci', '--no-audit', '--no-fund'];
+  const exitCode = await runSteps([install, ['node', 'scripts/start.mjs', '--background']], folder);
+  for (const name of Object.keys(OTHER_PORTS)) delete process.env[name];
+  return exitCode === 0;
 }
 
 /** Writes the address into .env, as a student does by hand. */

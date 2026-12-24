@@ -95,7 +95,7 @@ test('kit.yml has the 13 cases on Linux, case 5 also on Windows and on a Mac, an
 
 test("kit.yml runs the kit's own tests after each push", () => {
   const [, job] = /^ {2}tests:\n([^]*?)^ {2}\w+:$/m.exec(readKit()) ?? [];
-  assert.match(job ?? '', /- run: npm test\n/);
+  assert.match(job ?? '', /- run: npm test --prefix kit\n/);
   assert.doesNotMatch(job, /event_name/);
 });
 
@@ -104,7 +104,7 @@ test('kit.yml tries setup with Node.js versions that are not supported', () => {
 });
 
 test('kit.yml tries case 5 with the oldest Node.js version that the README promises, and with 24', () => {
-  const [, oldest] = /"node": ">=([\d.]+)"/.exec(readFileSync(path.join(REPOSITORY, 'package.json'), 'utf8'));
+  const [, oldest] = /"node": ">=([\d.]+)"/.exec(readFileSync(path.join(REPOSITORY, 'kit/package.json'), 'utf8'));
   assert.match(readKit(), new RegExp(`node: \\['${oldest}', 24\\][^]*node-version: \\$[^]*--case 5\\n`));
 });
 

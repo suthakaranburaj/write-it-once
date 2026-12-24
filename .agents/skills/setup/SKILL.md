@@ -7,78 +7,81 @@ description: "Sets up a fresh copy of this kit: asks a few short questions, show
 
 Is there no folder `kit/`? Then say: "Setup is already done here. For a new project, take a fresh copy of the kit." Stop there.
 
-You ask and explain. The script `kit/setup.mjs` does all the work with files, so don't write, move or delete any yourself.
+You ask and explain. The scripts do all the work with files, so don't write, move or delete any yourself. The user wants to see the app run within a few minutes, so don't look through the folder first.
 
-## 1. Look at Node.js
+## 1. Start the packages
 
-Run `node --version`. It has to be 22.20 or newer, and not 23 or 25. Otherwise, or when the command is unknown, show the part about Node.js in `README.md`, and wait until it is installed.
+1. Run `node --version`. It has to be 22.20 or newer, and not 23 or 25. Otherwise, or when the command is unknown, show the part about Node.js in `README.md`, and wait until it is installed.
+2. Run `npm ci --no-audit --no-fund` in the background. On Windows, write `npm.cmd` instead of `npm`, because PowerShell blocks the short name. Start it outside of the sandbox if you have one, because npm makes links, and on Windows a sandbox blocks them.
 
-## 2. Ask
+Go on at once, while it runs. Can't your tool run a command in the background? Then leave it out, because the script installs everything later.
 
-Ask one question, wait for the answer, and then ask the next. Write plain text in the chat. Show the answer in **bold** that you would take, and say that "choose for me" takes it. Leave out what the user has told you already.
+## 2. Ask two things
 
-1. **What are you building, and when is it due?**
-2. **Shall I add a website with Next.js?** It comes without a design. **Yes**, or no for only a server.
-3. **Which database: PostgreSQL, MongoDB or SQLite?** For a hackathon **SQLite**, because it is a file and needs nothing. For everything else **PostgreSQL**.
+Ask one question, wait for the answer, and then ask the next. Write plain text in the chat. Leave out what the user has told you already.
 
-   PostgreSQL or MongoDB? Then ask: "Do you have an address for it, or shall I show you how to get a free one?" For the second, show the part that fits from `free-databases.md`. Never ask for the address or a password itself.
-4. **Shall I write tests for every feature?** For a hackathon **no**, because they take time. For everything else **yes**.
+1. **What are you building?**
+2. **Which database?** Say: "**SQLite** is ready and needs nothing. PostgreSQL or MongoDB? Then I swap it in, and you need a free account."
+
+PostgreSQL or MongoDB? Then ask: "Do you have an address for it, or shall I show you how to get a free one?" For the second, show the part that fits from `free-databases.md`. Never ask for the address or a password itself.
 
 The server is made with Express. Somebody wants another one? Say: "Only Express for now."
 
 ## 3. Show the plan
 
-Pick a short name from the first answer. Show all lines, and ask: "Is this right? You can change each line."
+Show all lines, and ask: "Is this right? You can change each line."
 
 | Line | What you write there |
 |---|---|
-| Name | 1 to 60 letters, digits or spaces |
+| Name | A short one from the first answer: 1 to 60 letters, digits or spaces |
 | About | The first answer, in one or two sentences |
-| Due | The date, or what the user said |
+| Database | The choice |
 | Server | Express |
-| Website | yes or no |
-| Database | the choice |
-| Tests for every feature | yes or no |
+| Website | Yes: Next.js, without a design |
+| Tests for every feature | No. Say: "You can turn them on later." |
 | Rules for machine learning | Yes when the first answer names a machine learning part, otherwise no |
 | Licence | No. Say: "With the MIT licence, anyone may reuse your code. Without a licence, nobody gets that right." |
+| Skill packs | See below |
+
+Look in your own list of skills. superpowers is there when you see `brainstorming`, and ponytail when you see `ponytail-review`. Write into the last line only the missing one, with what it does: superpowers plans bigger work before it is built, and ponytail writes less code and reviews it. Are both there? Then write "both are there already".
 
 Does the user want the licence? Then ask which names go in, because a project often has a team.
 
-Wait for a yes. Nothing is changed before it.
+Wait for a yes. It counts for the whole plan, also for the packs. Nothing is changed before it.
 
 ## 4. Run the script
 
-Write it as one line. Leave out every double quote (also the curly ones), every backtick and every dollar sign from the texts, because a terminal would read them as orders. The last option is the AI tool that you are: `claude-code`, `grok-build` (the former Cursor), `opencode` or `antigravity`.
+Wait until `npm ci` has ended, because two installs in one folder break each other. Did it fail? Go on all the same, because the script installs what is missing and names the reason when it can't.
+
+Write the command as one line, and start it outside of the sandbox too. Leave out every double quote (also the curly ones), every backtick and every dollar sign from the texts, because a terminal would read them as orders. The last option is the AI tool that you are: `claude-code`, `grok-build` (the former Cursor), `opencode` or `antigravity`.
 
 ```bash
-node kit/setup.mjs --name "Mess app" --about "Meals of our hostel" --due "31 January" --database sqlite --frontend yes --tests yes --ml no --licence no --tool claude-code
+node kit/setup.mjs --name "Mess app" --about "Meals of our hostel" --database sqlite --tool antigravity
 ```
 
-With a licence, write `--licence yes --licence-names "Asha Rao, Ben Müller"` instead.
+Add only what the user has changed in the plan: `--frontend no`, `--tests yes`, `--ml yes`, `--due "31 January"`, or `--licence yes --licence-names "Asha Rao, Ben Müller"`.
 
-It runs for several minutes, because it installs the packages. Give it ten minutes, or run it in the background and wait for its end.
-
-- **It stops and names files that are not committed:** show them, and ask the user what to do with them.
+- **It stops and names files:** show them with its reason, and ask the user what to do with them.
 - **It asks for `--git`:** ask the user. `--git start` is right for nearly everybody.
 - **A step failed:** read the reason, help to repair it, and run the same line again. It goes on and loses nothing.
 
 Never work around a stop, and never delete `kit/` by hand.
 
-## 5. Offer the skill packs
-
-The script ends with the packs and skills that fit, and the line for each. Offer them in two messages, and wait for an answer each time:
-
-1. superpowers and ponytail: what each one does, and what it costs. Your suggestion: **yes, both**.
-2. The official skills from the list: **yes**.
-
-Run the lines with `npx` yourself. Lines that start with `/` can only be typed by the user, so show them exactly. For OpenCode, write its line into `opencode.jsonc` and keep everything else there. Add nothing that isn't in the list, and never search for other skills.
-
-A no is fine. The same lines are in `README.md`.
-
-## 6. Start it
+## 5. Start it
 
 1. Does the script name empty lines in `.env`? Name them, and say where the steps are: `README.md`, under "Settings". The user types the values there, and never in the chat. Wait until it is done.
-2. Run `node scripts/start.mjs --background`, and show the addresses that it prints.
-3. Does the list of the script name `node scripts/start.mjs --test-db`? Run it, once the settings are filled in.
-4. Does that list name a commit? Offer it. After a yes: `git add --all`, then `git commit -m "chore: set up the project"`. The list has no commit? Then don't make one, because the folder has no Git repository of its own.
-5. Ask: "What shall we build first?" New packs often work only in a new chat, so say that too.
+2. Run `node scripts/start.mjs` in the background of your tool, like the packages in part 1. It goes on until somebody stops it. Read its output until it prints the addresses, and show them. Can't your tool do that? Then add `--background`.
+3. Say: "It runs while this chat is open. Later, start it yourself with `node scripts/start.mjs`."
+4. Does the list of the script name `node scripts/start.mjs --test-db`? Run it, once the settings are filled in.
+
+## 6. Add the missing packs
+
+The script ends with the lines for superpowers and ponytail. Take only those of a missing one, and only when the plan had it.
+
+Run the lines with `npx` yourself. Lines that start with `/` can only be typed by the user, so show them exactly. For OpenCode, write its line into `opencode.jsonc` and keep everything else there. Add nothing that isn't in the list, and never search for other skills. The same lines are in `README.md`.
+
+## 7. Save it, and go on
+
+1. Does the list of the script name a commit? Offer it. After a yes: `git add --all`, then `git commit -m "chore: set up the project"`. The list has no commit? Then don't make one, because the folder has no Git repository of its own.
+2. Say how to start the packs: "Type `/brainstorming` before something big, and `/ponytail-review` after a feature." New packs often work only in a new chat, so say that too.
+3. Ask: "What shall we build first?"

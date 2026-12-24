@@ -25,7 +25,8 @@ export function findWeakenedTests({ files, readOld, root }) {
 const countSwitchedOff = (text) => text.match(SWITCHED_OFF)?.length ?? 0;
 
 /** Lists changes that can be right, but that somebody should look at. They don't stop anything. */
-export function listNotices({ files }) {
+export function listNotices({ files, isAfterSetup }) {
+  if (isAfterSetup) return [];
   const kinds = [
     [messages.notices.deletedTest, ({ status, file }) => status === 'deleted' && isTestFile(file)],
     [messages.notices.changedTest, ({ status, file }) => ['changed', 'renamed'].includes(status) && isTestFile(file)],

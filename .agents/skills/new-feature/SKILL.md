@@ -9,9 +9,9 @@ Follow the feature `notes`: the same files, names and order. If it is gone, take
 
 1. **Read `kit.config.json`.** It names the database, and says whether there is a frontend and whether tests are on.
 
-2. **Ask what the feature stores or shows.** At most three questions, one at a time, each with your own suggestion. Don't ask what the user has already said. Ask about links to other features and about what happens on delete, because both are hard to change later.
+2. **Ask what the feature stores or shows.** At most three questions, one at a time, each with your own suggestion. Don't ask what the user has already said. Ask about links to other features and about what happens on delete, because both are hard to change later. It stores something about a person, such as a phone number or a proof? Then ask who may see it.
 
-3. **Say in three lines what you will make:** what is stored, which addresses the API gets, and what the user sees. Build only the addresses that it needs. A page with totals needs one `GET` and no table. Don't add create, change and delete only because `notes` has them.
+3. **Say in three lines what you will make:** what is stored, which addresses the API gets, what the user sees, and who can see what is stored about people. Build only the addresses that it needs. A page with totals needs one `GET` and no table. Don't add create, change and delete only because `notes` has them.
 
 4. **Search `docs/helpers.md`** for what you need, such as `search`, `total` or `csv`. Don't read the whole file.
 
@@ -41,4 +41,4 @@ Follow the feature `notes`: the same files, names and order. If it is gone, take
 
 10. **Look at it with `run-and-see`.** The checks don't see whether the feature does what the user wanted.
 
-11. **Say in plain words** what you made, what you left out, and which file to read first to understand it. Name each check that you ran, and what is not proven.
+11. **Say in plain words** what you made, what you left out, and which file to read first to understand it. Name each check that you ran, and what is not proven. Then offer to commit this step.

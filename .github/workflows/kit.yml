@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-      - run: npm ci
+      - run: npm ci --prefix kit
       - run: node kit/test-setup.mjs --case ${{ matrix.case }}
 
   tests:
@@ -49,8 +49,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-      - run: npm ci
-      - run: npm test
+      - run: npm ci --prefix kit
+      - run: npm test --prefix kit
 
   mac:
     name: case 5 on a Mac
@@ -64,7 +64,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-      - run: npm ci
+      - run: npm ci --prefix kit
       - run: node kit/test-setup.mjs --case 5
 
   older:
@@ -83,7 +83,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
-      - run: npm ci
+      - run: npm ci --prefix kit
       - run: node kit/test-setup.mjs --case 5
 
   versions:
@@ -122,7 +122,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-      - run: npm ci
+      - run: npm ci --prefix kit
       - run: node kit/update-lock.mjs --check
       - run: node --test kit/tests/pack-commands.test.mjs
         if: success() || failure()
