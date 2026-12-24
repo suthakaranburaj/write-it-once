@@ -10,6 +10,7 @@ import { openRepository } from '../../scripts/lib/changes.mjs';
 import { listNotices } from '../../scripts/lib/check-weakened.mjs';
 import { copyKit } from '../lib/copy-kit.mjs';
 import { readAnswers } from '../lib/read-answers.mjs';
+import { removeLeftovers } from '../lib/remove-unused.mjs';
 
 const GOOD = {
   name: 'Mess app',
@@ -568,4 +569,19 @@ test('warns about a folder name that breaks npm', () => {
   assert.equal(exitCode, 1, output);
   assert.match(output, /& or %/);
   assert.deepEqual(readAll(), before);
+});
+
+test('without a website the folder client/ goes too, but never with a file of the student in it', async () => {
+  const client = path.join(root, 'client');
+  const makeLeftover = () => {
+    mkdirSync(path.join(client, '.next/dev'), { recursive: true });
+    writeFileSync(path.join(client, '.next/dev/trace'), '');
+  };
+  makeLeftover();
+  await removeLeftovers(root, { database: 'sqlite', hasFrontend: false });
+  assert.ok(!existsSync(client));
+  makeLeftover();
+  writeFileSync(path.join(client, 'own.txt'), 'mine');
+  await removeLeftovers(root, { database: 'sqlite', hasFrontend: false });
+  assert.deepEqual(readdirSync(client), ['own.txt']);
 });

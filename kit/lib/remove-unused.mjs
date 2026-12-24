@@ -1,4 +1,4 @@
-import { rm } from 'node:fs/promises';
+import { rm, rmdir } from 'node:fs/promises';
 import path from 'node:path';
 
 /** Everything that setup may take away at its end. kit/ goes last. */
@@ -21,6 +21,8 @@ export async function removeLeftovers(targetFolder, { database, hasFrontend }) {
     ...(database === 'mongodb' ? ['server/src/database/generated'] : []),
   ];
   for (const file of leftovers) await remove(targetFolder, file);
+  // Works only when it is empty, so a file of the student stays.
+  if (!hasFrontend) await rmdir(path.join(targetFolder, 'client')).catch(() => undefined);
 }
 
 const remove = (targetFolder, file) =>
