@@ -82,6 +82,6 @@ Run the lines with `npx` yourself. Lines that start with `/` can only be typed b
 
 ## 7. Save it, and go on
 
-1. Does the list of the script name a commit? Offer it. After a yes: `git add --all`, then `git commit -m "chore: set up the project"`. The list has no commit? Then don't make one, because the folder has no Git repository of its own.
+1. Does the list of the script name a commit? Offer it. After a yes: `git add --all`, then `git commit -m "chore: set up the project"`. A sandbox can lock `.git`: then ask your tool to run both lines outside of it from the start. The list has no commit? Then don't make one, because the folder has no Git repository of its own.
 2. Say how to start the packs: "Type `/brainstorming` before something big, and `/ponytail-review` after a feature." New packs often work only in a new chat, so say that too.
 3. Ask: "What shall we build first?"
