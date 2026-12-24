@@ -1,5 +1,5 @@
-// Runs the real setup in a copy of the kit, followed by what a user would run: node kit/test-setup.mjs [--case <1 to
-// 13>]
+// Runs the real setup in a copy of the kit, followed by what a user would run:
+// node kit/test-setup.mjs [--case <1 to 13>]
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -15,8 +15,8 @@ const CASES = ['postgresql', 'sqlite', 'mongodb'].flatMap((database) =>
 );
 CASES.push({ ...CASES[4], ml: 'yes', licence: 'yes', 'licence-names': 'Asha Rao, Ben Müller' });
 const CASE_WITH_BROWSER = 5;
-// In this case the ready project runs before setup, as if the user had tried it first. Setup has to stop and replace
-// it.
+// In this case the ready project runs before setup, as if the user had tried it first. Setup has to
+// stop and replace it.
 const CASE_AFTER_START = 12;
 const OTHER_PORTS = { SERVER_PORT: '4876', CLIENT_PORT: '3876' };
 // A commit author, for machines without one.
