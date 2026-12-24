@@ -1,4 +1,4 @@
-/** Runs jobs at the same time, but never more than `limit`, and gives their results in the order of the jobs. */
+/** Runs up to `limit` jobs at a time and returns their results in the original order. */
 export async function runSideBySide(jobs, limit) {
   const results = [];
   const waiting = [...jobs.entries()];

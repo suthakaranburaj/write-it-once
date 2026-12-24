@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { runTool } from './run-tool.mjs';
 
-// Where Playwright looks for them too. Chrome comes first.
+// The same places Playwright checks. Chrome is preferred.
 const BROWSERS = {
   chrome: {
     win32: 'Google/Chrome/Application/chrome.exe',
@@ -32,7 +32,7 @@ export function findBrowser(isThere = existsSync) {
 }
 
 /**
- * Downloads Playwright's own browser into the user's folder, for a computer without Chrome and Edge. Setup uses it.
+ * Downloads Playwright's own browser, for machines without Chrome or Edge. Used by setup.
  * @public
  */
 export async function installBrowser() {

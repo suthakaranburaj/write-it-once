@@ -17,7 +17,7 @@ const getFiles = (root) => ({
   screen: path.join(root, '.run/start.log'),
 });
 
-/** Starts a second start.mjs that stays open without a window, and waits until both sides answer. */
+/** Starts a second, detached start.mjs without a window, and waits until server and website respond. */
 export async function startInBackground(root) {
   const { state, stop, screen } = getFiles(root);
   mkdirSync(path.dirname(state), { recursive: true });
@@ -39,7 +39,7 @@ export async function startInBackground(root) {
   return exitCode ?? EXIT_CODES.done;
 }
 
-/** Writes down that this process keeps the project running, and calls onStop when --stop asks for the end. */
+/** Records that this process keeps the project running, and calls onStop when --stop requests it. */
 export function announceBackground(root, onStop) {
   const { state, stop } = getFiles(root);
   const startedAt = Date.now();
@@ -57,7 +57,7 @@ export function announceBackground(root, onStop) {
   };
 }
 
-/** Asks the process that --background started to end, and waits for it. It never ends a process by its number. */
+/** Asks the background process to stop and waits for it. It never kills a process by its id. */
 export async function stopBackground(root) {
   const files = getFiles(root);
   const state = readState(files.state);
@@ -74,7 +74,7 @@ export async function stopBackground(root) {
   return isStopped ? EXIT_CODES.done : EXIT_CODES.failed;
 }
 
-/** Says what a start with --background is doing: nothing (null), 'starting' or 'running'. */
+/** Returns the state of a background start: null for none, 'starting' or 'running'. */
 export function getBackgroundState(root) {
   const state = readState(getFiles(root).state);
   if (!isAlive(state)) return null;
@@ -89,7 +89,7 @@ function readState(file) {
   }
 }
 
-/** After a power cut the file is still there, and its number can belong to another program by now. */
+/** After a power cut the file is still there, and its process id may belong to another program by now. */
 function isAlive(state) {
   const computerStart = Date.now() - uptime() * 1000;
   return Boolean(state) && state.startedAt >= computerStart && isProcessAlive(state.pid);

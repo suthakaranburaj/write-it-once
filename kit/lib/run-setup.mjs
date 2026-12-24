@@ -19,17 +19,17 @@ import { writeProjectFiles } from './write-project-files.mjs';
 
 const ROOT = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const KIT_FOLDER = path.join(ROOT, 'kit');
-// What an unfinished run leaves for the next one: the answers, and the marks of the files that it wrote.
+// What an interrupted run leaves for the next one: the answers, and hashes of the files it wrote.
 const STATE_FILE = 'kit/.setup-state.json';
 const NEW_STATE_FILE = `${STATE_FILE}.new`;
-// npm and the scripts write these again each time, and they keep what a student added to the settings of the AI tools.
+// npm and the scripts regenerate these, and they preserve what a user added to the AI tools' settings.
 const WRITTEN_AGAIN =
   /^(?:package-lock\.json|docs\/helpers\.md|client\/src\/types\/api\.ts|opencode\.jsonc|\.(?:claude|cursor|opencode)\/.*)$/;
 const PRETTIER = 'node_modules/prettier/bin/prettier.cjs';
 const BREAKS_NPM = /[&%]/;
 const ADDRESS = 'DATABASE_URL';
 
-/** Runs the whole setup and gives its exit code. */
+/** Runs the whole setup and returns its exit code. */
 export async function runSetup(args) {
   const { problems, git, tool, hasInstall, answers } = readAnswers(args, path.basename(ROOT));
   if (problems.length > 0) return stop(messages.wrongOptions(problems), EXIT_CODES.cannotStart);
@@ -72,7 +72,7 @@ function stop(text, exitCode = EXIT_CODES.failed) {
   return exitCode;
 }
 
-/** The .env of the student can come from the ready project, and then it has the address of an SQLite file. */
+/** A .env created by the ready project still points to an SQLite file. */
 function listEmptySettings({ database }) {
   const { missing, getValue } = readSettings(ROOT);
   const isOld = database !== 'sqlite' && getValue(ADDRESS).startsWith('file:');
@@ -82,28 +82,28 @@ function listEmptySettings({ database }) {
 async function makeProject({ answers, files, kept, hasInstall, lastRun }) {
   console.log(messages.step.files);
   const example = files.get('.env.example');
-  // An .env that is there already can be the student's own, so it never counts as a file of setup.
+  // An existing .env may be the user's own, so it never counts as written by setup.
   const lastMarks = { '.env': [], ...lastRun?.marks };
   const state = { answers, kept, marks: addMarks(lastMarks, new Map([...files, ['.env', example]])) };
   const isOwnSettingsFile = existsSync(path.join(ROOT, '.env')) && !isFromLastRun('.env', lastRun) && !isOnlyExample();
   saveState(state);
-  // On Windows, npm can't replace files that a running project uses.
+  // On Windows, npm can't replace files that a running process has open.
   if (getBackgroundState(ROOT)) await stopBackground(ROOT);
   await removeLeftovers(ROOT, answers);
   await writeProjectFiles(ROOT, files, readFileList(ROOT));
-  // Not with the others: what a student has typed here is never written over or removed.
+  // Handled separately, because anything the user typed here must never be overwritten or removed.
   if (!isOwnSettingsFile) writeFileSync(path.join(ROOT, '.env'), example);
 
   if (hasInstall) await installPackages(answers);
   console.log(messages.step.cleanUp);
   saveState({ ...state, isCleaningUp: true });
   await removeUnused(ROOT, answers);
-  // Once more, because a website that is just closing can still write into its folder.
+  // A website that is just shutting down can still write into its folder, so this runs a second time.
   await removeLeftovers(ROOT, answers);
   await runOrThrow(['node', 'scripts/sync-ai-files.mjs']);
-  // The text of the student can hold signs that the format check wants in another way.
+  // The user's own text may contain characters that Prettier formats differently.
   if (hasInstall) await runOrThrow(['node', PRETTIER, '--write', '--log-level=warn', 'README.md', 'AGENTS.md']);
-  // Only now, because until here the same command can be run again.
+  // Deleted last, because up to this point the same command can be run again.
   await rm(KIT_FOLDER, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() =>
     console.error(messages.kitLeft),
   );
@@ -111,7 +111,7 @@ async function makeProject({ answers, files, kept, hasInstall, lastRun }) {
 
 async function installPackages({ hasFrontend }) {
   console.log(messages.step.packages);
-  // npm then runs "prepare" from package.json, which turns on the Git checks.
+  // npm also runs the "prepare" script, which installs the Git hooks.
   await runOrThrow(['npm', 'install', '--no-audit', '--no-fund'], messages.noInternet);
   console.log(messages.step.written);
   await runOrThrow(['node', 'scripts/api-types.mjs']);
@@ -128,13 +128,13 @@ async function runOrThrow(step, hint = '') {
   if ((await runSteps([step], ROOT)) !== 0) throw new Error(hint);
 }
 
-/** Lists changes that setup would mix up or overwrite: everything that is not from its own unfinished run. */
+/** Lists changes that setup would mix up or overwrite, meaning everything that isn't from its own interrupted run. */
 function findForeignChanges({ hasCommit, changedFiles }, lastRun) {
   const files = hasCommit ? changedFiles : Object.keys(lastRun?.marks ?? {});
   const readyFiles = readFileList(ROOT);
   return files.filter((file) => {
     if ([STATE_FILE, NEW_STATE_FILE, '.env'].includes(file)) return false;
-    // Git names a repository inside this one with a / at its end.
+    // Git lists a nested repository with a trailing slash.
     if (!lastRun || file.endsWith('/')) return true;
     if (WRITTEN_AGAIN.test(file)) return false;
     if (existsSync(path.join(ROOT, file))) return !isFromLastRun(file, lastRun);
@@ -144,12 +144,12 @@ function findForeignChanges({ hasCommit, changedFiles }, lastRun) {
 
 const getMark = (content) => createHash('sha256').update(content).digest('hex');
 const readMark = (file) => getMark(readFileSync(path.join(ROOT, file)));
-/** The first start of the ready project makes .env out of .env.example, and then nobody has typed into it yet. */
+/** The ready project copies .env.example to .env on its first start, so an identical file hasn't been edited yet. */
 const isOnlyExample = () =>
   existsSync(path.join(ROOT, '.env.example')) && readMark('.env') === readMark('.env.example');
 const isFromLastRun = (file, lastRun) => lastRun?.marks[file]?.includes(readMark(file)) ?? false;
 
-/** Remembers for each file what it may hold when this run breaks off: what it holds now, or the new content. */
+/** Records which contents each file may have if this run is interrupted: the current one or the new one. */
 function addMarks(marks, files) {
   const all = { ...marks };
   for (const [file, content] of files) {
@@ -164,7 +164,7 @@ function readLastRun() {
   return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
 }
 
-/** Under another name first, because a file that is written only in part would stop every later run. */
+/** Written to a temporary file first, because a half-written state file would block every later run. */
 function saveState(state) {
   writeFileSync(path.join(ROOT, NEW_STATE_FILE), JSON.stringify(state));
   renameSync(path.join(ROOT, NEW_STATE_FILE), path.join(ROOT, STATE_FILE));

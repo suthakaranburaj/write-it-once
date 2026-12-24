@@ -1,5 +1,6 @@
-// Writes the copies of the skills and agents that each AI tool needs: node scripts/sync-ai-files.mjs [--check]
-// The originals are in .agents/. With --check it only says which copies are old.
+// Copies the skills and agents from .agents/ to where each AI tool expects them: node scripts/sync-ai-files.mjs
+// [--check]
+// With --check it only reports outdated copies.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,7 +51,7 @@ function readText(file) {
   return readFileSync(path.join(ROOT, file), 'utf8').replaceAll('\r\n', '\n');
 }
 
-/** Writes a file, or deletes it and its empty folders when there is no content for it. */
+/** Writes a file. If the content is null, deletes it along with any folders that become empty. */
 function writeFile(file, content) {
   const target = path.join(ROOT, file);
   if (content !== null) {
@@ -75,17 +76,17 @@ function listAgents() {
   return KIT_AGENTS.filter((name) => exists(`${AGENTS}/${name}.md`));
 }
 
-/** Splits a file into its header, as name and value, and the text below. */
+/** Splits a file into its front matter (name and description) and the body. */
 function readHeader(file) {
   const [, header, body] = /^---\n([^]*?)\n---\n+([^]*)$/.exec(readText(file)) ?? [];
   const [, name] = /^name: (\S+)$/m.exec(header) ?? [];
-  // A ": " in a text without quotes breaks the header, and then a tool doesn't find the skill at all.
+  // An unquoted ": " breaks the front matter, and the tool then doesn't find the skill at all.
   const [, description] = /^description: (".+")$/m.exec(header) ?? [];
   if (!name || !description) throw new Error(messages.aiFiles.noHeader(file));
   return { name, description, body };
 }
 
-/** Gives every file that this script writes, with its content. */
+/** Returns every file this script writes, with its content. */
 function listWantedFiles(skills) {
   const agents = listAgents().map((name) => readHeader(`${AGENTS}/${name}.md`));
   const files = new Map();
@@ -93,7 +94,7 @@ function listWantedFiles(skills) {
     for (const [folder, makeHeader] of Object.entries(AGENT_HEADERS)) {
       files.set(`${folder}/${agent.name}.md`, `---\n${makeHeader(agent).join('\n')}\n---\n\n${agent.body}`);
     }
-    // Without a header, for people who install only this skill.
+    // Without front matter, for people who only install this skill.
     if (skills.includes('check-my-work')) files.set(`${AGENT_TEXTS}/${agent.name}.md`, agent.body);
   }
   for (const name of skills) {
@@ -107,7 +108,7 @@ function listWantedFiles(skills) {
   return files;
 }
 
-/** Gives the files that differ from what is wanted, and with `null` those that nobody wants any more. */
+/** Returns the files that differ from the wanted state. Content is null for files that should be deleted. */
 function listOldFiles(wanted) {
   const changed = [...wanted].filter(([file, content]) => !exists(file) || readText(file) !== content);
   const own = [
@@ -122,12 +123,12 @@ function listOldFiles(wanted) {
   ];
 }
 
-/** A skill is named as a whole, and an agent as its file. */
+/** Skills are named by folder, agents by file. */
 function toPlace(file) {
   return file.startsWith(`${SKILL_COPIES}/`) ? file.split('/').slice(0, 3).join('/') : file;
 }
 
-/** Adds what is missing, and keeps everything that a student or a skill pack wrote. */
+/** Adds missing entries and keeps everything a user or a skill pack added. */
 function addClaudeSettings() {
   const text = exists(CLAUDE_FILE) ? readText(CLAUDE_FILE) : '{}\n';
   const settings = parseClaudeSettings(text);
@@ -148,12 +149,12 @@ function parseClaudeSettings(text) {
   }
 }
 
-/** Says what is missing in the file of OpenCode. It can hold comments of the student, so it is never written again. */
+/** Reports what is missing in OpenCode's config. It may contain the user's comments, so it is never rewritten. */
 function findMissingInOpencode() {
   if (!exists('opencode.jsonc')) return [];
   const read = parseWithComments(readText('opencode.jsonc'))?.permission?.read;
   const rules = Object.entries(read ?? {});
-  // The last rule that fits wins, so a later one could open the files again.
+  // The last matching rule wins, so a later one could allow the files again.
   const later = rules.slice(rules.findIndex(([pattern]) => pattern in OPENCODE_RULES));
   const isComplete =
     Object.entries(OPENCODE_RULES).every(([pattern, rule]) => read?.[pattern] === rule) &&
@@ -161,7 +162,7 @@ function findMissingInOpencode() {
   return isComplete ? [] : [messages.aiFiles.opencode(OPENCODE_LINES)];
 }
 
-/** Reads JSON with comments and with commas at the end. A text in quotes stays as it is. */
+/** Parses JSON with comments and trailing commas. Quoted strings are left alone. */
 function parseWithComments(text) {
   const keepTexts = (pattern) => (line) => line.replace(pattern, (_, quoted) => quoted ?? '');
   const withoutComments = keepTexts(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[^]*?\*\//g)(text);
@@ -172,7 +173,7 @@ function parseWithComments(text) {
   }
 }
 
-/** Finds rules that every session has to load although they are too long. */
+/** Finds instructions that are too long, since tools load them in every session. */
 function findTooLong(skills, headers) {
   const rules = exists('AGENTS.md') ? readText('AGENTS.md') : '';
   const files = [
@@ -192,7 +193,7 @@ function countLines(text) {
   return text.trimEnd().split('\n').length;
 }
 
-/** Next.js writes this file by itself. Own rules there would reach only some of the AI tools. */
+/** Next.js generates this file. Rules added there would only reach some of the AI tools. */
 function findOwnRulesInClient() {
   const file = 'client/AGENTS.md';
   const isFine = !exists(file) || NEXT_BLOCK.test(readText(file).trim());

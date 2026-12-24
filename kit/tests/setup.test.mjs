@@ -1,4 +1,5 @@
-// Runs the real setup in throwaway copies of the kit, without installing packages. kit/test-setup.mjs does that.
+// Runs the real setup in temporary copies of the kit, without installing packages. kit/test-setup.mjs covers the
+// installation.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -41,7 +42,7 @@ const has = (file) => existsSync(inProject(file));
 const write = (file, text) => writeFileSync(inProject(file), text);
 
 function run(program, options, { cwd = project, env = {} } = {}) {
-  // Only the settings of this test, and not the ones of the person whose computer this is.
+  // Isolated from the Git settings of whoever runs the test.
   const own = { ...process.env, GIT_CONFIG_GLOBAL: gitSettings, GIT_CONFIG_NOSYSTEM: '1', ...env };
   const { status, stdout, stderr } = spawnSync(program, options, { cwd, encoding: 'utf8', env: own });
   return { exitCode: status, output: `${stdout}${stderr}` };
@@ -50,7 +51,7 @@ const git = (...options) => run('git', options);
 const toOptions = (answers) =>
   Object.entries(answers).flatMap(([name, value]) => (value === undefined ? [] : [`--${name}`, value]));
 
-/** Runs setup. `undefined` leaves an option out. */
+/** Runs setup. Pass `undefined` to leave an option out. */
 function setup(changes = {}, { env, hasInstall = false } = {}) {
   const options = toOptions({ ...GOOD, ...changes });
   return run(process.execPath, ['kit/setup.mjs', ...options, ...(hasInstall ? [] : ['--no-install'])], { env });
@@ -67,7 +68,7 @@ function commitAll() {
   git('commit', '--quiet', '-m', 'feat: more of mine');
 }
 
-/** Puts the kit on a made-up GitHub, and clones it from there as a student does. */
+/** Publishes the kit to a fake GitHub remote and clones it from there, as a user would. */
 function cloneKit() {
   startRepository();
   git('commit', '--quiet', '--allow-empty', '-m', 'feat: more');
@@ -75,7 +76,7 @@ function cloneKit() {
   const github = path.join(root, 'github.git');
   git('clone', '--quiet', '--bare', project, github);
   const address = 'https://github.com/suthakaranburaj/write-it-once.git';
-  // Git then takes the folder for the address, and still remembers the address.
+  // Git then fetches from the folder but still records the original URL.
   appendFileSync(gitSettings, `[url "${github.replaceAll('\\', '/')}"]\ninsteadOf = ${address}\n`);
   project = path.join(root, 'My clone');
   const { exitCode, output } = run('git', ['clone', '--quiet', address, project], { cwd: root });
@@ -88,7 +89,7 @@ const readHistory = () => ({
   remote: git('remote').output.trim(),
 });
 
-/** Lists every file with its content, without Git's own ones. */
+/** Returns every file with its content, except Git's own. */
 function readAll(folder = project) {
   const files = readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
   return Object.fromEntries(
@@ -100,14 +101,14 @@ function readAll(folder = project) {
   );
 }
 
-/** Lets setup fail at its last step but one, after it has written all files. */
+/** Makes setup fail at its second to last step, after all files have been written. */
 function breakLastStep() {
   const settings = read('.claude/settings.json');
   write('.claude/settings.json', '{ broken');
   return () => write('.claude/settings.json', settings);
 }
 
-test('names all wrong options at once', () => {
+test('reports all wrong options at once', () => {
   startRepository();
   const { exitCode, output } = setup({
     ...{ name: '-x-', about: '', database: 'oracle', frontend: 'maybe', licence: 'yes', tool: 'notepad' },
@@ -121,7 +122,7 @@ test('names all wrong options at once', () => {
   assert.equal(git('status', '--porcelain').output, '');
 });
 
-test('without options it takes the name of the folder and a default for the rest', () => {
+test("without options, uses the folder's name and defaults for the rest", () => {
   startRepository();
   const { exitCode, output } = run(process.execPath, ['kit/setup.mjs', '--no-install']);
   assert.equal(exitCode, 0, output);
@@ -129,12 +130,12 @@ test('without options it takes the name of the folder and a default for the rest
   assert.deepEqual(JSON.parse(read('kit.config.json')), expected);
   assert.match(
     read('README.md'),
-    /^# Mess Menü app\n\nWrite here in one sentence what this project does\.\n\nDue: not set\n/,
+    /^# Mess Menü app\n\nDescribe in one sentence what this project does\.\n\nDue: not set\n/,
   );
   assert.ok(!has('LICENSE') && !has('.agents/skills/ml-standards'));
 });
 
-test('a folder name that is no project name becomes "My project"', () => {
+test('a folder name that is not a valid project name becomes "My project"', () => {
   for (const [folderName, name] of [
     ['mess-app', 'mess-app'],
     ['_test', 'My project'],
@@ -158,7 +159,7 @@ test('stops on uncommitted changes and names the files', () => {
   assert.deepEqual(readAll(), before);
 });
 
-test('goes on after its own unfinished run, and keeps an .env that the student filled in', () => {
+test('continues after its own unfinished run, and keeps an .env that the user filled in', () => {
   startRepository();
   const repair = breakLastStep();
   git('commit', '--quiet', '-am', 'feat: break it');
@@ -175,7 +176,7 @@ test('goes on after its own unfinished run, and keeps an .env that the student f
   assert.ok(!has('kit'));
 });
 
-test('keeps an .env that was there before the first run, also when that run broke off', () => {
+test('keeps an .env from before the first run, even when that run was interrupted', () => {
   startRepository();
   const repair = breakLastStep();
   git('commit', '--quiet', '-am', 'feat: break it');
@@ -188,7 +189,7 @@ test('keeps an .env that was there before the first run, also when that run brok
   assert.equal(read('.env'), own);
 });
 
-test('an .env that only the first start of the ready project made gets the lines of the new database', () => {
+test('an unedited .env from the ready project gets the lines of the new database', () => {
   startRepository();
   write('.env', read('.env.example'));
   assert.equal(setup({ database: 'postgresql' }).exitCode, 0);
@@ -196,7 +197,7 @@ test('an .env that only the first start of the ready project made gets the lines
   assert.match(read('.env'), /^DATABASE_URL=$/m);
 });
 
-test('names the address of the old database when the .env of the student still has it', () => {
+test("reports the old database URL when the user's .env still has it", () => {
   startRepository();
   write('.env', `${read('.env.example')}MY_OWN=1\n`);
   const { exitCode, output } = setup({ database: 'postgresql' });
@@ -205,21 +206,21 @@ test('names the address of the old database when the .env of the student still h
   assert.match(read('.env'), /MY_OWN=1/);
 });
 
-test('goes on when its notes were written only in part', () => {
+test('continues when its state file was only partly written', () => {
   startRepository();
   const repair = breakLastStep();
   git('commit', '--quiet', '-am', 'feat: break it');
   assert.equal(setup().exitCode, 1);
   repair();
-  // As when the computer went off while the next notes were written.
+  // As if the computer had been switched off while the state file was being written.
   write('kit/.setup-state.json.new', '{"answers":');
   const { exitCode, output } = setup();
   assert.equal(exitCode, 0, output);
 });
 
-test('other answers after an unfinished run leave nothing of the first ones', () => {
+test('different answers after an unfinished run leave nothing of the first ones', () => {
   startRepository();
-  // Nothing answers at this address, as without the internet.
+  // Nothing listens at this address, which simulates a missing internet connection.
   const env = { npm_config_registry: 'http://127.0.0.1:9', npm_config_fetch_retries: '0', npm_config_cache: root };
   const first = setup({ database: 'postgresql', licence: 'yes', 'licence-names': 'Asha' }, { env, hasInstall: true });
   assert.equal(first.exitCode, 1, first.output);
@@ -271,7 +272,7 @@ test('a ZIP without Git asks for --git start or none', () => {
   assert.deepEqual(readAll(), before);
 });
 
-test('--git start saves the untouched kit as the first commit', () => {
+test('--git start commits the untouched kit first', () => {
   const { exitCode, output } = setup({ git: 'start' });
   assert.equal(exitCode, 0, output);
   assert.match(output, /git add --all/);
@@ -281,8 +282,8 @@ test('--git start saves the untouched kit as the first commit', () => {
   assert.notEqual(git('status', '--porcelain').output, '');
 });
 
-test('--git start also works when the Git checks are on already', () => {
-  // As after git init and npm ci. The kit has made-up passwords in its tests, and the checks would find them.
+test('--git start also works when the Git hooks are already on', () => {
+  // The state after git init and npm ci. The hooks would reject the fake secrets in the kit's tests.
   git('init', '--quiet', '-b', 'main');
   git('config', 'core.hooksPath', '.githooks');
   const { exitCode, output } = setup({ git: 'start' });
@@ -301,18 +302,18 @@ test('--git start without a Git name and email stops before any change and shows
   assert.ok(!has('.git'));
 });
 
-test('works on a computer without Git', () => {
+test('works on a machine without Git', () => {
   const env = { PATH: root, Path: root };
   assert.match(setup({ git: 'start' }, { env }).output, /Git is not installed/);
   const { exitCode, output } = setup({ git: 'none' }, { env });
   assert.equal(exitCode, 0, output);
   assert.equal(output.match(/Git checks are off/g)?.length, 1);
-  // In a folder inside another repository, these commands would save the files of that one.
+  // Inside another repository, these commands would commit that repository's files.
   assert.doesNotMatch(output, /git (?:add|commit)/);
   assert.ok(has('server/src/main.ts') && !has('kit'));
 });
 
-test('a ZIP inside another Git repository counts as without Git', () => {
+test('a ZIP inside another Git repository counts as having no Git', () => {
   writeFileSync(path.join(root, '.gitignore'), '');
   run('git', ['init', '--quiet', '-b', 'main'], { cwd: root });
   run('git', ['add', '.gitignore'], { cwd: root });
@@ -327,9 +328,9 @@ test('a ZIP inside another Git repository counts as without Git', () => {
   assert.ok(has('.git'));
 });
 
-test('an untouched clone gets a history of its own', () => {
+test('an untouched clone gets its own history', () => {
   cloneKit();
-  // As npm leaves it, which the student or the AI tool has run before.
+  // The state after npm install, which the user or the AI tool may have run already.
   git('config', 'core.hooksPath', '.githooks');
   const { exitCode, output } = setup();
   assert.equal(exitCode, 0, output);
@@ -337,11 +338,11 @@ test('an untouched clone gets a history of its own', () => {
     ...{ commits: ['chore: start with the untouched kit'], branches: ['main'], tags: '', remote: '' },
   });
   assert.match(git('show', 'HEAD:README.md').output, /kit/);
-  assert.match(output, /history of its own[^]*git remote add origin/);
+  assert.match(output, /its own Git history[^]*git remote add origin/);
   assert.match(git('status', '--porcelain').output, /^ D kit\/setup\.mjs$/m);
 });
 
-test('a clone with work of the student keeps its history and its address', () => {
+test("a clone with the user's work keeps its history and its remote", () => {
   cloneKit();
   const start = readHistory();
   const works = {
@@ -364,7 +365,7 @@ test('a clone with work of the student keeps its history and its address', () =>
     const { exitCode, output } = setup();
     assert.equal(exitCode, 0, `${name}: ${output}`);
     assert.deepEqual(readHistory(), before, name);
-    assert.doesNotMatch(output, /history of its own/, name);
+    assert.doesNotMatch(output, /its own Git history/, name);
     // Otherwise the first push would go to the kit.
     assert.equal(/git remote set-url origin/.test(output), !name.includes('address'), name);
   }
@@ -380,7 +381,7 @@ test('an untouched clone without a Git name and email stops before any change', 
   assert.deepEqual({ ...readHistory(), files: readAll() }, before);
 });
 
-test('keeps odd text as text', () => {
+test('keeps special characters as plain text', () => {
   startRepository();
   const odd = 'He said "hi" & $HOME `dir` %PATH% {{name}} 😀';
   const about = `${odd}\n[mongodb] # not a title ${'ü'.repeat(500)}`;
@@ -394,7 +395,7 @@ test('keeps odd text as text', () => {
   assert.equal(JSON.parse(read('kit.config.json')).name, 'Asha & Co');
 });
 
-test('writes a LICENSE only with yes, and with the given names', () => {
+test('writes a LICENSE only after a yes, with the given names', () => {
   startRepository();
   const kitLicence = read('LICENSE');
   assert.equal(setup().exitCode, 0);
@@ -430,11 +431,11 @@ test('removes what does not belong to the project', () => {
   assert.ok(!has('.claude/skills/database/mongodb.md'));
 });
 
-test('keeps the work of a student who has built before setup, and stops where it would have to write over it', () => {
+test('keeps the work of a user who built something before setup, and stops where it would overwrite it', () => {
   const service = 'server/src/modules/notes/notes.service.ts';
   const page = 'client/src/app/page.tsx';
   const name = 'client/src/messages/common.messages.ts';
-  // Once in a ZIP without Git, and once with everything committed.
+  // Once as a ZIP without Git, and once with everything committed.
   for (const git of ['none', undefined]) {
     if (!git) startRepository();
     for (const file of [service, page]) appendFileSync(inProject(file), '// mine\n');
@@ -450,7 +451,7 @@ test('keeps the work of a student who has built before setup, and stops where it
     if (!git) commitAll();
     assert.equal(setup({ git }).exitCode, 1);
     repair();
-    // The second run after a break keeps it too.
+    // The second run after an interruption keeps it too.
     const { exitCode, output } = setup({ git });
     assert.equal(exitCode, 0, output);
     for (const file of [service, page]) assert.match(read(file), /\/\/ mine\n$/);
@@ -464,7 +465,7 @@ test('keeps the work of a student who has built before setup, and stops where it
   assert.match(output, /common\.messages\.ts/);
 });
 
-test('what the tools made in client/ goes too when there is no website', () => {
+test('without a website, generated files in client/ are removed too', () => {
   startRepository();
   for (const file of ['client/.next/types/a.ts', 'client/next-env.d.ts', 'server/src/database/generated/client.ts']) {
     mkdirSync(path.dirname(inProject(file)), { recursive: true });
@@ -489,7 +490,7 @@ test('MongoDB without a website leaves nothing of the ready project behind', () 
   );
   assert.deepEqual(listNotices(openRepository(project).readChanges()), []);
 
-  // The same as from a kit that never had a ready project.
+  // As if this kit had never contained a ready project.
   rmSync(project, { recursive: true });
   copyKit(project);
   for (const file of readyFiles) rmSync(inProject(file), { force: true });
@@ -502,7 +503,7 @@ test('MongoDB without a website leaves nothing of the ready project behind', () 
   );
 });
 
-test('with the rules for machine learning, Git ignores data sets and models', () => {
+test('with the machine learning rules, Git ignores data sets and models', () => {
   const listIgnored = () => {
     const files = ['data/train.csv', 'models/best.pkl', 'server/src/models/user.ts', '.env', '.DS_Store'];
     return git('check-ignore', ...files)
@@ -519,7 +520,7 @@ test('with the rules for machine learning, Git ignores data sets and models', ()
   assert.deepEqual(listIgnored(), ['data/train.csv', 'models/best.pkl', '.env', '.DS_Store']);
 });
 
-test('kit/ goes last, and stays when an earlier step failed', () => {
+test('kit/ is deleted last, and stays when an earlier step failed', () => {
   startRepository();
   breakLastStep();
   git('commit', '--quiet', '-am', 'feat: break it');
@@ -529,7 +530,7 @@ test('kit/ goes last, and stays when an earlier step failed', () => {
   assert.ok(has('kit/setup.mjs') && has('kit/base'));
 });
 
-test('the same answers give the same files, byte by byte', () => {
+test('the same answers produce the same files, byte for byte', () => {
   startRepository();
   assert.equal(setup().exitCode, 0);
   const first = readAll();
@@ -540,7 +541,7 @@ test('the same answers give the same files, byte by byte', () => {
   assert.deepEqual(readAll(), first);
 });
 
-test('the first check after setup does not list the deleted files of the kit', () => {
+test("the first check after setup does not list the kit's deleted files", () => {
   startRepository();
   assert.equal(setup().exitCode, 0);
   const changes = openRepository(project).readChanges();
@@ -550,7 +551,7 @@ test('the first check after setup does not list the deleted files of the kit', (
   );
   assert.ok(changes.files.some(({ file, status }) => file === 'README.md' && status === 'changed'));
   assert.deepEqual(listNotices(changes), []);
-  // A folder of the student with the same name counts as every other one.
+  // A folder of the user's with the same name is treated like any other.
   mkdirSync(inProject('kit'));
   write('kit/own.ts', 'export const own = 1;\n');
   assert.ok(
@@ -571,12 +572,12 @@ test('warns about a folder name that breaks npm', () => {
   assert.deepEqual(readAll(), before);
 });
 
-test('without a website the folder client/ goes too, but never with a file of the student in it', async () => {
+test('without a website, client/ is removed too, but never with a file of the user in it', async () => {
   const client = path.join(root, 'client');
   const makeLeftover = () => {
     mkdirSync(path.join(client, '.next/dev'), { recursive: true });
     writeFileSync(path.join(client, '.next/dev/trace'), '');
-    // On Linux, next dev makes this one too, and it stays empty.
+    // On Linux, next dev creates this folder too, and it stays empty.
     mkdirSync(path.join(client, 'cache'));
   };
   makeLeftover();

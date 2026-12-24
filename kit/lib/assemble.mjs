@@ -8,14 +8,14 @@ const DATABASES = ['postgresql', 'sqlite', 'mongodb'];
 export const PROJECT_NAME = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._&-]{0,59}$/u;
 const SKIPPED_FILES = ['.gitkeep', 'settings.local.json'];
 
-/** Lays the parts of the kit over each other into a project folder. The options are the ones of readProjectFiles. */
+/** Assembles a project from the parts of the kit. Takes the same options as readProjectFiles. */
 export async function assembleProject({ targetFolder, ...options }) {
   await writeProjectFiles(targetFolder, await readProjectFiles(options));
 }
 
 /**
- * Gives every file of a project with its content, as a Map.
- * `extraParts` are more folders to lay over it, as `{ from, to }`. Only try.mjs uses them.
+ * Returns every file of a project and its content, as a Map. `extraParts` are additional folders to merge in, as `{
+ * from, to }`. Only try.mjs uses them.
  */
 export async function readProjectFiles({ kitFolder, answers, extraParts = [] }) {
   checkAnswers(answers);
@@ -64,7 +64,7 @@ function describeAnswers({ name, about, dueDate, licenceNames, database, hasFron
   return { tags, values };
 }
 
-/** Gives every file of the project with its content. Later parts win. */
+/** Reads all parts into one Map. Later parts override earlier ones. */
 async function readParts(parts, filling) {
   const files = new Map();
   const packages = new Map();
@@ -78,7 +78,7 @@ async function readParts(parts, filling) {
       else if (name === 'env.part') settings.push(fillTemplate(content.toString(), filling));
       else if (name.endsWith('.template')) {
         const text = fillTemplate(content.toString(), filling);
-        // Nothing is left of the licence when nobody asked for one.
+        // Without a licence, the template comes out empty and no file is written.
         if (text.trim()) files.set(target.slice(0, -'.template'.length), text);
       } else files.set(target, content);
     }
@@ -122,7 +122,7 @@ function addProjectFiles(files, { name, backend, database, hasFrontend, hasTests
   }
 }
 
-/** npm allows only small English letters, digits and a few signs in a package name. */
+/** npm only allows lowercase ASCII letters, digits and a few symbols in a package name. */
 function toPackageName(name) {
   const plain = name
     .toLowerCase()

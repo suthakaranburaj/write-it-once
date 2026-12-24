@@ -9,12 +9,12 @@ import { messages } from './messages.mjs';
 const MAX_CRASHES = 3;
 const IN_A_ROW_MS = 60_000;
 const MORE_CHANGES_MS = 300;
-// The server itself finishes its open requests for at most 12 seconds.
+// The server itself takes up to 12 seconds to finish its open requests.
 const STOP_WAIT_MS = 15_000;
 
 /**
- * Runs the server, and starts it again after a crash and after a saved change. onEnd gets the exit code when it doesn't
- * start again by itself. After too many crashes a saved change still starts it.
+ * Runs the server and restarts it after a crash or a saved change. onEnd receives the exit code if the server isn't
+ * restarted automatically. After too many crashes, only a saved change starts it again.
  */
 export function keepServerRunning({ root, log, screen, onEnd }) {
   const source = path.join(root, 'server/src');
@@ -27,7 +27,7 @@ export function keepServerRunning({ root, log, screen, onEnd }) {
     const startedAt = performance.now();
     const own = startServer(root, log);
     program = own;
-    // "close" comes after the last line of output, so the error is on the screen before the next start.
+    // "close" fires after the last line of output, so the error is on the screen before the next start.
     own.once('close', (exitCode) => {
       if (isEnding || own !== program) return;
       if (isCrash(exitCode)) afterCrash(performance.now() - startedAt);
@@ -48,7 +48,7 @@ export function keepServerRunning({ root, log, screen, onEnd }) {
   };
   const restartAfterChange = async () => {
     const now = readState(source);
-    // Windows also reports a file that was only read.
+    // Windows also reports files that were only read.
     if (now === seen || isEnding) return;
     seen = now;
     crashes = 0;
@@ -69,7 +69,7 @@ export function keepServerRunning({ root, log, screen, onEnd }) {
 
 function startServer(root, log) {
   const stdio = ['ignore', 'pipe', 'pipe', 'ipc'];
-  // Without windowsHide, every start in the background opens a black window on Windows.
+  // Without windowsHide, every background start opens a console window on Windows.
   const options = { cwd: path.join(root, 'server'), stdio, windowsHide: true };
   const program = spawn(process.execPath, ['--import', 'tsx', 'src/main.ts'], options);
   log.follow(program);
@@ -78,12 +78,12 @@ function startServer(root, log) {
 
 const isCrash = (exitCode) => exitCode !== EXIT_CODES.done && exitCode !== EXIT_CODES.cannotStart;
 
-/** Asks the server to finish its open requests and to end. */
+/** Asks the server to finish its open requests and exit. */
 async function stopServer(program) {
   await endProgram(program, () => program.connected && program.send({ type: 'stop' }), STOP_WAIT_MS);
 }
 
-/** Calls onChange when nothing more has changed for a moment. One call waits for the other. */
+/** Calls onChange once changes have settled. Calls never overlap. */
 function watchFolder(folder, onChange) {
   let timer;
   let running = Promise.resolve();
@@ -101,7 +101,10 @@ function watchFolder(folder, onChange) {
   };
 }
 
-/** Gives one text that changes when a file of the server changes. Test files don't count, because it never loads them. */
+/**
+ * Returns a string that changes whenever a source file of the server changes. Test files are ignored, because the
+ * server never loads them.
+ */
 function readState(folder) {
   return readdirSync(folder, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && !entry.name.endsWith('.test.ts'))
@@ -110,14 +113,14 @@ function readState(folder) {
     .join('\n');
 }
 
-/** From the content and not from the time, because check.mjs writes the same database code again. */
+/** Hashes the content instead of comparing timestamps, because check.mjs regenerates identical database code. */
 function readFingerprint(entry) {
   try {
     return createHash('sha1')
       .update(readFileSync(path.join(entry.parentPath, entry.name)))
       .digest('hex');
   } catch {
-    // An editor can take a file away for a moment while it saves.
+    // Some editors remove a file for a moment while saving it.
     return 'gone';
   }
 }

@@ -14,13 +14,13 @@ const readLines = () => read(FILE).split('\n');
 before(async () => assert.equal(await buildTryProject({ targetFolder, ...choices }), 0));
 afterEach(undoChanges);
 
-test('lists a helper in one line', () => {
+test('lists each helper on one line', () => {
   change(FILE, () => 'old');
   assert.deepEqual(run('helper-list'), { status: 0, output: '' });
   const lines = readLines();
   assert.ok(
     lines.includes(
-      '- `truncate(text: string, maxLength: number): string` Shortens a text without cutting a letter or an emoji in half. `server/src/helpers/text.ts` Words: shorten, cut, preview',
+      '- `truncate(text: string, maxLength: number): string` Shortens text without splitting a character or an emoji. `server/src/helpers/text.ts` Words: shorten, cut, preview',
     ),
   );
   assert.ok(
@@ -32,7 +32,7 @@ test('lists a helper in one line', () => {
   assert.deepEqual(run('helper-list', '--check'), { status: 0, output: '' });
 });
 
-test('--check ends with 1 and one line when the list is old', () => {
+test('--check exits with 1 and prints one line when the list is out of date', () => {
   change('server/src/helpers/text.ts', (text) => text.replace('@words shorten,', '@words shorter,'));
   assert.deepEqual(run('helper-list', '--check'), {
     status: 1,
@@ -40,7 +40,7 @@ test('--check ends with 1 and one line when the list is old', () => {
   });
 });
 
-test('stops when a shared function has no description or no @words', () => {
+test('fails when a shared function has no description or no @words', () => {
   const added = {
     noText: 'export function noText(): void {}',
     noWords: '/** Does nothing. */\nexport const noWords = (): void => {};',
@@ -63,7 +63,7 @@ test('leaves out test helpers without tests, and the frontend without a frontend
   assert.match(read(FILE), /server\/src\/helpers/);
 });
 
-test('lists every helper of the design', () => {
+test('lists every expected helper', () => {
   const expected = JSON.parse(readFileSync(path.join(REPOSITORY, 'kit/fixtures/expected-helpers.json'), 'utf8'));
   const text = read(FILE);
   const places = { backend: 'server/', frontend: 'client/', libraries: 'import ' };
@@ -79,5 +79,5 @@ test('lists only library functions that the installed package really has', () =>
   change('scripts/lib/library-helpers.json', (text) => text.replace('"retry"', '"retryForever"'));
   const { status, output } = run('helper-list');
   assert.equal(status, 1);
-  assert.match(output, /es-toolkit has no retryForever/);
+  assert.match(output, /es-toolkit doesn't export retryForever/);
 });

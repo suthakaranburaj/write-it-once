@@ -3,7 +3,7 @@ import { checkNodeVersion } from './lib/node-version.mjs';
 
 const { isSupported, line } = checkNodeVersion(process.versions.node);
 if (isSupported) {
-  // Loaded only now, because an old Node.js can't even read these files.
+  // Imported dynamically, because an outdated Node.js can't even parse these files.
   const { runCheck } = await import('./lib/check-project.mjs');
   process.exitCode = await runCheck(process.argv.slice(2));
 } else {

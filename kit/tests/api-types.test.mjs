@@ -24,20 +24,20 @@ test('writes camelCase types from the API docs', () => {
   assert.doesNotMatch(types, /\r/);
 });
 
-test('--check ends with 1 and one line when the file is old', () => {
+test('--check exits with 1 and prints one line when the file is out of date', () => {
   assert.deepEqual(run('api-types', '--check'), { status: 0, output: '' });
   change(FILE, (text) => text.replace('isPinned', 'isPined'));
   assert.deepEqual(run('api-types', '--check'), { status: 1, output: OUT_OF_DATE });
 });
 
-test('names an address without API docs', () => {
+test('names an endpoint without API docs', () => {
   change('server/src/modules/notes/notes.routes.ts', (text) => `${text}\nnotesRouter.get('/extra', listNotes);\n`);
   const { status, output } = run('api-types', '--check');
   assert.equal(status, 1);
-  assert.match(output, /^These addresses are not in the API docs: GET \/api\/v1\/notes\/extra\./);
+  assert.match(output, /^These endpoints are missing from the API docs: GET \/api\/v1\/notes\/extra\./);
 });
 
-test('without the frontend it writes nothing and only checks the API docs', () => {
+test('without the frontend, writes nothing and only checks the API docs', () => {
   change('kit.config.json', (text) => text.replace('"frontend": true', '"frontend": false'));
   change(FILE, () => 'old');
   assert.deepEqual(run('api-types'), { status: 0, output: '' });

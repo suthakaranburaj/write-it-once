@@ -1,19 +1,19 @@
 import { messages } from './messages.mjs';
 import { readSettingsFile } from './settings-file.mjs';
 
-// The computer, the test runner and Next.js set these by themselves.
+// Set by the operating system, the test runner or Next.js.
 const NOT_OURS = new Set(['NODE_ENV', 'CI', 'NEXT_RUNTIME']);
 const TEST_FILE = /\.test\.[jt]sx?$|(^|\/)tests\//;
-// Not a value that the code itself sets, and not a name in a comment such as process.env.NEXT_PUBLIC_...
+// Skips assignments and placeholder names in comments, such as process.env.NEXT_PUBLIC_...
 const READ_IN_CODE = /process\.env(?:\.(\w*[^\W_])\b|\[['"](\w+)['"]\])(?!\s*=[^=])/g;
 const SERVER_SETTINGS = 'server/src/settings.ts';
-// One line of the list in server/src/settings.ts, such as SERVER_PORT: z.coerce.number().
+// Matches an entry of the schema in server/src/settings.ts, such as SERVER_PORT: z.coerce.number().
 const IN_SERVER_LIST = /^\s+([A-Z][A-Z0-9_]*):\s*z\b/gm;
 
 const NEVER_PUBLIC = /SECRET|PASSWORD|DATABASE/;
 const NEEDS_REASON = /KEY|TOKEN/;
 
-/** Compares the settings in the code with .env.example. `sources` are `{ file, text }`. It never shows a value. */
+/** Compares the settings used in the code with .env.example. `sources` are `{ file, text }`. Values are never shown. */
 export function findWrongSettings({ sources, example }) {
   const listed = readSettingsFile(example);
   const names = new Set(listed.map(({ name }) => name));
@@ -28,7 +28,7 @@ export function findWrongSettings({ sources, example }) {
   ];
 }
 
-/** Gives each setting that the code reads with the first file that does it. */
+/** Returns each setting the code reads, with the first file that reads it. */
 function findUsed(sources) {
   const used = new Map();
   for (const { file, text } of sources) {
@@ -42,7 +42,7 @@ function findUsed(sources) {
   return used;
 }
 
-/** Finds names that everybody could read in the browser but that look like a secret. */
+/** Finds settings that are exposed to the browser but look like secrets. */
 export function findPublicSecrets(example) {
   return readSettingsFile(example)
     .filter(({ name }) => name.startsWith('NEXT_PUBLIC_'))

@@ -2,10 +2,10 @@ import { messages } from './messages.mjs';
 
 const CODE = /^(?:server|client|scripts|e2e)\/.*\.(?:[cm]?[jt]s|[jt]sx)$/;
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-// [noteId], (shop), @side, _parts and (.)photo have a meaning in Next.js.
+// Next.js gives [noteId], (shop), @side, _parts and (.)photo a special meaning.
 const NEXT_FOLDER = /^[[(@_]/;
 
-/** Finds code files whose name doesn't say what they are in the way of this project. Gives one line for each. */
+/** Finds code files that break the naming conventions. Returns one line per problem. */
 export function findWrongNames(files) {
   return files.filter((file) => CODE.test(file)).flatMap((file) => describeProblem(file) ?? []);
 }

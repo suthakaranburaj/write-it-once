@@ -1,4 +1,4 @@
-/** Says whether this Node.js version can run the project, and what to install when it can't. */
+/** Checks whether this Node.js version can run the project, and says what to install if not. */
 export function checkNodeVersion(version) {
   const [major, minor] = version.split('.').map(Number);
   return {

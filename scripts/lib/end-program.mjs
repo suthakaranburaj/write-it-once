@@ -1,6 +1,6 @@
 import { once } from 'node:events';
 
-/** Says whether a program with this number runs. It can be another one than before. */
+/** Checks whether a process with this id is running. It may not be the one that had the id before. */
 export function isProcessAlive(pid) {
   try {
     return process.kill(pid, 0);
@@ -9,7 +9,7 @@ export function isProcessAlive(pid) {
   }
 }
 
-/** Asks a program to end, waits for that, and ends it when it takes too long. */
+/** Asks a process to exit, waits for it, and kills it if that takes too long. */
 export async function endProgram(program, ask, waitMs) {
   if (!program || program.exitCode !== null || program.signalCode !== null) return;
   const ended = once(program, 'exit');

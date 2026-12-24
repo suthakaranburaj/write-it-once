@@ -17,7 +17,7 @@ function git(root, ...options) {
   return { isDone: status === 0, text: stdout ?? '', problem: stderr ?? '' };
 }
 
-/** Says what setup has to know about Git. A folder inside another repository counts as one without Git. */
+/** Collects what setup needs to know about Git. A folder inside another repository counts as having no Git. */
 export function readGitState(root) {
   const place = git(root, 'rev-parse', '--show-cdup');
   const isOwnRepository = place.isDone && place.text.trim() === '';
@@ -27,17 +27,17 @@ export function readGitState(root) {
     isInstalled: git(root, '--version').isDone,
     isOwnRepository,
     hasCommit,
-    // Git can't save a commit without them.
+    // Git can't create a commit without them.
     hasAuthor: ['user.name', 'user.email'].every((name) => git(root, 'config', name).text.trim() !== ''),
     changedFiles,
     isUntouchedClone: hasCommit && changedFiles.length === 0 && isCloneOfTheKit(root),
   };
 }
 
-/** Whether a push would still go to the kit and not to a repository of the student. */
+/** Checks whether a push would still go to the kit instead of the user's own repository. */
 export const hasAddressOfTheKit = (root) => KIT_ADDRESS.test(git(root, 'config', 'remote.origin.url').text.trim());
 
-/** True only when nothing would be lost: every commit is on GitHub, and there is no other branch and no stash. */
+/** True only if nothing would be lost: every commit is on GitHub, and there are no other branches or stashes. */
 function isCloneOfTheKit(root) {
   const read = (...options) => {
     const { isDone, text } = git(root, ...options);
@@ -46,16 +46,16 @@ function isCloneOfTheKit(root) {
   return (
     hasAddressOfTheKit(root) &&
     read('remote') === 'origin' &&
-    // Without a branch of its own, this gives nothing.
+    // Empty when no branch is checked out.
     read('for-each-ref', '--format=%(refname:short)', 'refs/heads') === read('symbolic-ref', '--short', 'HEAD') &&
-    // --all has the stash too.
+    // --all includes the stash.
     read('rev-list', '--max-count=1', '--all', '--not', '--remotes=origin') === ''
   );
 }
 
 function listChangedFiles(root) {
   const { text } = git(root, 'status', '--porcelain', '-z', '--untracked-files=all', '--no-renames');
-  // Two letters and a space stand before each name.
+  // Each name is preceded by two status letters and a space.
   return text
     .split('\0')
     .filter(Boolean)
@@ -68,17 +68,17 @@ function gitOrThrow(root, ...options) {
   return text.trim();
 }
 
-/** Starts a repository and saves the untouched kit, so that setup can be undone. */
+/** Creates a repository and commits the untouched kit, so that setup can be undone. */
 export function startRepository(root) {
   gitOrThrow(root, 'init', '--quiet', '-b', 'main');
   gitOrThrow(root, 'add', '--all');
-  // The Git checks can be on already, and they would find the made-up passwords in the tests of the kit.
+  // The Git hooks may already be active, and they would reject the fake secrets in the kit's tests.
   gitOrThrow(root, 'commit', '--quiet', '--no-verify', '-m', FIRST_MESSAGE);
 }
 
-/** Gives a clone a history of its own: one commit with the same files, and no address of the kit. */
+/** Gives a clone its own history: a single commit with the same files, and no remote pointing to the kit. */
 export function restartHistory(root) {
-  // This way no file changes, and the Git checks of the project don't run.
+  // Leaves the files alone and doesn't trigger the project's Git hooks.
   const commit = gitOrThrow(root, 'commit-tree', 'HEAD^{tree}', '-m', FIRST_MESSAGE);
   gitOrThrow(root, 'reset', '--quiet', '--soft', commit);
   gitOrThrow(root, 'branch', '-M', 'main');

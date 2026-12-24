@@ -1,4 +1,4 @@
-// Runs all checks in a Git repository, in a folder with a space, a letter that isn't English, and brackets.
+// Runs all checks in a Git repository whose path has a space, a non-English letter and brackets.
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -14,7 +14,7 @@ const { run, change, undoChanges } = createScriptRunner(targetFolder);
 const repository = createRepository(targetFolder);
 const load = (name) => import(pathToFileURL(path.join(targetFolder, `scripts/lib/${name}.mjs`)));
 
-/** Without tests, the list of helpers leaves out those for tests, so it has to be written again. */
+/** Without tests, the helper list leaves out test helpers, so it has to be regenerated. */
 function turnTestsOff() {
   change('kit.config.json', (text) => text.replace('"tests": true', '"tests": false'));
   change('docs/helpers.md', (text) => text);
@@ -32,7 +32,7 @@ afterEach(() => {
 });
 after(() => repository.remove());
 
-test('a fresh project passes, with a page in a folder of Next.js and a skill pack', () => {
+test('a fresh project passes, including Next.js route folders and a skill pack', () => {
   const page = `export default function NotePage() {\n  return null;\n}\n`;
   repository.add('client/src/app/notes/[noteId]/page.tsx', page);
   repository.add('client/src/app/(shop)/@side/page.tsx', page.replace('NotePage', 'SidePage'));
@@ -45,13 +45,13 @@ test('a fresh project passes, with a page in a folder of Next.js and a skill pac
   assert.ok(output.split('\n').length < 5, output);
 });
 
-test('finds one planted problem for each check, names the file and what to do, and runs no test with tests off', () => {
+test('finds a planted problem for each check, names the file and the fix, and runs no tests with tests off', () => {
   const copied = Array.from({ length: 12 }, (_, index) => `  list.push(value * ${index} + list.length);`).join('\n');
   const makeCopy = (name) =>
     `/**\n * Adds.\n * @words add, sum\n */\nexport function ${name}(list: number[], value: number): void {\n${copied}\n}\n`;
   turnTestsOff();
   repository.add('server/src/helpers/first-copy.ts', makeCopy('addFirst'));
-  // A feature can be called "tests", and copies in it count too.
+  // A feature may be called "tests", and duplicates in it count too.
   repository.add('server/src/modules/tests/tests.second-copy.ts', makeCopy('addSecond'));
   repository.add('server/src/helpers/ugly.ts', "export const   UGLY = 'x'\n");
   repository.add('server/src/helpers/wrong-type.ts', 'export const WRONG: number = `x`;\n');
@@ -84,7 +84,7 @@ test('finds one planted problem for each check, names the file and what to do, a
   assert.ok(output.split('\n').length < 80, `${output.split('\n').length} lines`);
 });
 
-test('shows a failed test, and says how to turn the database tests on', () => {
+test('shows a failed test, and explains how to turn on the database tests', () => {
   change('.env', (text) => text.replace(/^TEST_DATABASE_URL=.*$/m, 'TEST_DATABASE_URL='));
   const broken = "import { expect, it } from 'vitest';\n\nit('planted to fail', () => {\n  expect(1).toBe(2);\n});\n";
   repository.add('client/src/helpers/planted.test.ts', broken);
@@ -95,23 +95,23 @@ test('shows a failed test, and says how to turn the database tests on', () => {
   assert.ok(!output.includes('DATABASE_URL="'), output);
 });
 
-test('without Git it leaves out what needs Git, and says so', () => {
+test('without Git, skips what needs Git and says so', () => {
   renameSync(path.join(targetFolder, '.git'), path.join(targetFolder, '.git-away'));
   try {
     turnTestsOff();
     const { status, output } = run('check');
     assert.equal(status, 0, output);
-    // It is inside the repository of the kit, and there "git init" would be wrong.
+    // The folder is inside the kit's repository, where "git init" would be the wrong advice.
     for (const text of [output, run('check', '--staged').output]) {
-      assert.match(text, /not the main folder of a Git repository/);
-      assert.match(text, /in no repository yet.*git init/);
+      assert.match(text, /not the root of a Git repository/);
+      assert.match(text, /has no repository yet.*git init/);
     }
   } finally {
     renameSync(path.join(targetFolder, '.git-away'), path.join(targetFolder, '.git'));
   }
 });
 
-test('--unused finds nothing in a fresh project, and leaves the helpers alone', () => {
+test('--unused reports nothing in a fresh project, and ignores the helpers', () => {
   const fresh = run('check', '--unused');
   assert.equal(fresh.status, 0, fresh.output);
   repository.add('server/src/forgotten.ts', 'export const FORGOTTEN = 1;\n');
@@ -120,7 +120,7 @@ test('--unused finds nothing in a fresh project, and leaves the helpers alone', 
   assert.match(output, /forgotten\.ts/);
 });
 
-test('before setup, the full check only says to run setup first', () => {
+test('before setup, the full check only asks to run setup first', () => {
   repository.add('kit/setup.mjs', '');
   for (const options of [[], ['--unused']]) {
     const { status, output } = run('check', ...options);
@@ -129,7 +129,7 @@ test('before setup, the full check only says to run setup first', () => {
   }
 });
 
-test('names an option that it does not have', () => {
+test('reports an unknown option', () => {
   const { status, output } = run('check', '--stagd');
   assert.equal(status, 2);
   assert.match(output, /--staged/);
@@ -144,7 +144,7 @@ test('shows at most 40 lines, then "and 12 more"', async () => {
   assert.equal(shorten(lines.slice(0, 40)).split('\n').length, 40);
 });
 
-test('finds files with a wrong name', async () => {
+test('reports files with a wrong name', async () => {
   const { findWrongNames } = await load('check-names');
   for (const [file, expected] of [
     ['server/src/modules/notes/Helper.ts', /kebab-case/],
@@ -176,7 +176,7 @@ test('finds files with a wrong name', async () => {
   assert.deepEqual(findWrongNames(fine), []);
 });
 
-test('finds a setting that is missing in .env.example, and one that nothing uses', async () => {
+test('reports a setting missing from .env.example, and one that nothing uses', async () => {
   const { findWrongSettings } = await load('check-settings');
   const sources = [
     { file: 'server/src/settings.ts', text: 'const settingsSchema = z.object({\n  MAIL_SENDER: z.string(),\n});' },
@@ -197,7 +197,7 @@ test('finds a setting that is missing in .env.example, and one that nothing uses
   assert.match(problems.join('\n'), /OLD_ONE.*comment/);
 });
 
-test('stops NEXT_PUBLIC_MAP_KEY, and passes it with a public note', async () => {
+test('rejects NEXT_PUBLIC_MAP_KEY, but accepts it with a public note', async () => {
   const { findPublicSecrets } = await load('check-settings');
   const [problem] = findPublicSecrets('# The key for the map.\nNEXT_PUBLIC_MAP_KEY=\n');
   assert.match(problem, /NEXT_PUBLIC_MAP_KEY[^]*# public: /);
@@ -206,7 +206,7 @@ test('stops NEXT_PUBLIC_MAP_KEY, and passes it with a public note', async () => 
   assert.deepEqual(findPublicSecrets('# Only for the server.\nMAP_KEY=\n# Title.\nNEXT_PUBLIC_TITLE=\n'), []);
 });
 
-test('never passes NEXT_PUBLIC_DATABASE_URL', async () => {
+test('never accepts NEXT_PUBLIC_DATABASE_URL', async () => {
   const { findPublicSecrets } = await load('check-settings');
   for (const name of ['NEXT_PUBLIC_DATABASE_URL', 'NEXT_PUBLIC_API_SECRET', 'NEXT_PUBLIC_PASSWORD']) {
     const [problem] = findPublicSecrets(`# public: it is fine\n${name}=\n`);
@@ -214,7 +214,7 @@ test('never passes NEXT_PUBLIC_DATABASE_URL', async () => {
   }
 });
 
-test('fails for a test that gained .skip, and lists a deleted test file without failing', async () => {
+test('fails when a test gains .skip, and lists a deleted test file without failing', async () => {
   const { openRepository } = await load('changes');
   const { findWeakenedTests, listNotices } = await load('check-weakened');
   const look = () => {
@@ -227,13 +227,13 @@ test('fails for a test that gained .skip, and lists a deleted test file without 
   rmSync(path.join(targetFolder, 'server/src/helpers/csv.ts'));
   change('client/src/helpers/api.test.ts', (text) => `${text}\nit.skipIf(false)('x', () => undefined);\n`);
   change('eslint.config.mjs', (text) => `${text}\n// changed\n`);
-  // Without this one, a commit isn't checked any more.
+  // Without this file, commits are no longer checked.
   change('.githooks/pre-commit', (text) => text);
   rmSync(path.join(targetFolder, '.githooks/pre-commit'));
   const { weakened, notices } = look();
   assert.deepEqual(weakened, []);
   assert.equal(notices.length, 5, notices.join('\n'));
-  assert.match(notices.join('\n'), /deleted settings of the checks.*pre-commit/i);
+  assert.match(notices.join('\n'), /deleted check settings.*pre-commit/i);
   assert.match(notices[0], /deleted test.*csv\.test\.ts/i);
   assert.match(notices.join('\n'), /changed test.*api\.test\.ts/i);
   assert.match(notices.join('\n'), /deleted.*csv\.ts/i);
@@ -251,7 +251,7 @@ test('fails for a test that gained .skip, and lists a deleted test file without 
   }
 });
 
-/** Puts tools into an empty folder that only end with a code, and say what `code` prints. */
+/** Creates fake tools in an empty folder that only exit with a code, and stubs what `code` prints. */
 function createFakeTools(code) {
   const root = mkdtempSync(path.join(tmpdir(), 'fake-tools-'));
   const write = (file, text) => {
@@ -278,7 +278,7 @@ function createFakeTools(code) {
   return root;
 }
 
-test('a tool that breaks never looks like "no problem"', async () => {
+test('a tool that crashes never counts as "no problems"', async () => {
   const checks = await load('tool-checks');
   const { checkTests } = await load('test-checks');
   const root = createFakeTools('process.exitCode = 3;');
@@ -296,11 +296,11 @@ test('a tool that breaks never looks like "no problem"', async () => {
   ]);
   rmSync(root, { recursive: true });
   for (const [index, problems] of results.entries()) {
-    assert.match(problems.join('\n'), /broke.*exit code 3.*npm install/, `check ${index}`);
+    assert.match(problems.join('\n'), /crashed.*exit code 3.*npm install/, `check ${index}`);
   }
 });
 
-test('says why a tool broke, also when only one of its parts did, and never shows its raw output', async () => {
+test('says why a tool crashed, even if only part of it did, and never shows its raw output', async () => {
   const { checkLint, checkSecrets } = await load('tool-checks');
   const root = createFakeTools(`
     const isFirstPart = process.argv.some((file) => file === '.' || file.endsWith('file-0.ts'));
@@ -310,7 +310,7 @@ test('says why a tool broke, also when only one of its parts did, and never show
   `);
   const files = Array.from({ length: 201 }, (_, index) => `file-${index}.ts`);
   for (const problems of [await checkLint(root), await checkSecrets(root, files)]) {
-    assert.match(problems.join('\n'), /broke[^]*out of memory/);
+    assert.match(problems.join('\n'), /crashed[^]*out of memory/);
     assert.ok(!problems.join('\n').includes('raw'), problems.join('\n'));
   }
   rmSync(root, { recursive: true });

@@ -1,12 +1,12 @@
 import { mkdir, readFile, rm, rmdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-// The files of the last run, so that the next one removes what the parts no longer have and nothing else.
+// The files written by the last run, so that the next one removes only those that are no longer needed.
 const FILE_LIST = '.run/assembled-files.json';
 
 /**
- * Writes the files of a project, and removes the ones that the last run wrote and this one doesn't have. `readyFiles`
- * are files that the kit put there itself. They count like those of a run.
+ * Writes the files of a project and deletes those from the last run that are no longer part of it. `readyFiles` came
+ * with the kit and count as written by an earlier run.
  */
 export async function writeProjectFiles(targetFolder, files, readyFiles = []) {
   await removeOldFiles(targetFolder, files, readyFiles);
@@ -23,7 +23,7 @@ async function removeOldFiles(targetFolder, files, readyFiles) {
   }
 }
 
-/** An empty folder can do harm: Prisma stops at a migration folder without a file. */
+/** Empty folders can cause problems: Prisma fails on a migration folder without a file. */
 async function removeEmptyFolders(targetFolder, folder) {
   for (let current = folder; current !== '.'; current = path.posix.dirname(current)) {
     const isRemoved = await rmdir(path.join(targetFolder, current)).then(

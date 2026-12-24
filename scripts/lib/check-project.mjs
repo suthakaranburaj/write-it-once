@@ -15,14 +15,14 @@ import { runSideBySide } from './run-side-by-side.mjs';
 import { readSettings } from './settings-file.mjs';
 import { checkUnused, prepareTools } from './tool-checks.mjs';
 
-// Setup removes it. Until then, the checks would find the bad examples of the kit.
+// Setup removes this file. Until then, the checks would trip over the kit's bad examples.
 const SETUP_FILE = 'kit/setup.mjs';
 const TOOLS_AT_ONCE = 4;
 const MAX_LINES = 40;
 const MIN_LINES_EACH = 5;
 const MAX_NOTICES = 10;
 
-/** Does what the options of check.mjs say, and gives the exit code. */
+/** Runs check.mjs with the given options and returns the exit code. */
 export async function runCheck(args) {
   const { option, value, problem } = readOption(args);
   if (problem) return fail(messages.checkUsage(problem));
@@ -86,7 +86,7 @@ async function runAll(checks, context) {
   return report(await runSideBySide(jobs, TOOLS_AT_ONCE), context);
 }
 
-/** A check gives its problems as lines. One that left something out also gives a note. */
+/** A check returns its problems as lines. If it skipped something, it also returns a note. */
 const toResult = (result) => (Array.isArray(result) ? { problems: result } : result);
 
 function report(results, { repository, settings }) {

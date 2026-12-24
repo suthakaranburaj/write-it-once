@@ -5,13 +5,13 @@ import path from 'node:path';
 const MAX_OUTPUT = 500_000_000;
 // In the order in which Git lists them.
 const MAIN_BRANCHES = ['HEAD', 'main', 'master'].map((name) => `refs/remotes/origin/${name}`);
-// Setup removes these. Without this, the first check would list them all, and name every new file as a moved one.
+// Setup removes these. Otherwise the first check would list them all and report new files as renamed ones.
 const KIT_PLACES = ['kit', '.github/workflows/kit.yml'];
 const NOT_FOR_REVIEW = ['package-lock.json', 'docs/helpers.md', 'client/src/types/api.ts'];
-// What Git ignores. Only for a project without Git.
+// What Git would ignore. Only used in projects without Git.
 const IGNORED = /(^|\/)(node_modules|\.next|\.run|\.git|generated|data|test-results|playwright-report)(\/|$)/;
 
-/** Gives what the checks need from Git, or null when the project is not the root of its own repository. */
+/** Returns the Git operations the checks need, or null if the project isn't the root of its own repository. */
 export function openRepository(root) {
   const git = (args, { input, env } = {}) => {
     const { status, stdout } = spawnSync('git', ['-c', 'core.quotePath=false', ...args], {
@@ -26,18 +26,18 @@ export function openRepository(root) {
   };
   if (git(['rev-parse', '--show-cdup'])?.trim() !== '') return null;
   const listWith = (...args) => splitNames(git(args));
-  // A file can be in the commit and already gone from the folder. A repository inside of this one is a folder.
+  // A staged file may already be gone from the working tree. A nested repository shows up as a folder.
   const isFile = (file) => statSync(path.join(root, file), { throwIfNoEntry: false })?.isFile() ?? false;
 
   return {
-    /** Every file that Git doesn't ignore, also a new one that isn't added yet. */
+    /** Every file that Git doesn't ignore, including new ones that aren't staged yet. */
     listFiles: () =>
       [...new Set(listWith('ls-files', '-z', '--cached', '--others', '--exclude-standard'))].filter(isFile),
     listTracked: () => listWith('ls-files', '-z', '--cached'),
     listStaged: () =>
       listWith('diff', '--cached', '--name-only', '-z', '--diff-filter=ACMR', '--ignore-submodules=all'),
     isFile,
-    /** Writes the files as they are in the commit. They can differ from the files in the folder. */
+    /** Exports files as they are staged, which can differ from the working tree. */
     exportStaged(files, folder) {
       rmSync(path.join(root, folder), { recursive: true, force: true });
       git(['checkout-index', '-z', '--stdin', `--prefix=${folder}/`], { input: files.join('\0') });
@@ -51,17 +51,17 @@ export function openRepository(root) {
 const splitNames = (text) => text?.split('\0').filter(Boolean) ?? [];
 const splitLines = (text) => text?.split('\n').filter(Boolean) ?? [];
 
-/** Where the work began: at the main branch on GitHub, or at the last commit when there is none. */
+/** Where the work started: the merge base with the main branch on GitHub, or the last commit if there is none. */
 function findBase(git) {
   const [main] = splitLines(git(['for-each-ref', '--format=%(refname)', ...MAIN_BRANCHES]));
   const start = main ? git(['merge-base', 'HEAD', main]) : git(['rev-parse', '--verify', '--quiet', 'HEAD']);
-  // Before the first commit, everything is new. This gives the number of an empty folder.
+  // Before the first commit everything is new, so this returns the hash of the empty tree.
   return (start ?? git(['hash-object', '-t', 'tree', '--stdin'], { input: '' })).trim();
 }
 
 /**
- * Compares the project with its base: commits, changes that are not committed, and files that are not added yet. It
- * works on a copy of Git's index, so what the student has staged stays as it is.
+ * Compares the project with its base, including uncommitted changes and untracked files. It works on a copy of Git's
+ * index, so whatever the user has staged is left alone.
  */
 function readChanges(root, git) {
   const base = findBase(git);
@@ -76,7 +76,7 @@ function readChanges(root, git) {
   const leaveOut = (files) => ['--', '.', ...files.map((file) => `:(exclude)${file}`)];
   const removed = KIT_PLACES.filter((place) => !existsSync(path.join(root, place)));
   return {
-    // Setup has just run, and nothing is committed since then: what it changed is not the work of the student.
+    // Setup has just run and nothing has been committed since, so its changes aren't the user's work.
     isAfterSetup: removed.includes('kit') && git(['cat-file', '-e', 'HEAD:kit/setup.mjs']) !== null,
     files: readStatus(withCopy([...compare, '--name-status', '-z', base, ...leaveOut(removed)])),
     readText: () => withCopy([...compare, base, ...leaveOut([...removed, ...NOT_FOR_REVIEW])]),
@@ -85,7 +85,7 @@ function readChanges(root, git) {
   };
 }
 
-/** Git writes "M file", and "R100 old new" for a file with a new name, with a zero sign after each. */
+/** Git prints "M file", or "R100 old new" for a renamed file, separated by null characters. */
 function readStatus(text) {
   const parts = splitNames(text);
   const files = [];
@@ -106,7 +106,7 @@ export function listFilesWithoutGit(root) {
     .filter((file) => !IGNORED.test(file) && !isSecretFile(file));
 }
 
-/** .env and its relatives hold passwords. Only .env.example is for everybody. */
+/** .env and its variants hold passwords. Only .env.example is meant to be shared. */
 export function isSecretFile(file) {
   const name = path.posix.basename(file);
   return /^\.env(\..+)?$/.test(name) && name !== '.env.example';

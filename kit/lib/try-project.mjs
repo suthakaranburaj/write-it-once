@@ -8,7 +8,7 @@ import { runSteps } from './run-steps.mjs';
 
 const KIT_FOLDER = fileURLToPath(new URL('..', import.meta.url));
 export const REPOSITORY = path.dirname(path.resolve(KIT_FOLDER));
-// What a student's project keeps from the repository itself, beside the parts.
+// What a user's project takes directly from this repository, in addition to the parts.
 const OWN_FOLDERS = [
   'scripts',
   'docs/decisions',
@@ -22,12 +22,12 @@ const OWN_FOLDERS = [
 ];
 const OWN_FILES = ['.editorconfig', '.gitattributes', '.nvmrc', 'opencode.jsonc'];
 
-/** Gives the folder in .try/ that try.mjs uses for these choices. */
+/** Returns the folder in .try/ that try.mjs uses for these choices. */
 export function getTryFolder({ database, hasFrontend }) {
   return path.join(REPOSITORY, '.try', `${database}${hasFrontend ? '-frontend' : ''}`);
 }
 
-/** Puts all files of a project into a folder, without installing anything. */
+/** Writes all files of a project to a folder without installing anything. */
 export async function layOutTryProject({ targetFolder, hasFixtures = false, ...choices }) {
   const answers = {
     name: 'Try project',
@@ -44,12 +44,12 @@ export async function layOutTryProject({ targetFolder, hasFixtures = false, ...c
   await removeUnused(targetFolder, answers);
 }
 
-/** Puts a project together in a folder and installs it, the way setup does it for a student. Gives the exit code. */
+/** Assembles and installs a project the way setup does. Returns the exit code. */
 export async function buildTryProject({ targetFolder, ...choices }) {
   await layOutTryProject({ targetFolder, ...choices });
   await writeSettings(targetFolder, choices.database);
   const steps = [['npm', 'install', '--no-audit', '--no-fund', '--loglevel=error']];
-  // The same files that setup writes at the end.
+  // The files that setup generates at the end.
   steps.push(...['api-types', 'helper-list', 'sync-ai-files'].map((script) => ['node', `scripts/${script}.mjs`]));
   return runSteps(steps, targetFolder);
 }
@@ -64,7 +64,7 @@ function listExtraParts({ database, hasFixtures }) {
   ];
 }
 
-/** Gives the addresses of the real database and of the one for tests. */
+/** Returns the URLs of the main database and the test database. */
 async function prepareDatabases(database) {
   if (database === 'sqlite') return ['file:./data/app.db', 'file:./data/app_test.db'];
   if (database !== 'postgresql') return null;

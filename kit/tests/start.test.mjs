@@ -1,4 +1,4 @@
-// Starts the whole project in a folder with a space, a letter that isn't English, and brackets.
+// Starts the whole project in a folder whose path has a space, a non-English letter and brackets.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
@@ -27,7 +27,7 @@ let settings;
 before(async () => {
   const choices = { database: 'sqlite', hasFrontend: true, hasTests: true, name: 'Mess Menü app' };
   assert.equal(await buildTryProject({ targetFolder, ...choices }), 0);
-  // BACKEND_URL stays at port 4000, as it does when a student changes only SERVER_PORT.
+  // BACKEND_URL stays at port 4000, as it would when a user only changes SERVER_PORT.
   settings = read('.env')
     .replace(/^SERVER_PORT=.*$/m, `SERVER_PORT=${SERVER_PORT}`)
     .replace(/^CLIENT_PORT=.*$/m, `CLIENT_PORT=${CLIENT_PORT}`)
@@ -47,7 +47,7 @@ const isPortUsed = (port) =>
     socket.once('close', () => socket.destroy());
   });
 
-/** Tries again and again until `check` gives something, and fails after 40 seconds. */
+/** Polls until `check` returns something, and fails after 40 seconds. */
 async function waitFor(what, check) {
   const end = performance.now() + 40_000;
   while (performance.now() < end) {
@@ -63,16 +63,16 @@ const getHealth = () =>
     (answer) => answer.json(),
     () => null,
   );
-/** Windows gives a program a black window of its own when nobody hides it. */
+/** Windows opens a console window for every process that isn't started hidden. */
 function listWindows() {
   if (process.platform !== 'win32') return [];
   const file = path.join(REPOSITORY, 'kit/tests/support/list-windows.ps1');
   const options = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', file];
   return spawnSync('powershell', options, { encoding: 'utf8' }).stdout.match(/\d+/g) ?? [];
 }
-const countStarts = () => readIfThere('.run/server.log').split('The server runs on').length - 1;
+const countStarts = () => readIfThere('.run/server.log').split('The server is running on').length - 1;
 
-/** Keeps a port for as long as the work takes. */
+/** Occupies a port while the work runs. */
 async function withServer(server, port, work) {
   server.listen(port, '127.0.0.1');
   await once(server, 'listening');
@@ -84,7 +84,7 @@ async function withServer(server, port, work) {
   }
 }
 
-test('copies a missing .env, names the settings that are missing and ends with 2', () => {
+test('copies a missing .env, names the missing settings and exits with 2', () => {
   rmSync(settingsFile);
   change('.env.example', (text) => text.replace(/^DATABASE_URL=.*$/m, 'DATABASE_URL=\nWEATHER_KEY='));
   const { status, output } = run('start');
@@ -93,13 +93,13 @@ test('copies a missing .env, names the settings that are missing and ends with 2
   assert.match(output, /Fill in these lines in \.env: DATABASE_URL, WEATHER_KEY\b/);
 });
 
-test('names an option that it does not have', () => {
+test('reports an unknown option', () => {
   const { status, output } = run('start', '--backgruond');
   assert.equal(status, 2);
   assert.match(output, /--backgruond.*\n.*--background/);
 });
 
-test('says when the packages are not installed', () => {
+test('reports that the packages are not installed', () => {
   const makeOld = (text) => text.replace(/("node_modules\/tsx": \{\s*"version": ")[^"]+/, '$10.0.1');
   for (const changeList of [makeOld, () => '{}']) {
     change('package-lock.json', changeList);
@@ -110,7 +110,7 @@ test('says when the packages are not installed', () => {
   }
 });
 
-test('names a port that no program can use', () => {
+test('reports an invalid port', () => {
   for (const [name, port] of [
     ['SERVER_PORT', '4o50'],
     ['CLIENT_PORT', '99999'],
@@ -119,7 +119,7 @@ test('names a port that no program can use', () => {
     const { status, output } = run('start');
     undoChanges();
     assert.equal(status, 2, output);
-    assert.equal(output, `${name} in .env has to be a number from 1 to 65535.`);
+    assert.equal(output, `${name} in .env must be a number from 1 to 65535.`);
   }
 });
 
@@ -129,17 +129,17 @@ const createOtherApp = () =>
     response.end(JSON.stringify({ success: true, data: { status: 'ok', project: 'Other app' } }));
   });
 
-test('names the other project also when the website of this one left its lock file behind', async () => {
+test('names the other project even when this website left its lock file behind', async () => {
   const lock = path.join(targetFolder, 'client/.next/dev/lock');
   mkdirSync(path.dirname(lock), { recursive: true });
   const dead = spawnSync(process.execPath, ['--version']).pid;
-  // The number can belong to another program by now, here to this test.
+  // The process id may belong to another program by now, in this case to the test itself.
   for (const pid of [dead, process.pid]) {
     writeFileSync(lock, JSON.stringify({ pid, port: CLIENT_PORT, appUrl: `http://localhost:${CLIENT_PORT}` }));
     await withServer(createOtherApp(), CLIENT_PORT, async () => {
       const { status, output } = await runAside('start');
       assert.equal(status, 2, output);
-      assert.match(output, new RegExp(`Port ${CLIENT_PORT} is used by the project "Other app"`));
+      assert.match(output, new RegExp(`Port ${CLIENT_PORT} is already in use by the project "Other app"`));
       assert.ok(!output.includes(String(pid)), output);
     });
   }
@@ -148,29 +148,29 @@ test('names the other project also when the website of this one left its lock fi
 
 test('names the other project on the port', async () => {
   const other = createOtherApp();
-  // Not with spawnSync, because this process has to answer in the meantime.
+  // Not spawnSync, because this process has to respond to requests in the meantime.
   await withServer(other, SERVER_PORT, async () => {
     const { status, output } = await runAside('start');
     assert.equal(status, 2, output);
-    const text = `Port ${SERVER_PORT} is used by the project "Other app". Stop it, or change SERVER_PORT in .env.`;
+    const text = `Port ${SERVER_PORT} is already in use by the project "Other app". Stop it, or change SERVER_PORT in .env.`;
     assert.ok(output.includes(text), output);
   });
   await withServer(createPlainServer(), CLIENT_PORT, async () => {
     const { status, output } = await runAside('start');
     assert.equal(status, 2, output);
-    const text = `Port ${CLIENT_PORT} is used by another program. Stop it, or change CLIENT_PORT in .env.`;
+    const text = `Port ${CLIENT_PORT} is already in use by another program. Stop it, or change CLIENT_PORT in .env.`;
     assert.ok(output.includes(text), output);
   });
 });
 
-test('--seed puts the example data in, and ends', () => {
+test('--seed adds the example data and exits', () => {
   const { status, output } = run('start', '--seed');
   assert.equal(status, 0, output);
-  assert.match(output, /6 example notes are saved/);
+  assert.match(output, /Added 6 example notes/);
   assert.ok(!output.includes(DATABASE_URL), output);
 });
 
-test('starts in the background, and makes and reads a note through the frontend address', async () => {
+test('starts in the background, then creates and reads a note through the frontend URL', async () => {
   const windows = listWindows();
   const { status, output } = run('start', '--background');
   assert.equal(status, 0, output);
@@ -185,7 +185,7 @@ test('starts in the background, and makes and reads a note through the frontend 
   assert.equal(data[0].title, 'Made through the frontend');
 });
 
-test('while it runs, the database still takes example data and a change of a table', () => {
+test('while it runs, the database still accepts example data and a table change', () => {
   const { status, output } = run('start', '--seed');
   assert.equal(status, 0, output);
   const change = spawnSync('npm run database:change -w server -- --name nothing_new', {
@@ -196,7 +196,7 @@ test('while it runs, the database still takes example data and a change of a tab
   assert.equal(change.status, 0, change.stdout + change.stderr);
 });
 
-test('says that the project is already running, and starts nothing', async () => {
+test('reports that the project is already running, and starts nothing', async () => {
   const starts = countStarts();
   const { pid } = JSON.parse(read('.run/start.json'));
   for (const options of [[], ['--background']]) {
@@ -216,13 +216,13 @@ test('a saved change restarts the server and does not count as a crash', async (
   }
   assert.ok(!read('.run/start.log').includes('crashed'));
   const starts = countStarts();
-  // The server never loads a test file, so that one does not count.
+  // The server never loads test files, so changing one doesn't count.
   change('server/src/app.test.ts', (old) => `${old}\n`);
   await wait(3000);
   assert.equal(countStarts(), starts);
 });
 
-test('starts the server again after a crash, at most three times in a row', async () => {
+test('restarts the server after a crash, at most three times in a row', async () => {
   await waitFor('The server', getHealth);
   const starts = countStarts();
   change('server/src/main.ts', (old) => `${old}\nsetTimeout(() => {\n  throw new Error('planted bug');\n}, 300);\n`);
@@ -234,7 +234,7 @@ test('starts the server again after a crash, at most three times in a row', asyn
   await wait(1500);
   assert.equal(countStarts(), starts + 4);
   assert.equal(screen.split('Error: planted bug').length - 1, 1, `The same error is shown once:\n${screen}`);
-  // The frontend is still there and says what is wrong.
+  // The frontend is still up and shows what is wrong.
   assert.notEqual((await fetch(NOTES)).status, 200);
   const { status, output } = run('start', '--background');
   assert.equal(status, 2, output);
@@ -245,7 +245,7 @@ test('starts the server again after a crash, at most three times in a row', asyn
   await waitFor('The start after the correction', async () => (await getHealth())?.data.status === 'ok');
 });
 
-test('gives no value of .env to the frontend and prints none', async () => {
+test('passes no value from .env to the frontend and prints none', async () => {
   const page = await (await fetch(`http://localhost:${CLIENT_PORT}/`)).text();
   assert.ok(!page.includes(SECRET));
   for (const file of ['start.log', 'server.log', 'frontend.log', 'start.json']) {
@@ -253,7 +253,7 @@ test('gives no value of .env to the frontend and prints none', async () => {
   }
 });
 
-test('hides an address and its password, but not the name of the database, because files have the same name', async () => {
+test('hides a URL and its password, but not the database name, because files have the same name', async () => {
   const address = 'postgresql://asha:kX9/v@Q2mB7@db.example.com:5432/students';
   change('.env', (text) => `${text}\nOTHER_URL="${address}"\nMAIL_KEY=mk-4471-aa\n`);
   const { readSettings } = await import(pathToFileURL(path.join(targetFolder, 'scripts/lib/settings-file.mjs')));
@@ -275,7 +275,7 @@ test('--stop ends both sides, and both ports are free', async () => {
   assert.match(run('start', '--stop').output, /nothing/i);
 });
 
-test('says so when only the frontend is left from a closed terminal', async () => {
+test('reports when only the frontend is left over from a closed terminal', async () => {
   const next = path.join(targetFolder, 'node_modules/next/dist/bin/next');
   const options = { cwd: path.join(targetFolder, 'client'), stdio: 'ignore' };
   const left = spawn(process.execPath, [next, 'dev', '-p', String(CLIENT_PORT)], options);
@@ -283,7 +283,7 @@ test('says so when only the frontend is left from a closed terminal', async () =
     await waitFor('The frontend', () => existsSync(path.join(targetFolder, 'client/.next/dev/lock')));
     const { status, output } = run('start', '--background');
     assert.equal(status, 2, output);
-    assert.match(output, /website of this project still runs/);
+    assert.match(output, /website of this project is still running/);
     assert.match(output, /\d{2,}/, 'the number of the process');
     assert.equal(await getHealth(), null);
   } finally {
@@ -292,7 +292,7 @@ test('says so when only the frontend is left from a closed terminal', async () =
   }
 });
 
-test('shows a mistake in the code at the first start, and leaves nothing running', async () => {
+test('shows an error in the code at the first start, and leaves nothing running', async () => {
   change('server/src/main.ts', (old) => `${old}\nthrow new Error('planted at start');\n`);
   const { status, output } = run('start', '--background');
   assert.equal(status, 1, output);
@@ -300,14 +300,14 @@ test('shows a mistake in the code at the first start, and leaves nothing running
   assert.equal(await isPortUsed(CLIENT_PORT), false);
 });
 
-test('--test-db makes a database that ends in _test', () => {
+test('--test-db creates a database that ends in _test', () => {
   const { status, output } = run('start', '--test-db');
   assert.equal(status, 0, output);
   assert.match(read('.env'), new RegExp(`^TEST_DATABASE_URL="file:./data/${SECRET}_test.db"$`, 'm'));
   writeFileSync(settingsFile, settings);
 });
 
-/** Like run, but this process can do something else in the meantime. */
+/** Like run, but without blocking this process. */
 async function runAside(script, ...options) {
   const program = spawn(process.execPath, [`scripts/${script}.mjs`, ...options], { cwd: targetFolder });
   let output = '';

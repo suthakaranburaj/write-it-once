@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { REPOSITORY } from './try-project.mjs';
 
-/** Copies the kit as a student gets it: without its history, and without what Git ignores. */
+/** Copies the kit the way a user receives it: without history and without ignored files. */
 export function copyKit(targetFolder) {
   const { stdout } = spawnSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
     cwd: REPOSITORY,

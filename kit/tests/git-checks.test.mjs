@@ -1,4 +1,4 @@
-// Makes real commits, with the Git hooks of the project.
+// Creates real commits, with the project's Git hooks.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, rmSync } from 'node:fs';
@@ -13,7 +13,7 @@ const { read, run, change, undoChanges } = createScriptRunner(targetFolder);
 const { git, ...repository } = createRepository(targetFolder);
 const LETTERS = 'aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY';
 const makeText = (length) => LETTERS.repeat(9).slice(0, length);
-// Put together here, so that no complete secret is in a file of the kit.
+// Assembled here, so that no file of the kit contains a complete secret.
 const SECRETS = {
   'openai-old': ['sk-', makeText(20), 'T3Blbk', 'FJ', makeText(20)],
   'openai-project': ['sk-', 'proj-', makeText(58), 'T3Blbk', 'FJ', makeText(58)],
@@ -31,7 +31,8 @@ before(async () => {
   repository.start();
   // npm runs this after each install.
   run('lib/after-install');
-  // On Linux and a Mac it marks the checks as programs. Each test goes back to this commit, so it needs the marks too.
+  // On Linux and macOS this makes the hooks executable. Every test resets to this commit, so it has to include that
+  // change.
   git('commit', '--quiet', '--no-verify', '--all', '--amend', '--no-edit');
   firstCommit = git('rev-parse', 'HEAD').output.trim();
 });
@@ -52,16 +53,16 @@ function commit(files, message = 'feat: try something') {
   return { isDone: status === 0, output };
 }
 
-test('after-install turns the Git checks on, but only in a repository of its own', () => {
+test("after-install turns on the Git hooks, but only in the project's own repository", () => {
   assert.equal(git('config', 'core.hooksPath').output.trim(), '.githooks');
-  // npm ran it before this project had a repository. The one above, of the kit itself, has to stay as it is.
+  // npm ran it before this project had a repository of its own. The kit's own repository has to stay unchanged.
   const { stdout } = spawnSync('git', ['config', '--local', 'core.hooksPath'], { cwd: REPOSITORY, encoding: 'utf8' });
   assert.equal(stdout, '');
   assert.match(git('ls-files', '--stage', '.githooks').output, /commit-msg[^]*pre-commit/);
 });
 
 for (const [name, pieces] of Object.entries(SECRETS)) {
-  test(`stops a commit with a made-up ${name} secret and does not print it`, () => {
+  test(`blocks a commit with a fake ${name} secret and does not print it`, () => {
     const secret = pieces.join('');
     repository.add('docs/address.txt', `the key is ${secret}\n`);
     const { isDone, output } = commit(['docs/address.txt']);
@@ -71,7 +72,7 @@ for (const [name, pieces] of Object.entries(SECRETS)) {
   });
 }
 
-test('finds a secret that is in the commit, but no longer in the file', () => {
+test('finds a secret that is staged but no longer in the file', () => {
   repository.add('docs/address.txt', `${SECRETS.postgresql.join('')}\n`);
   git('add', '--', 'docs/address.txt');
   repository.add('docs/address.txt', 'nothing here\n');
@@ -81,7 +82,7 @@ test('finds a secret that is in the commit, but no longer in the file', () => {
   assert.equal(existsSync(path.join(targetFolder, '.run/staged')), false);
 });
 
-test('stops a commit of .env and of .env.local, and passes .env.example', () => {
+test('blocks a commit of .env and .env.local, and allows .env.example', () => {
   repository.add('client/.env.local', 'A=1\n');
   for (const file of ['.env', 'client/.env.local']) {
     const { isDone, output } = commit([file]);
@@ -93,7 +94,7 @@ test('stops a commit of .env and of .env.local, and passes .env.example', () => 
   assert.ok(commit(['.env.example']).isDone);
 });
 
-test('stops "update stuff" and shows an example of a good message', () => {
+test('rejects "update stuff" and shows an example of a good message', () => {
   repository.add('docs/a.md', '# A\n');
   const { isDone, output } = commit(['docs/a.md'], 'update stuff');
   assert.equal(isDone, false);
@@ -106,7 +107,7 @@ test('stops "update stuff" and shows an example of a good message', () => {
   }
 });
 
-test('passes a merge and a revert with the text that Git writes', () => {
+test("accepts a merge and a revert with Git's default message", () => {
   repository.add('docs/b.md', '# B\n');
   git('switch', '--quiet', '--create', 'side');
   assert.ok(commit(['docs/b.md'], 'docs: add b').isDone);
@@ -118,7 +119,7 @@ test('passes a merge and a revert with the text that Git writes', () => {
   assert.match(git('log', '-1', '--format=%s').output, /^Revert "/);
 });
 
-test('checks only the files of the commit, for secrets and format, and leaves the code rules to the full check', () => {
+test('checks only staged files, for secrets and formatting, and leaves the code rules to the full check', () => {
   repository.add('server/src/helpers/ugly.ts', "export const   UGLY = 'x'\n");
   repository.add('server/src/helpers/loose.ts', 'export const isSame = (a: unknown, b: unknown) => a == b;\n');
   const loose = commit(['server/src/helpers/loose.ts']);
@@ -129,7 +130,7 @@ test('checks only the files of the commit, for secrets and format, and leaves th
   assert.match(output, /npm run format/);
 });
 
-test('a file that is already gone from the folder does not stop the commit, but a secret in it does', () => {
+test('a staged file that no longer exists on disk does not block the commit, but a secret in it does', () => {
   for (const [text, isFine] of [
     ['export const FINE = 1;\n', true],
     [`// ${SECRETS.postgresql.join('')}\n`, false],
@@ -144,7 +145,7 @@ test('a file that is already gone from the folder does not stop the commit, but 
   }
 });
 
-test('a cloned repository inside of the project does not stop the commit', () => {
+test('a cloned repository inside the project does not block the commit', () => {
   const folder = path.join(targetFolder, 'docs/other');
   git('clone', '--quiet', '.', folder);
   git('add', '--', 'docs/other');
@@ -153,7 +154,7 @@ test('a cloned repository inside of the project does not stop the commit', () =>
   assert.equal(status, 0, output);
 });
 
-test('finds a bad commit message and a .env file that came in without the Git checks', () => {
+test('finds a bad commit message and a .env file that bypassed the hooks', () => {
   git('update-ref', 'refs/remotes/origin/main', 'HEAD');
   change('kit.config.json', (text) => text.replace('"tests": true', '"tests": false'));
   git('add', '--force', '.env', 'kit.config.json');
@@ -168,7 +169,7 @@ test('finds a bad commit message and a .env file that came in without the Git ch
   assert.ok(output.includes('git rm --cached ".env"'), output);
 });
 
-test('--changes writes deleted tests first, then changed tests, then the rest, then the changes themselves', () => {
+test('--changes lists deleted tests first, then changed tests, then the rest, then the diff', () => {
   rmSync(path.join(targetFolder, 'server/src/helpers/csv.test.ts'));
   change('client/src/helpers/api.test.ts', (text) => `${text}// more\n`);
   change('server/src/app.ts', (text) => `${text}// more\n`);

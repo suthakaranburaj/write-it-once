@@ -10,16 +10,17 @@ const CHOICES = {
   git: ['start', 'none'],
   tool: ['claude-code', 'grok-build', 'opencode', 'antigravity'],
 };
-// What an option is when nobody gave it. The name comes from the folder, and setup itself says when it needs --git.
+// Defaults for options that weren't given. The name defaults to the folder name, and setup itself reports when --git is
+// needed.
 const DEFAULTS = {
-  about: 'Write here in one sentence what this project does.',
+  about: 'Describe in one sentence what this project does.',
   due: 'not set',
   ...{ database: 'sqlite', frontend: 'yes', tests: 'no', ml: 'no', licence: 'no' },
 };
 const DEFAULT_NAME = 'My project';
 const NAMES = ['name', ...Object.keys(MOST_LETTERS), ...Object.keys(CHOICES)];
 
-/** Reads the options of setup. `problems` names everything that is wrong, and not only the first thing. */
+/** Parses the options of setup. `problems` lists everything that is wrong, not just the first mistake. */
 export function readAnswers(args, folderName = '') {
   const options = Object.fromEntries(NAMES.map((name) => [name, { type: 'string' }]));
   const { values, positionals } = parseArgs({
@@ -67,7 +68,7 @@ function findProblem(name, given) {
     return [messages.namesMissing];
   }
   if (value === undefined) return [];
-  // An option without a value is `true` here.
+  // parseArgs returns `true` for an option without a value.
   if (value === true || value === '') return [messages.missing(name, CHOICES[name])];
   if (name === 'name' && !PROJECT_NAME.test(value)) return [messages.wrongName];
   if (CHOICES[name] && !CHOICES[name].includes(value)) return [messages.wrongChoice(name, value, CHOICES[name])];
@@ -82,8 +83,8 @@ const splitNames = (text) =>
         .filter(Boolean)
     : [];
 
-/** A line break would end the sentence that the text stands in. */
+/** A line break would split the sentence the text is inserted into. */
 const toOneLine = (text) => text.replace(/[\s\p{Cc}]+/gu, ' ').trim();
 
-/** Counts whole signs, so that no emoji is cut into two. */
+/** Counts code points, so that no emoji is cut in half. */
 const shorten = (text, most) => (typeof text === 'string' ? [...text].slice(0, most).join('') : text);

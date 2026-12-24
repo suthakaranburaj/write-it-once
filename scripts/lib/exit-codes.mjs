@@ -1,2 +1,2 @@
-/** How the scripts and the server end. Only after `failed` does it make sense to try the same again. */
+/** Exit codes of the scripts and the server. Retrying only makes sense after `failed`. */
 export const EXIT_CODES = { done: 0, failed: 1, cannotStart: 2 };

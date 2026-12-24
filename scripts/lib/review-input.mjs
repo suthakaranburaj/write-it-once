@@ -7,7 +7,7 @@ import { messages } from './messages.mjs';
 const FILE = 'docs/review-input.md';
 const FENCE = '`';
 
-/** Writes what a reviewer needs to know into docs/review-input.md, because the review agents can't run Git. */
+/** Writes everything a reviewer needs to docs/review-input.md, because the review agents can't run Git. */
 export function writeReviewInput(root, repository) {
   const changes = repository.readChanges();
   const { title, asked, files, changed, nothing } = messages.review;
@@ -22,7 +22,7 @@ export function writeReviewInput(root, repository) {
   return EXIT_CODES.done;
 }
 
-/** Deleted tests come first, then changed ones, because a weaker test can hide a mistake. */
+/** Deleted tests first, then changed ones, because a weakened test can hide a mistake. */
 function sortForReview(files) {
   const getPlace = ({ status, file }) => {
     if (!isTestFile(file)) return 2;
@@ -34,7 +34,7 @@ function sortForReview(files) {
 const describeFile = ({ status, file, oldFile }) =>
   `- ${status}: ${file}${status === 'renamed' ? ` (${messages.review.before(oldFile)})` : ''}`;
 
-/** The changes can hold a Markdown block themselves, so the marks around them have to be longer. */
+/** The diff may itself contain Markdown fences, so the fence around it has to be longer. */
 function fence(text) {
   const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((marks) => marks.length));
   const marks = FENCE.repeat(Math.max(3, longest + 1));

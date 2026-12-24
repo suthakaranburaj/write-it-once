@@ -4,14 +4,14 @@ import path from 'node:path';
 import { messages } from './messages.mjs';
 import { readProject } from './project.mjs';
 
-/** Runs a tool from node_modules, such as eslint, and waits for its end. */
+/** Runs a tool from node_modules, such as eslint, and waits for it to exit. */
 export async function runTool(tool, args, { cwd = readProject().root, env } = {}) {
   return runNode([findStartFile(tool, cwd), ...args], { cwd, env });
 }
 
 /**
- * Runs a JavaScript file with Node.js and waits for its end. It never uses a shell, so a space or another sign in the
- * name of the project's folder can't break the command.
+ * Runs a JavaScript file with Node.js and waits for it to exit. It never uses a shell, so spaces or special characters
+ * in the project path can't break the command.
  */
 export async function runNode(args, { cwd, env = {} }) {
   const program = spawn(process.execPath, args, {
@@ -20,7 +20,7 @@ export async function runNode(args, { cwd, env = {} }) {
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
   });
-  // `output` is both together, in the order in which they came.
+  // `output` is both streams combined, in the order they arrived.
   const text = { output: '', stdout: '', stderr: '' };
   for (const name of ['stdout', 'stderr']) {
     program[name].setEncoding('utf8').on('data', (part) => {
@@ -34,7 +34,7 @@ export async function runNode(args, { cwd, env = {} }) {
   });
 }
 
-/** Finds the file that a tool starts with. npm puts a tool into the project's root, or into server/ or client/. */
+/** Finds a tool's entry point. npm installs tools into the project root, or into server/ or client/. */
 export function findStartFile(tool, cwd) {
   for (const folder of new Set([cwd, readProject().root])) {
     const packageFolder = path.join(folder, 'node_modules', tool);

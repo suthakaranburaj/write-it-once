@@ -1,7 +1,7 @@
 import { readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 
-/** Everything that setup may take away at its end. kit/ goes last. */
+/** Everything setup may remove at the end. kit/ goes last. */
 const KIT_PLACES = [
   ...['kit', '.github/workflows/kit.yml', 'LICENSE', '.agents/skills/setup', '.agents/skills/ml-standards'],
   ...['.agents/skills/frontend-standards', '.agents/skills/database/sql.md', '.agents/skills/database/mongodb.md'],
@@ -10,8 +10,8 @@ const KIT_PLACES = [
 export const isRemovedBySetup = (file) => KIT_PLACES.some((place) => file === place || file.startsWith(`${place}/`));
 
 /**
- * Removes what the tools made in the ready project and what no list names, because Git ignores it. A left folder client/
- * would tell ESLint that there is a website.
+ * Removes generated files that are ignored by Git and therefore missing from the file list. ESLint would take a
+ * leftover client/ folder for a website.
  */
 export async function removeLeftovers(targetFolder, { database, hasFrontend }) {
   const leftovers = [
@@ -24,7 +24,10 @@ export async function removeLeftovers(targetFolder, { database, hasFrontend }) {
   if (!hasFrontend && !(await hasFiles(path.join(targetFolder, 'client')))) await remove(targetFolder, 'client');
 }
 
-/** Empty folders don't count: next dev makes some, and other ones on Linux. A file of the student does count. */
+/**
+ * Empty folders don't count, because next dev creates some that differ per platform. Any file does, since it may be the
+ * user's.
+ */
 async function hasFiles(folder) {
   const entries = await readdir(folder, { recursive: true, withFileTypes: true }).catch(() => []);
   return entries.some((entry) => !entry.isDirectory());
@@ -33,7 +36,7 @@ async function hasFiles(folder) {
 const remove = (targetFolder, file) =>
   rm(path.join(targetFolder, file), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 
-/** Removes what a project with these answers doesn't need. sync-ai-files.mjs then removes the copies too. */
+/** Removes what the chosen stack doesn't need. sync-ai-files.mjs then removes the copies as well. */
 export async function removeUnused(targetFolder, { database, hasFrontend, hasMlRules, licenceNames }) {
   const unused = [
     '.github/workflows/kit.yml',
@@ -41,7 +44,7 @@ export async function removeUnused(targetFolder, { database, hasFrontend, hasMlR
     ...(hasMlRules ? [] : ['.agents/skills/ml-standards']),
     ...(hasFrontend ? [] : ['.agents/skills/frontend-standards']),
     `.agents/skills/database/${database === 'mongodb' ? 'sql' : 'mongodb'}.md`,
-    // The one of the kit itself. With names, the project has its own by now.
+    // This is the kit's own licence. If names were given, the project's licence has already replaced it.
     ...(licenceNames.length > 0 ? [] : ['LICENSE']),
   ];
   for (const file of unused) await remove(targetFolder, file);

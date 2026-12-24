@@ -12,7 +12,7 @@ import { checkCopies, checkFormat, checkLint, checkSecrets, checkTypes, checkUpT
 const SETTINGS_CODE = /^(?:server|client|scripts|e2e)\/.*\.(?:[cm]?[jt]s|[jt]sx)$|^\w+\.config\.\w+$/;
 const STAGED_FOLDER = '.run/staged';
 
-/** Every check of the project. The slow ones come first, so that they don't have to wait for a free place. */
+/** All checks of the project. The slow ones come first, so that they don't have to wait for a free slot. */
 export function listAllChecks({ project, repository, settings, files, changes, readText }) {
   const { root, hasFrontend, hasTests } = project;
   const sides = hasFrontend ? ['server', 'client'] : ['server'];
@@ -43,7 +43,10 @@ export function listAllChecks({ project, repository, settings, files, changes, r
   ];
 }
 
-/** The checks before a commit, only for its files. The code rules need several seconds, so only the full check has them. */
+/**
+ * The pre-commit checks, limited to the staged files. The code rules take several seconds, so they only run in the full
+ * check.
+ */
 export function listCommitChecks({ project: { root }, repository }) {
   const files = repository.listStaged();
   const inFolder = files.filter(repository.isFile);

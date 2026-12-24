@@ -13,10 +13,10 @@ import { makeSettingsFile, readSettings } from './settings-file.mjs';
 
 const CHECK_MS = 250;
 const READY_WAIT_MS = 120_000;
-// --keep-running is only for --background, which starts this program a second time.
+// --keep-running is internal: --background uses it to start this script a second time.
 const OPTIONS = ['background', 'stop', 'seed', 'test-db', 'keep-running'];
 
-/** Does what the options of start.mjs say, and gives the exit code. */
+/** Runs start.mjs with the given options and returns the exit code. */
 export async function runStart(args) {
   const { option, problem } = readOption(args);
   if (problem) return fail(messages.startUsage(problem));
@@ -54,7 +54,7 @@ function fail(text) {
   return EXIT_CODES.cannotStart;
 }
 
-/** Runs scripts of the server one after the other. The text of the last one is for the user. */
+/** Runs server scripts one after another. Only the output of the last one is shown to the user. */
 async function runDatabaseScripts({ project, settings }, scripts) {
   let last = '';
   for (const script of scripts) {
@@ -87,7 +87,7 @@ async function startProject(start, { isInBackground }) {
   return isInBackground ? startInBackground(project.root) : keepRunning(start, { isInBackground });
 }
 
-/** Says what has to stop before this project can start, or gives an empty text. */
+/** Says what has to be stopped before this project can start, or returns an empty string. */
 function describeProblem({ isServerOwn, frontend, taken }, { project, addresses }, background) {
   if (background && !isServerOwn) return messages.serverDown(project.name);
   if (frontend) {
@@ -102,7 +102,7 @@ function say(text) {
   return EXIT_CODES.done;
 }
 
-/** Runs both sides until somebody stops them. Gives the exit code. */
+/** Runs server and website until someone stops them. Returns the exit code. */
 async function keepRunning({ project, settings, addresses }, { isInBackground }) {
   const { root, name } = project;
   const { hideValues } = settings;
@@ -118,7 +118,8 @@ async function keepRunning({ project, settings, addresses }, { isInBackground })
     log: createLog({ root, name: 'server', screen, hideValues }),
     screen,
     onEnd(exitCode) {
-      // After too many crashes it waits for a saved change. But nobody sees that when --background never got ready.
+      // After too many crashes it waits for a saved change, but with --background nobody would see that before it was
+      // ever ready.
       const canWait = exitCode === EXIT_CODES.failed && (isReady || !isInBackground);
       if (!canWait) end(exitCode);
     },

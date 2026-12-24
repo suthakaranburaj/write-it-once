@@ -10,8 +10,8 @@ const SHORT_GROUP = 3;
 const PROBLEM_LEVELS = new Set(['warn', 'error', 'fatal']);
 
 /**
- * Shows lines on the screen in groups. It cuts a long group and shows it only once when it comes again, because an AI
- * tool pays for every line.
+ * Prints lines in groups. Long groups are cut, and a repeated one is shown only once, because an AI tool pays for every
+ * line.
  */
 export function createScreen() {
   let lines = [];
@@ -35,13 +35,13 @@ export function createScreen() {
   };
 }
 
-/** Cuts a long list of lines, and says how many more there are. */
+/** Cuts a long list of lines and says how many are left. */
 export function shorten(lines, limit = MAX_LINES) {
   const more = lines.length - limit;
   return (more > 0 ? [...lines.slice(0, limit), messages.moreLines(more)] : lines).join('\n');
 }
 
-/** Writes everything that a program says into a file in .run/, and gives its problems to the screen. */
+/** Writes everything a process prints to a log file in .run/, and passes its problems to the screen. */
 export function createLog({ root, name, screen, hideValues }) {
   mkdirSync(path.join(root, '.run'), { recursive: true });
   const file = createWriteStream(path.join(root, '.run', `${name}.log`));
@@ -61,7 +61,7 @@ export function createLog({ root, name, screen, hideValues }) {
   };
 }
 
-/** The server writes its log as JSON. Gives the text of a warning or an error, and nothing for other lines. */
+/** The server logs JSON. Returns the text of a warning or an error, and nothing for other lines. */
 function readLogLine(line) {
   if (!line.startsWith('{')) return '';
   try {

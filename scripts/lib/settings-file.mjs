@@ -2,13 +2,13 @@ import { copyFileSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseEnv } from 'node:util';
 
-// --test-db writes this one by itself.
+// --test-db fills this one in.
 const NOT_NEEDED_TO_START = 'TEST_DATABASE_URL';
 const SHORTEST_SECRET = 6;
-// postgresql://user:password@server. A password can hold an @ itself.
+// Matches postgresql://user:password@server. The password itself may contain an @.
 const PASSWORD = /^[\w+.-]+:\/\/[^:/@]*:(.+)@/;
 
-/** Gives every setting of an .env file with the comment line right above it. */
+/** Returns every setting of an .env file, with the comment directly above it. */
 export function readSettingsFile(text) {
   const values = parseEnv(text);
   const lines = text.split(/\r?\n/);
@@ -20,26 +20,26 @@ export function readSettingsFile(text) {
   });
 }
 
-/** Makes .env from .env.example when it is missing. */
+/** Creates .env from .env.example if it is missing. */
 export function makeSettingsFile(root) {
   const file = path.join(root, '.env');
   if (!existsSync(file)) copyFileSync(`${file}.example`, file);
 }
 
-/** Reads .env. `missing` names the settings without a value. */
+/** Reads .env. `missing` lists the settings without a value. */
 export function readSettings(root) {
   const file = path.join(root, '.env');
   const example = readSettingsFile(readFileSync(`${file}.example`, 'utf8'));
   const own = existsSync(file) ? readSettingsFile(readFileSync(file, 'utf8')) : [];
-  // A setting that the computer itself has wins over the file, the same as in the server.
+  // Environment variables take precedence over the file, as they do in the server.
   const getValue = (name) => process.env[name]?.trim() || own.find((one) => one.name === name)?.value.trim() || '';
   const missing = example.map(({ name }) => name).filter((name) => name !== NOT_NEEDED_TO_START && !getValue(name));
   return { getValue, missing, hideValues: createHider(own, example) };
 }
 
 /**
- * Replaces the values of .env in a text by their names, and also a password alone. The other parts of an address stay,
- * because a database often has the same name as a file. What also stands in .env.example is no secret.
+ * Replaces values from .env in a text with their names, including a password on its own. The other parts of a URL stay
+ * visible, because a database often shares its name with a file. Values that also appear in .env.example aren't secret.
  */
 function createHider(own, example) {
   const known = new Set(example.map(({ value }) => value));

@@ -13,8 +13,8 @@ const TAGS = [
 const TAGGED_LINE = new RegExp(`^\\[(${TAGS.join('|')})\\] (.*)$`);
 
 /**
- * Fills a template. A line that starts with `[tag] ` stays only when the tag is chosen,
- * and `{{word}}` becomes the value with that name.
+ * Fills in a template. Lines that start with `[tag] ` are kept only if the tag is active, and `{{word}}` is replaced by
+ * the value of that name.
  */
 export function fillTemplate(text, { tags, values }) {
   const lines = text.split('\n').flatMap((line) => {
