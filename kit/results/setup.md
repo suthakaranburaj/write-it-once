@@ -54,5 +54,8 @@ Since this day a clone is a ready project, and setup asks two questions. Measure
 
 - Case 12 now installs and starts the ready project first, and then runs setup with other choices: passed. The first try failed at the kit's own lint rule, in a function that had grown too long.
 - **Antigravity on Windows ends everything that a command leaves behind.** The app that `start.mjs --background` had started was gone after 3 seconds, while the AI said that it runs. As a background command of the AI tool itself it stays. The skills say it like that now.
+- In Antigravity, with the real clone from GitHub: from the word `setup` to the running app 4 min 25 s, with the answers and the yes in it. `npm ci` took 3 min 8 s of that, and most of it ran while the questions were open. With both packs: 5 min 23 s.
+- Antigravity's sandbox locks `.git`, so the first `git add` failed there and ran again outside of it. The setup skill and the project's `AGENTS.md` say it now.
+- On Linux, `next dev` makes an empty folder `client/cache`. Setup without a website left it there, and then the lint check broke. Only case 12 on GitHub showed it. Now `client/` goes away when no file is left in it.
 
 Not tried yet: the free databases of Neon and MongoDB Atlas.
