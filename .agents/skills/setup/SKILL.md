@@ -53,7 +53,7 @@ Wait for a yes. It counts for the whole plan, also for the packs. Nothing is cha
 
 Wait until `npm ci` has ended, because two installs in one folder break each other. Did it fail? Go on all the same, because the script installs what is missing and names the reason when it can't.
 
-Write the command as one line, and start it outside of the sandbox too. Leave out every double quote (also the curly ones), every backtick and every dollar sign from the texts, because a terminal would read them as orders. The last option is the AI tool that you are: `claude-code`, `grok-build` (the former Cursor), `opencode` or `antigravity`.
+Write the command as one line, and start it outside of the sandbox too. The texts stand in double quotes. So use no double quotes (also no curly ones), backticks or dollar signs inside them, because they break the line. The last option names the AI tool that the user works with: `claude-code`, `grok-build` (the former Cursor), `opencode` or `antigravity`. The script then prints the right lines for the skill packs.
 
 ```bash
 node kit/setup.mjs --name "Mess app" --about "Meals of our hostel" --database sqlite --tool antigravity
