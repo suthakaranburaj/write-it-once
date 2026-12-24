@@ -118,8 +118,7 @@ async function keepRunning({ project, settings, addresses }, { isInBackground })
     log: createLog({ root, name: 'server', screen, hideValues }),
     screen,
     onEnd(exitCode) {
-      // After too many crashes it waits for a saved change, but with --background nobody would see that before it was
-      // ever ready.
+      // After too many crashes it waits for a saved change, but nobody sees that if --background never got ready.
       const canWait = exitCode === EXIT_CODES.failed && (isReady || !isInBackground);
       if (!canWait) end(exitCode);
     },

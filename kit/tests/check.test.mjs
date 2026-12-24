@@ -210,7 +210,7 @@ test('never accepts NEXT_PUBLIC_DATABASE_URL', async () => {
   const { findPublicSecrets } = await load('check-settings');
   for (const name of ['NEXT_PUBLIC_DATABASE_URL', 'NEXT_PUBLIC_API_SECRET', 'NEXT_PUBLIC_PASSWORD']) {
     const [problem] = findPublicSecrets(`# public: it is fine\n${name}=\n`);
-    assert.match(problem, new RegExp(`${name}.*everybody`));
+    assert.match(problem, new RegExp(`${name}: anyone can read this in the browser`));
   }
 });
 
