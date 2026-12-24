@@ -576,6 +576,8 @@ test('without a website the folder client/ goes too, but never with a file of th
   const makeLeftover = () => {
     mkdirSync(path.join(client, '.next/dev'), { recursive: true });
     writeFileSync(path.join(client, '.next/dev/trace'), '');
+    // On Linux, next dev makes this one too, and it stays empty.
+    mkdirSync(path.join(client, 'cache'));
   };
   makeLeftover();
   await removeLeftovers(root, { database: 'sqlite', hasFrontend: false });
@@ -583,5 +585,8 @@ test('without a website the folder client/ goes too, but never with a file of th
   makeLeftover();
   writeFileSync(path.join(client, 'own.txt'), 'mine');
   await removeLeftovers(root, { database: 'sqlite', hasFrontend: false });
-  assert.deepEqual(readdirSync(client), ['own.txt']);
+  assert.deepEqual(
+    readdirSync(client).filter((name) => name !== 'cache'),
+    ['own.txt'],
+  );
 });

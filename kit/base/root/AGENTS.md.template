@@ -13,7 +13,7 @@
 [frontend] - The docs for the installed Next.js are in `node_modules/next/dist/docs/`.
 - Asked for a login? Read `.agents/skills/backend-standards/login.md` first.
 - After a real choice, such as a library or a data design, add a short note in `docs/decisions/`.
-- When `node scripts/check.mjs` passed for a finished step, offer to commit it. One change per commit. Comments say why, not what, and stay short.
+- When `node scripts/check.mjs` passed for a finished step, offer to commit it. One change per commit. Comments say why, not what, and stay short. Git locked by a sandbox? Commit outside it.
 
 ## Where things go
 

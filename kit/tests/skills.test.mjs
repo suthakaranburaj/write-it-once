@@ -303,6 +303,10 @@ test('the project runs as a background command of the AI tool, because some tool
   }
 });
 
+test('setup knows that a sandbox can lock .git, so the first commit does not fail', () => {
+  assert.match(readSkill('setup'), /sandbox can lock `\.git`: then ask your tool to run both lines outside of it/);
+});
+
 test('run-and-see stops only what it started', () => {
   const text = readSkill('run-and-see');
   assert.match(

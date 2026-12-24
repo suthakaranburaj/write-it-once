@@ -1,4 +1,4 @@
-import { rm, rmdir } from 'node:fs/promises';
+import { readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 
 /** Everything that setup may take away at its end. kit/ goes last. */
@@ -21,8 +21,13 @@ export async function removeLeftovers(targetFolder, { database, hasFrontend }) {
     ...(database === 'mongodb' ? ['server/src/database/generated'] : []),
   ];
   for (const file of leftovers) await remove(targetFolder, file);
-  // Works only when it is empty, so a file of the student stays.
-  if (!hasFrontend) await rmdir(path.join(targetFolder, 'client')).catch(() => undefined);
+  if (!hasFrontend && !(await hasFiles(path.join(targetFolder, 'client')))) await remove(targetFolder, 'client');
+}
+
+/** Empty folders don't count: next dev makes some, and other ones on Linux. A file of the student does count. */
+async function hasFiles(folder) {
+  const entries = await readdir(folder, { recursive: true, withFileTypes: true }).catch(() => []);
+  return entries.some((entry) => !entry.isDirectory());
 }
 
 const remove = (targetFolder, file) =>
