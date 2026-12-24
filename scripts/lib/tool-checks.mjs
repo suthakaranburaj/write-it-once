@@ -4,8 +4,7 @@ import { runNode, runTool } from './run-tool.mjs';
 
 // Windows allows only about 32,000 letters in one command.
 const FILES_PER_RUN = 200;
-const CODE = /\.(?:[cm]?[jt]s|[jt]sx)$/;
-const NOT_FOR_COPIES = ['**/*.test.*', '**/tests/**', '**/messages/**', '**/generated/**', '**/types/api.ts'];
+const NOT_FOR_COPIES = ['**/*.test.*', '**/messages/**', '**/generated/**', '**/types/api.ts'];
 
 const toLines = (text) => text.split(/\r?\n/).filter((line) => line.trim() !== '');
 
@@ -41,12 +40,11 @@ export function checkFormat(root, files = ['.']) {
   });
 }
 
-/** ESLint: finds code that breaks a rule. All files together use a memory of the last time, because that is quicker. */
-export function checkLint(root, files) {
+/** ESLint: finds code that breaks a rule. It remembers the files of the last time, because that is quicker. */
+export function checkLint(root) {
   const memory = ['--cache', '--cache-strategy', 'content', '--cache-location', '.run/eslint-cache'];
-  const options = ['--format', 'json', '--max-warnings', '0', '--no-warn-ignored', ...(files ? [] : memory)];
-  const own = files?.filter((file) => CODE.test(file)) ?? ['.'];
-  return runInParts('eslint', options, { root, files: own }, ({ stdout }) =>
+  const options = ['--format', 'json', '--max-warnings', '0', '--no-warn-ignored', ...memory];
+  return runInParts('eslint', options, { root, files: ['.'] }, ({ stdout }) =>
     readFindings(stdout, root).map(({ place, line, column, message, ruleId }) => {
       const rule = ruleId ? ` (${ruleId})` : '';
       return `${place}:${line ?? 1}:${column ?? 1} ${message.replace(/\s+/g, ' ')}${rule}`;

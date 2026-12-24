@@ -118,14 +118,14 @@ test('passes a merge and a revert with the text that Git writes', () => {
   assert.match(git('log', '-1', '--format=%s').output, /^Revert "/);
 });
 
-test('checks only the files of the commit, and their format and rules', () => {
-  repository.add('server/src/helpers/old-problem.ts', 'export const   A = 1 == 1\n');
-  repository.add('server/src/helpers/fine.ts', 'export const FINE = 1;\n');
-  const fine = commit(['server/src/helpers/fine.ts']);
-  assert.ok(fine.isDone, fine.output);
-  const { isDone, output } = commit(['server/src/helpers/old-problem.ts']);
+test('checks only the files of the commit, for secrets and format, and leaves the code rules to the full check', () => {
+  repository.add('server/src/helpers/ugly.ts', "export const   UGLY = 'x'\n");
+  repository.add('server/src/helpers/loose.ts', 'export const isSame = (a: unknown, b: unknown) => a == b;\n');
+  const loose = commit(['server/src/helpers/loose.ts']);
+  assert.ok(loose.isDone, loose.output);
+  const { isDone, output } = commit(['server/src/helpers/ugly.ts']);
   assert.equal(isDone, false);
-  assert.match(output, /eqeqeq/);
+  assert.match(output, /ugly\.ts/);
   assert.match(output, /npm run format/);
 });
 

@@ -51,7 +51,8 @@ test('finds one planted problem for each check, names the file and what to do, a
     `/**\n * Adds.\n * @words add, sum\n */\nexport function ${name}(list: number[], value: number): void {\n${copied}\n}\n`;
   turnTestsOff();
   repository.add('server/src/helpers/first-copy.ts', makeCopy('addFirst'));
-  repository.add('server/src/helpers/second-copy.ts', makeCopy('addSecond'));
+  // A feature can be called "tests", and copies in it count too.
+  repository.add('server/src/modules/tests/tests.second-copy.ts', makeCopy('addSecond'));
   repository.add('server/src/helpers/ugly.ts', "export const   UGLY = 'x'\n");
   repository.add('server/src/helpers/wrong-type.ts', 'export const WRONG: number = `x`;\n');
   repository.add('server/src/helpers/loose.ts', 'export const isSame = (a: unknown, b: unknown) => a == b;\n');
@@ -293,13 +294,13 @@ test('a tool that breaks never looks like "no problem"', async () => {
 test('says why a tool broke, also when only one of its parts did, and never shows its raw output', async () => {
   const { checkLint, checkSecrets } = await load('tool-checks');
   const root = createFakeTools(`
-    const isFirstPart = process.argv.some((file) => file.endsWith('file-0.ts'));
+    const isFirstPart = process.argv.some((file) => file === '.' || file.endsWith('file-0.ts'));
     console.log(JSON.stringify([{ filePath: 'raw', messages: [] }]));
     if (isFirstPart) console.error('out of memory');
     process.exitCode = isFirstPart ? 2 : 0;
   `);
   const files = Array.from({ length: 201 }, (_, index) => `file-${index}.ts`);
-  for (const problems of [await checkLint(root, files), await checkSecrets(root, files)]) {
+  for (const problems of [await checkLint(root), await checkSecrets(root, files)]) {
     assert.match(problems.join('\n'), /broke[^]*out of memory/);
     assert.ok(!problems.join('\n').includes('raw'), problems.join('\n'));
   }
