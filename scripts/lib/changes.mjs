@@ -76,6 +76,8 @@ function readChanges(root, git) {
   const leaveOut = (files) => ['--', '.', ...files.map((file) => `:(exclude)${file}`)];
   const removed = KIT_PLACES.filter((place) => !existsSync(path.join(root, place)));
   return {
+    // Setup has just run, and nothing is saved since then: what it changed is not the work of the student.
+    isAfterSetup: removed.includes('kit') && git(['cat-file', '-e', `${base}:kit/setup.mjs`]) !== null,
     files: readStatus(withCopy([...compare, '--name-status', '-z', base, ...leaveOut(removed)])),
     readText: () => withCopy([...compare, base, ...leaveOut([...removed, ...NOT_FOR_REVIEW])]),
     readOld: (file) => git(['show', `${base}:${file}`]) ?? '',

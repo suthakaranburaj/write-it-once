@@ -1,0 +1,73 @@
+[
+  {
+    "name": "saves a note",
+    "method": "post",
+    "path": "",
+    "body": { "title": "Buy milk", "body": null },
+    "status": 201
+  },
+  { "name": "refuses a missing title", "method": "post", "path": "", "body": {}, "status": 422, "fields": ["title"] },
+  {
+    "name": "refuses a title of spaces",
+    "method": "post",
+    "path": "",
+    "body": { "title": "   " },
+    "status": 422,
+    "fields": ["title"]
+  },
+  {
+    "name": "refuses an operator as title",
+    "method": "post",
+    "path": "",
+    "body": { "title": { "$ne": null } },
+    "status": 422,
+    "fields": ["title"]
+  },
+  { "name": "refuses a limit over 100", "method": "get", "path": "?limit=101", "status": 422, "fields": ["limit"] },
+  {
+    "name": "refuses an unknown sort field",
+    "method": "get",
+    "path": "?sort=secret",
+    "status": 422,
+    "fields": ["sort"]
+  },
+  { "name": "refuses a broken cursor", "method": "get", "path": "?cursor=abc", "status": 422, "fields": ["cursor"] },
+  { "name": "refuses to load an id that is no id", "method": "get", "path": "/abc", "status": 400, "fields": ["id"] },
+  {
+    "name": "refuses to change an id that is no id",
+    "method": "patch",
+    "path": "/abc",
+    "body": { "title": "x" },
+    "status": 400,
+    "fields": ["id"]
+  },
+  {
+    "name": "refuses to delete an id that is no id",
+    "method": "delete",
+    "path": "/abc",
+    "status": 400,
+    "fields": ["id"]
+  },
+  {
+    "name": "says when the note to load does not exist",
+    "method": "get",
+    "path": "/0190a5d0-1111-7222-8333-444455556666",
+    "status": 404,
+    "fields": []
+  },
+  {
+    "name": "says when the note to change does not exist",
+    "method": "patch",
+    "path": "/0190a5d0-1111-7222-8333-444455556666",
+    "body": { "title": "x" },
+    "status": 404,
+    "fields": []
+  },
+  {
+    "name": "says when the note to delete does not exist",
+    "method": "delete",
+    "path": "/0190a5d0-1111-7222-8333-444455556666",
+    "status": 404,
+    "fields": []
+  }
+]

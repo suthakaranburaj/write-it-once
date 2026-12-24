@@ -1,0 +1,39 @@
+[
+  {
+    "helper": "slugify",
+    "name": "makes small words with a line between them",
+    "input": ["Hello, World!"],
+    "output": "hello-world"
+  },
+  { "helper": "slugify", "name": "takes accents off", "input": ["Café & Bar"], "output": "cafe-bar" },
+  { "helper": "slugify", "name": "keeps Tamil", "input": ["தமிழ் நாடு"], "output": "தமிழ்-நாடு" },
+  { "helper": "slugify", "name": "keeps Hindi", "input": ["हिन्दी नोट्स"], "output": "हिन्दी-नोट्स" },
+  {
+    "helper": "slugify",
+    "name": "does not cut a word at an invisible joiner",
+    "input": ["क्\u200dषमा करें"],
+    "output": "क्षमा-करें"
+  },
+  { "helper": "slugify", "name": "drops an emoji with its invisible part", "input": ["❤️ notes"], "output": "notes" },
+  { "helper": "slugify", "name": "drops signs", "input": ["C++ Notes"], "output": "c-notes" },
+  { "helper": "slugify", "name": "has an answer when no letter is left", "input": [" -- "], "output": "item" },
+  { "helper": "slugify", "name": "has an answer for an empty text", "input": [""], "output": "item" },
+  {
+    "helper": "normalizeEmail",
+    "name": "trims and makes small letters",
+    "input": ["  Asha@Example.COM "],
+    "output": "asha@example.com"
+  },
+  { "helper": "truncate", "name": "shortens a long text", "input": ["Hello world", 8], "output": "Hello w…" },
+  { "helper": "truncate", "name": "leaves a short text alone", "input": ["Hi", 8], "output": "Hi" },
+  {
+    "helper": "truncate",
+    "name": "leaves a text of exactly this length alone",
+    "input": ["Hello", 5],
+    "output": "Hello"
+  },
+  { "helper": "truncate", "name": "leaves no space before the dots", "input": ["Hello world", 7], "output": "Hello…" },
+  { "helper": "truncate", "name": "never cuts an emoji in half", "input": ["👨‍👩‍👧‍👦 family", 2], "output": "👨‍👩‍👧‍👦…" },
+  { "helper": "truncate", "name": "never cuts a Tamil letter in half", "input": ["நிலாவே", 2], "output": "நி…" },
+  { "helper": "truncate", "name": "gives nothing for a length of 0", "input": ["Hello", 0], "output": "" }
+]

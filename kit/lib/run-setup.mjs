@@ -7,9 +7,10 @@ import { isDeepStrictEqual } from 'node:util';
 import { EXIT_CODES } from '../../scripts/lib/exit-codes.mjs';
 import { readSettings } from '../../scripts/lib/settings-file.mjs';
 import { readProjectFiles } from './assemble.mjs';
-import { readGitState, startRepository } from './git-state.mjs';
+import { readGitState, restartHistory, startRepository } from './git-state.mjs';
 import { nextSteps } from './next-steps.mjs';
 import { readAnswers } from './read-answers.mjs';
+import { readFileList } from './ready-project.mjs';
 import { isRemovedBySetup, removeUnused } from './remove-unused.mjs';
 import { runSteps } from './run-steps.mjs';
 import { setupMessages as messages } from './setup-messages.mjs';
@@ -28,7 +29,7 @@ const BREAKS_NPM = /[&%]/;
 
 /** Runs the whole setup and gives its exit code. */
 export async function runSetup(args) {
-  const { problems, git, tool, hasInstall, answers } = readAnswers(args);
+  const { problems, git, tool, hasInstall, answers } = readAnswers(args, path.basename(ROOT));
   if (problems.length > 0) return stop(messages.wrongOptions(problems), EXIT_CODES.cannotStart);
   if (BREAKS_NPM.test(ROOT)) return stop(messages.folderName(ROOT));
 
@@ -36,7 +37,7 @@ export async function runSetup(args) {
   if (!gitState.hasCommit && !git) return stop(messages.askForGit, EXIT_CODES.cannotStart);
   const startsGit = !gitState.hasCommit && git === 'start';
   if (startsGit && !gitState.isInstalled) return stop(messages.gitMissing);
-  if (startsGit && !gitState.hasAuthor) return stop(messages.authorMissing);
+  if ((startsGit || gitState.isUntouchedClone) && !gitState.hasAuthor) return stop(messages.authorMissing);
 
   const lastRun = readLastRun();
   const changed = findForeignChanges(gitState, lastRun);
@@ -47,11 +48,13 @@ export async function runSetup(args) {
 
   try {
     if (startsGit) startRepository(ROOT);
+    if (gitState.isUntouchedClone) restartHistory(ROOT);
     await makeProject({ answers, hasInstall, lastRun });
   } catch (error) {
     return stop(`${error.message}\n${messages.stepFailed}`.trimStart());
   }
   if (!gitState.hasCommit && !startsGit) console.log(messages.withoutGit);
+  if (gitState.isUntouchedClone) console.log(messages.ownHistory);
   console.log(`\n${messages.done(answers.name)}\n`);
   const hasRepository = gitState.hasCommit || startsGit;
   console.log(nextSteps({ answers, tool, emptySettings: readSettings(ROOT).missing, hasRepository }).join('\n'));
@@ -70,9 +73,9 @@ async function makeProject({ answers, hasInstall, lastRun }) {
   // An .env that is there already can be the student's own, so it never counts as a file of setup.
   const lastMarks = { '.env': [], ...lastRun?.marks };
   const state = { answers, marks: addMarks(lastMarks, new Map([...files, ['.env', example]])) };
-  const isOwnSettingsFile = existsSync(path.join(ROOT, '.env')) && !isFromLastRun('.env', lastRun);
+  const isOwnSettingsFile = existsSync(path.join(ROOT, '.env')) && !isFromLastRun('.env', lastRun) && !isOnlyExample();
   saveState(state);
-  await writeProjectFiles(ROOT, files);
+  await writeProjectFiles(ROOT, files, readFileList(ROOT));
   // Not with the others: what a student has typed here is never written over or removed.
   if (!isOwnSettingsFile) writeFileSync(path.join(ROOT, '.env'), example);
 
@@ -111,18 +114,22 @@ async function runOrThrow(step, hint = '') {
 /** Lists changes that setup would mix up or overwrite: everything that is not from its own unfinished run. */
 function findForeignChanges({ hasCommit, changedFiles }, lastRun) {
   const files = hasCommit ? changedFiles : Object.keys(lastRun?.marks ?? {});
+  const readyFiles = readFileList(ROOT);
   return files.filter((file) => {
     if ([STATE_FILE, NEW_STATE_FILE, '.env'].includes(file)) return false;
     // Git names a repository inside this one with a / at its end.
     if (!lastRun || file.endsWith('/')) return true;
     if (WRITTEN_AGAIN.test(file)) return false;
     if (existsSync(path.join(ROOT, file))) return !isFromLastRun(file, lastRun);
-    return !(file in lastRun.marks) && !isRemovedBySetup(file);
+    return !(file in lastRun.marks) && !isRemovedBySetup(file) && !readyFiles.includes(file);
   });
 }
 
 const getMark = (content) => createHash('sha256').update(content).digest('hex');
 const readMark = (file) => getMark(readFileSync(path.join(ROOT, file)));
+/** The first start of the ready project makes .env out of .env.example, and then nobody has typed into it yet. */
+const isOnlyExample = () =>
+  existsSync(path.join(ROOT, '.env.example')) && readMark('.env') === readMark('.env.example');
 const isFromLastRun = (file, lastRun) => lastRun?.marks[file]?.includes(readMark(file)) ?? false;
 
 /** Remembers for each file what it may hold when this run breaks off: what it holds now, or the new content. */

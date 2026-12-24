@@ -10,12 +10,17 @@ const CHOICES = {
   git: ['start', 'none'],
   tool: ['claude-code', 'grok-build', 'opencode', 'antigravity'],
 };
-// The others are needed. Setup itself says when it needs --git.
-const MAY_BE_MISSING = ['git', 'tool', 'licence-names'];
+// What an option is when nobody gave it. The name comes from the folder, and setup itself says when it needs --git.
+const DEFAULTS = {
+  about: 'Write here in one sentence what this project does.',
+  due: 'not set',
+  ...{ database: 'sqlite', frontend: 'yes', tests: 'no', ml: 'no', licence: 'no' },
+};
+const DEFAULT_NAME = 'My project';
 const NAMES = ['name', ...Object.keys(MOST_LETTERS), ...Object.keys(CHOICES)];
 
 /** Reads the options of setup. `problems` names everything that is wrong, and not only the first thing. */
-export function readAnswers(args) {
+export function readAnswers(args, folderName = '') {
   const options = Object.fromEntries(NAMES.map((name) => [name, { type: 'string' }]));
   const { values, positionals } = parseArgs({
     args,
@@ -23,9 +28,13 @@ export function readAnswers(args) {
     strict: false,
     allowPositionals: true,
   });
-  const given = Object.fromEntries(
-    Object.entries(values).map(([name, value]) => [name, typeof value === 'string' ? toOneLine(value) : value]),
-  );
+  const given = {
+    ...DEFAULTS,
+    name: PROJECT_NAME.test(folderName) ? folderName : DEFAULT_NAME,
+    ...Object.fromEntries(
+      Object.entries(values).map(([name, value]) => [name, typeof value === 'string' ? toOneLine(value) : value]),
+    ),
+  };
   const problems = [
     ...NAMES.flatMap((name) => findProblem(name, given)),
     ...Object.keys(given)
@@ -57,7 +66,7 @@ function findProblem(name, given) {
   if (name === 'licence-names' && given.licence === 'yes' && splitNames(value).length === 0) {
     return [messages.namesMissing];
   }
-  if (value === undefined) return MAY_BE_MISSING.includes(name) ? [] : [messages.missing(name, CHOICES[name])];
+  if (value === undefined) return [];
   // An option without a value is `true` here.
   if (value === true || value === '') return [messages.missing(name, CHOICES[name])];
   if (name === 'name' && !PROJECT_NAME.test(value)) return [messages.wrongName];

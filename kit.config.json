@@ -1,0 +1,7 @@
+{
+  "name": "My app",
+  "backend": "express",
+  "database": "sqlite",
+  "frontend": true,
+  "tests": false
+}

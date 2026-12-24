@@ -32,6 +32,9 @@ export const setupMessages = {
   withoutGit:
     'Git checks are off, because this folder is no Git repository. To turn them on: git init, then npm install',
 
+  ownHistory:
+    'Your project has a Git history of its own now, without the one of the kit. To put it on GitHub, make an empty repository there, and then: git remote add origin <its address>',
+
   uncommitted: (files) =>
     `These files are changed but not committed, so setup stopped before it changed anything:\n${listFiles(files)}\nCommit them or undo the change. Then run the same command again.`,
   changedSinceLastRun: (files, hasGit) =>

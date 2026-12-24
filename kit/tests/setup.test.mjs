@@ -9,6 +9,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 import { openRepository } from '../../scripts/lib/changes.mjs';
 import { listNotices } from '../../scripts/lib/check-weakened.mjs';
 import { copyKit } from '../lib/copy-kit.mjs';
+import { readAnswers } from '../lib/read-answers.mjs';
 
 const GOOD = {
   name: 'Mess app',
@@ -60,6 +61,27 @@ function startRepository() {
   git('commit', '--quiet', '-m', 'feat: start');
 }
 
+/** Puts the kit on a made-up GitHub, and clones it from there as a student does. */
+function cloneKit() {
+  startRepository();
+  git('commit', '--quiet', '--allow-empty', '-m', 'feat: more');
+  git('tag', 'v1.0.0');
+  const github = path.join(root, 'github.git');
+  git('clone', '--quiet', '--bare', project, github);
+  const address = 'https://github.com/suthakaranburaj/write-it-once.git';
+  // Git then takes the folder for the address, and still remembers the address.
+  appendFileSync(gitSettings, `[url "${github.replaceAll('\\', '/')}"]\ninsteadOf = ${address}\n`);
+  project = path.join(root, 'My clone');
+  const { exitCode, output } = run('git', ['clone', '--quiet', address, project], { cwd: root });
+  assert.equal(exitCode, 0, output);
+}
+const readHistory = () => ({
+  commits: git('log', '--all', '--format=%s').output.trim().split('\n'),
+  branches: git('branch', '--format=%(refname:short)').output.trim().split('\n'),
+  tags: git('tag', '--list').output.trim(),
+  remote: git('remote').output.trim(),
+});
+
 /** Lists every file with its content, without Git's own ones. */
 function readAll(folder = project) {
   const files = readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
@@ -82,7 +104,7 @@ function breakLastStep() {
 test('names all wrong options at once', () => {
   startRepository();
   const { exitCode, output } = setup({
-    ...{ name: '-x-', about: undefined, database: 'oracle', frontend: 'maybe', licence: 'yes', tool: 'notepad' },
+    ...{ name: '-x-', about: '', database: 'oracle', frontend: 'maybe', licence: 'yes', tool: 'notepad' },
     colour: 'red',
   });
   assert.equal(exitCode, 2, output);
@@ -91,6 +113,31 @@ test('names all wrong options at once', () => {
   }
   assert.doesNotMatch(output, /--(?:due|tests|ml)\b/);
   assert.equal(git('status', '--porcelain').output, '');
+});
+
+test('without options it takes the name of the folder and a default for the rest', () => {
+  startRepository();
+  const { exitCode, output } = run(process.execPath, ['kit/setup.mjs', '--no-install']);
+  assert.equal(exitCode, 0, output);
+  const expected = { name: 'Mess Menü app', backend: 'express', database: 'sqlite', frontend: true, tests: false };
+  assert.deepEqual(JSON.parse(read('kit.config.json')), expected);
+  assert.match(
+    read('README.md'),
+    /^# Mess Menü app\n\nWrite here in one sentence what this project does\.\n\nDue: not set\n/,
+  );
+  assert.ok(!has('LICENSE') && !has('.agents/skills/ml-standards'));
+});
+
+test('a folder name that is no project name becomes "My project"', () => {
+  for (const [folderName, name] of [
+    ['mess-app', 'mess-app'],
+    ['_test', 'My project'],
+    ['a'.repeat(80), 'My project'],
+  ]) {
+    const { problems, answers } = readAnswers([], folderName);
+    assert.deepEqual(problems, []);
+    assert.equal(answers.name, name);
+  }
 });
 
 test('stops on uncommitted changes and names the files', () => {
@@ -133,6 +180,14 @@ test('keeps an .env that was there before the first run, also when that run brok
   repair();
   assert.equal(setup({ database: 'postgresql' }).exitCode, 0);
   assert.equal(read('.env'), own);
+});
+
+test('an .env that only the first start of the ready project made gets the lines of the new database', () => {
+  startRepository();
+  write('.env', read('.env.example'));
+  assert.equal(setup({ database: 'postgresql' }).exitCode, 0);
+  assert.equal(read('.env'), read('.env.example'));
+  assert.match(read('.env'), /^DATABASE_URL=$/m);
 });
 
 test('goes on when its notes were written only in part', () => {
@@ -248,6 +303,57 @@ test('a ZIP inside another Git repository counts as without Git', () => {
   assert.ok(has('.git'));
 });
 
+test('an untouched clone gets a history of its own', () => {
+  cloneKit();
+  // As npm leaves it, which the student or the AI tool has run before.
+  git('config', 'core.hooksPath', '.githooks');
+  const { exitCode, output } = setup();
+  assert.equal(exitCode, 0, output);
+  assert.deepEqual(readHistory(), {
+    ...{ commits: ['chore: start with the untouched kit'], branches: ['main'], tags: '', remote: '' },
+  });
+  assert.match(git('show', 'HEAD:README.md').output, /kit/);
+  assert.match(output, /history of its own[^]*git remote add origin/);
+  assert.match(git('status', '--porcelain').output, /^ D kit\/setup\.mjs$/m);
+});
+
+test('a clone with work of the student keeps its history and its address', () => {
+  cloneKit();
+  const start = readHistory();
+  const works = {
+    'a commit': () => git('commit', '--quiet', '--allow-empty', '-m', 'feat: mine'),
+    'a second branch': () => git('branch', 'idea'),
+    'a stash': () => {
+      appendFileSync(inProject('README.md'), 'mine');
+      git('stash', 'push', '--quiet');
+    },
+    'another address': () => git('remote', 'set-url', 'origin', 'https://github.com/asha/mess-app.git'),
+    'the address of a fork': () => git('remote', 'set-url', 'origin', 'https://github.com/asha/write-it-once.git'),
+  };
+  for (const [name, work] of Object.entries(works)) {
+    const own = path.join(root, name);
+    run('git', ['clone', '--quiet', 'https://github.com/suthakaranburaj/write-it-once.git', own], { cwd: root });
+    project = own;
+    work();
+    const before = readHistory();
+    assert.equal(before.commits.length >= start.commits.length, true, name);
+    const { exitCode, output } = setup();
+    assert.equal(exitCode, 0, `${name}: ${output}`);
+    assert.deepEqual(readHistory(), before, name);
+    assert.doesNotMatch(output, /history of its own/, name);
+  }
+});
+
+test('an untouched clone without a Git name and email stops before any change', () => {
+  cloneKit();
+  const before = { ...readHistory(), files: readAll() };
+  writeFileSync(gitSettings, '');
+  const { exitCode, output } = setup();
+  assert.equal(exitCode, 1, output);
+  assert.match(output, /git config --global user\.name/);
+  assert.deepEqual({ ...readHistory(), files: readAll() }, before);
+});
+
 test('keeps odd text as text', () => {
   startRepository();
   const odd = 'He said "hi" & $HOME `dir` %PATH% {{name}} 😀';
@@ -298,6 +404,33 @@ test('removes what does not belong to the project', () => {
   assert.ok(!has('.claude/skills/database/mongodb.md'));
 });
 
+test('MongoDB without a website leaves nothing of the ready project behind', () => {
+  startRepository();
+  const readyFiles = JSON.parse(read('kit/ready-files.json'));
+  assert.equal(setup({ database: 'mongodb', frontend: 'no' }).exitCode, 0);
+  const files = Object.keys(readAll());
+  for (const place of ['client', 'e2e', 'playwright.config.ts', 'server/prisma']) assert.ok(!has(place), place);
+  assert.equal(
+    openRepository(project)
+      .readChanges()
+      .files.some(({ file }) => file === 'package.json'),
+    true,
+  );
+  assert.deepEqual(listNotices(openRepository(project).readChanges()), []);
+
+  // The same as from a kit that never had a ready project.
+  rmSync(project, { recursive: true });
+  copyKit(project);
+  for (const file of readyFiles) rmSync(inProject(file), { force: true });
+  startRepository();
+  assert.equal(setup({ database: 'mongodb', frontend: 'no' }).exitCode, 0);
+  const isWrittenByTools = (file) => ['docs/helpers.md', 'package-lock.json'].includes(file);
+  assert.deepEqual(
+    files.filter((file) => !isWrittenByTools(file)),
+    Object.keys(readAll()).filter((file) => !isWrittenByTools(file)),
+  );
+});
+
 test('with the rules for machine learning, Git ignores data sets and models', () => {
   const listIgnored = () => {
     const files = ['data/train.csv', 'models/best.pkl', 'server/src/models/user.ts', '.env', '.DS_Store'];
@@ -344,7 +477,7 @@ test('the first check after setup does not list the deleted files of the kit', (
     changes.files.filter(({ file, oldFile }) => /^kit\/|kit\.yml$/.test(`${file}\n${oldFile}`)),
     [],
   );
-  assert.ok(changes.files.some(({ file, status }) => file === 'server/src/main.ts' && status === 'new'));
+  assert.ok(changes.files.some(({ file, status }) => file === 'README.md' && status === 'changed'));
   assert.deepEqual(listNotices(changes), []);
   // A folder of the student with the same name counts as every other one.
   mkdirSync(inProject('kit'));
@@ -360,8 +493,9 @@ test('warns about a folder name that breaks npm', () => {
   const odd = path.join(root, 'Work & 100%');
   copyKit(odd);
   project = odd;
+  const before = readAll();
   const { exitCode, output } = setup({ git: 'none' });
   assert.equal(exitCode, 1, output);
   assert.match(output, /& or %/);
-  assert.ok(!has('server'));
+  assert.deepEqual(readAll(), before);
 });
