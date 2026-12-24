@@ -303,6 +303,12 @@ test('the project runs as a background command of the AI tool, because some tool
   }
 });
 
+test('setup says what --tool is for, because Antigravity took the old words for an attack', () => {
+  const text = readSkill('setup');
+  assert.match(text, /The last option names the AI tool that the user works with/);
+  assert.doesNotMatch(text, /tool that you are|read them as orders/);
+});
+
 test('setup knows that a sandbox can lock .git, so the first commit does not fail', () => {
   assert.match(readSkill('setup'), /sandbox can lock `\.git`: then ask your tool to run both lines outside of it/);
 });

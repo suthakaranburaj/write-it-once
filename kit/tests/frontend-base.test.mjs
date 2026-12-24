@@ -93,6 +93,12 @@ test('passes /api on, sends three safe headers and no x-powered-by', async () =>
   assert.equal(headers.get('x-powered-by'), null);
 });
 
+test('the start page says the name and the next step, because an empty page looks broken', async () => {
+  const page = await (await fetch(`http://127.0.0.1:${CLIENT_PORT}`)).text();
+  assert.match(page, /<h1[^>]*>Try project<\/h1>/);
+  assert.match(page, /<p>It runs\. Tell your AI what to build first\.<\/p>/);
+});
+
 test('the install has no known serious security hole', () => {
   const { status, stdout, stderr } = spawnSync('npm audit --audit-level=high', {
     cwd: project,
