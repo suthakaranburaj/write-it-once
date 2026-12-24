@@ -98,6 +98,8 @@ async function makeProject({ answers, files, kept, hasInstall, lastRun }) {
   console.log(messages.step.cleanUp);
   saveState({ ...state, isCleaningUp: true });
   await removeUnused(ROOT, answers);
+  // Once more, because a website that is just closing can still write into its folder.
+  await removeLeftovers(ROOT, answers);
   await runOrThrow(['node', 'scripts/sync-ai-files.mjs']);
   // The text of the student can hold signs that the format check wants in another way.
   if (hasInstall) await runOrThrow(['node', PRETTIER, '--write', '--log-level=warn', 'README.md', 'AGENTS.md']);
