@@ -106,6 +106,8 @@ After a new feature, the kit's check asks the AI to run the Ponytail review, so 
 
 An AI tool built me a job test app. I changed the pass mark, and the app rejected me: the number was in five places, and two of them were hidden in maths. In this kit, a rule like that has one home on the server, and everything else gets it from there.
 
+[Watch the video](https://youtu.be/uEXk14ZMlRU) to see this and three more traps, and a feature built with the kit.
+
 ## Does it help?
 
 In one test, the same AI built the same job test app twice, once in an empty folder and once with this kit. Then the pass mark was changed by hand.
