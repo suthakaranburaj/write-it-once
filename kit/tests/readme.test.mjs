@@ -28,6 +28,8 @@ const OTHER_WORDS = [
     'node --test',
     'npm test --prefix',
     '/plugin remove ponytail',
+    '/brainstorming',
+    '/ponytail-review',
     'notes',
     '<tool>',
     'plugins',
