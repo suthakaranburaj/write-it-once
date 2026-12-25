@@ -1,6 +1,8 @@
 # Tests for a feature
 
-Only when `kit.config.json` says `"tests": true`. `server/src/modules/notes/notes.test.ts` shows the pattern.
+Only when `kit.config.json` says `"tests": true`. To turn tests on, set it to `true`, run `node scripts/start.mjs --test-db`, and write the missing tests.
+
+`server/src/modules/notes/notes.test.ts` shows the pattern.
 
 ## How a test looks
 

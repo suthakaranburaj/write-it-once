@@ -9,10 +9,11 @@
 [sql] - Before you change a table, an index, a query or a migration, read `database`.
 [mongodb] - Before you change a collection, an index or a query, read `database`.
 - Before you write a function, search `docs/helpers.md` for an existing one, with your tool's own search or `grep -i "<word>" docs/helpers.md`. Never read the whole file. Reuse what exists. A new shared function goes into the matching file in `helpers/`, with a test when tests are on.
-- If unsure about a library, read the official docs for the installed version. Don't guess.
+- Before you plan or write code, read the skill ponytail, if installed. Least code wins.
+- If unsure about a library, read the official docs for the installed version.
 [frontend] - The docs for the installed Next.js are in `node_modules/next/dist/docs/`.
 - For a login, read `.agents/skills/backend-standards/login.md` first.
-- After a real decision, such as a library or a data design, add a short note in `docs/decisions/`.
+- After a real decision, such as a library or a data design, add a note in `docs/decisions/`.
 - When `node scripts/check.mjs` has passed for a finished step, offer to commit it. One change per commit. Comments say why, not what, and stay short. If a sandbox locks Git, commit outside it.
 
 ## Where things go
@@ -26,9 +27,10 @@
 
 ## Commands
 
-- `node scripts/start.mjs` starts everything and runs until it is stopped, so run it in the background of your tool. If your tool can't do that, add `--background`, and stop it with `--stop`. `--seed` adds example data.
+- `node scripts/start.mjs` starts everything and runs until it is stopped, so run it in your tool's background, or add `--background` and stop it with `--stop`. `--seed` adds example data.
 - `node scripts/check.mjs` runs every check. Don't say that something works before it has passed.
-[frontend] - After changing a page, also look at it with `run-and-see`.
+[frontend] - After changing a page, look at it with `run-and-see`.
+- Before you call a feature done, let ponytail review it, if installed. Remove what nothing uses, then run the checks again.
 - `npm test -w server -- <feature>` runs the tests of one feature.
 [sql] - `npm run database:change -w server -- --name <what> --create-only` writes a migration. Read it, then apply it with `npm run database:update -w server`.
 
@@ -38,10 +40,10 @@
 - The `tests` setting in `kit.config.json` wins over every skill. With `false`, write no tests.
 [frontend] - A new module, page or API endpoint: `new-feature`. It needs no other planning.
 [no-frontend] - A new module or API endpoint: `new-feature`. It needs no other planning.
-- Work on several modules, or a request that is still unclear: superpowers plans it, if it is installed. It also finds the cause of a bug.
+- Several modules, or a request that is still unclear: superpowers plans it, if installed. It also finds causes of bugs.
 - Checking before handing in, or reviewing a change: `check-my-work`. Stopping midway, or switching AI tools: `handoff`.
 [ml] - Training, data sets, notebooks or a model: `ml-standards`.
-- To turn tests on, set `tests` to `true` in `kit.config.json`, run `node scripts/start.mjs --test-db`, and write the missing tests as described in `.agents/skills/new-feature/tests.md`.
+- To turn tests on: `.agents/skills/new-feature/tests.md`.
 
 ## Never
 

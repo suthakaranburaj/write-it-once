@@ -54,6 +54,8 @@ async function checkEverything(context) {
   const changes = repository?.readChanges();
   const readText = (file) => readFileSync(path.join(project.root, file), 'utf8');
   const exitCode = await runAll(listAllChecks({ ...context, files, changes, readText }), context);
+  // An AI tool can forget a rule in AGENTS.md, but it reads this line at the end of every feature.
+  if (exitCode === EXIT_CODES.done) console.log(messages.lastStep);
   showNotices(changes);
   return exitCode;
 }

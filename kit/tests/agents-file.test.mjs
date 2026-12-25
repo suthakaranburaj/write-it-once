@@ -67,6 +67,8 @@ test('has the rules on packs, tests, extra notes and small commits', () => {
     /A rule that both need, such as a pass mark, lives only on the server/,
     /Don't create notes, summaries or other `\.md` files unless the user asks or a rule or skill here says so/,
     /superpowers/,
+    /Before you plan or write code, read the skill ponytail/,
+    /Before you call a feature done, let ponytail review it/,
   ]) {
     assert.match(text, rule);
   }

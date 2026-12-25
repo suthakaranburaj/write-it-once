@@ -63,6 +63,8 @@ export const messages = {
   checkUsage: (problem) =>
     `${problem}\nUsage: node scripts/check.mjs [--staged | --commit-message <file> | --changes | --unused]`,
   checksPassed: (count) => (count === 1 ? 'The check passed.' : `All ${count} checks passed.`),
+  lastStep:
+    'Last step before you call a feature done: use the skill ponytail-review on the whole change, if it is installed, and fix what it finds. Remove every field, option and function that nothing reads, even if the plan names it, and say what you removed.',
   checksFailed: (names) => `Not finished yet. Correct this first: ${names}`,
   needsGit: `This needs Git. ${NOT_A_REPOSITORY}`,
   withoutGit: `Skipping the checks of commits and changes. ${NOT_A_REPOSITORY}`,

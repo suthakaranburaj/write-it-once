@@ -41,7 +41,7 @@ test('a fresh project passes, including Next.js route folders and a skill pack',
   repository.add('.agents/skills/pack/Types.ts', 'export default (a: any) => a');
   const { status, output } = run('check');
   assert.equal(status, 0, output);
-  assert.match(output, /All \d+ checks passed/);
+  assert.match(output, /All \d+ checks passed\.\nLast step before you call a feature done.*ponytail-review/);
   assert.ok(output.split('\n').length < 5, output);
 });
 
@@ -79,6 +79,7 @@ test('finds a planted problem for each check, names the file and the fix, and ru
   ]) {
     assert.match(output, expected);
   }
+  assert.doesNotMatch(output, /Last step/);
   assert.ok(!output.includes('kX9vQ2mB7tR4'));
   assert.ok(!/tests? passed|Test Files/.test(output), output);
   assert.ok(output.split('\n').length < 80, `${output.split('\n').length} lines`);

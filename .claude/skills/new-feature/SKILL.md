@@ -34,7 +34,7 @@ Follow the feature `notes`: the same files, names and order. If it is gone, use 
 
 8. **Tests:** with `"tests": true`, open `tests.md` next to this file and write them now. With `"tests": false`, write none, even when another skill asks for them.
 
-9. **Run these, and fix what they find:**
+9. **Take out what nothing uses,** as `AGENTS.md` says. Then run these, and fix what they find:
    - `node scripts/helper-list.mjs`, if you added a shared function
    - `npm run format`
    - `node scripts/check.mjs`
